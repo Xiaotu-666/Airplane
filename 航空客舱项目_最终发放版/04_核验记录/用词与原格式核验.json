@@ -1,0 +1,127 @@
+{
+  "passed": true,
+  "date": "2026-11-12",
+  "dataset_version": "CABIN-1.1",
+  "files_scanned": 56,
+  "docx_xml_parts_scanned": 72,
+  "inappropriate_wording_matches": 0,
+  "unapproved_original_field_matches": 0,
+  "obsolete_path_matches": 0,
+  "required_file_references_valid": true,
+  "all_15_requirements_in_brief": true,
+  "retained_original_fields": [
+    {
+      "file": "01_项目文档/1. 《企业级软件系统开发实践》任务书及评分标准（2023级）.docx",
+      "part": "word/document.xml",
+      "paragraph": 0,
+      "text_sha256": "cc7cb0cc09f3869948daa0327281617caffd121116d6ddf252833d944b4c6226",
+      "reason": "原格式名称、身份签署字段或评分规则"
+    },
+    {
+      "file": "01_项目文档/1. 《企业级软件系统开发实践》任务书及评分标准（2023级）.docx",
+      "part": "word/document.xml",
+      "paragraph": 2,
+      "text_sha256": "cc1205fb65c40b07c100a14af651ffe0e9035578d5f564089172a841f53bd667",
+      "reason": "原格式名称、身份签署字段或评分规则"
+    },
+    {
+      "file": "01_项目文档/1. 《企业级软件系统开发实践》任务书及评分标准（2023级）.docx",
+      "part": "word/document.xml",
+      "paragraph": 10,
+      "text_sha256": "9d1aa33d5b8bea07b88cf9008ddea8311e2d5a573fb679b837dc241cce5a9836",
+      "reason": "原格式名称、身份签署字段或评分规则"
+    },
+    {
+      "file": "01_项目文档/1. 《企业级软件系统开发实践》任务书及评分标准（2023级）.docx",
+      "part": "word/document.xml",
+      "paragraph": 11,
+      "text_sha256": "f1199b1bfd7834405a434d3b6ca61cc83a366011a6edc26a7228ba260495396c",
+      "reason": "原格式名称、身份签署字段或评分规则"
+    },
+    {
+      "file": "01_项目文档/1. 《企业级软件系统开发实践》任务书及评分标准（2023级）.docx",
+      "part": "word/document.xml",
+      "paragraph": 13,
+      "text_sha256": "72125f368a5cd780315f01a836d94d4d642f3241e02a722bba7ed1fb85f7c1d8",
+      "reason": "原格式名称、身份签署字段或评分规则"
+    },
+    {
+      "file": "01_项目文档/1. 《企业级软件系统开发实践》任务书及评分标准（2023级）.docx",
+      "part": "word/document.xml",
+      "paragraph": 33,
+      "text_sha256": "57d6c50e8d96718e12c843b6a545fcc2c3872f0b978cc6957383dcb9b6fe2b08",
+      "reason": "原格式名称、身份签署字段或评分规则"
+    },
+    {
+      "file": "01_项目文档/1. 《企业级软件系统开发实践》任务书及评分标准（2023级）.docx",
+      "part": "word/document.xml",
+      "paragraph": 34,
+      "text_sha256": "1f1595377386fb3f83932fe8796f93ea395319f926c9bfc6bfa4baddfb4f75dc",
+      "reason": "原格式名称、身份签署字段或评分规则"
+    },
+    {
+      "file": "01_项目文档/3 附件二： 《航空客舱人员绩效与协同管理系统》团队设计报告格式（2023级）.docx",
+      "part": "word/document.xml",
+      "paragraph": 1,
+      "text_sha256": "b702de62bdb4c7c036ab12c7afe108a50a1b88604ce569c56628543af7b83591",
+      "reason": "原格式名称、身份签署字段或评分规则"
+    },
+    {
+      "file": "01_项目文档/3 附件二： 《航空客舱人员绩效与协同管理系统》团队设计报告格式（2023级）.docx",
+      "part": "word/document.xml",
+      "paragraph": 7,
+      "text_sha256": "bd2d74b297d1ac5ae8910587a8feb2ca0a3dbc344926f4ec640d5cf27f8eb3bb",
+      "reason": "原格式名称、身份签署字段或评分规则"
+    },
+    {
+      "file": "01_项目文档/3 附件二： 《航空客舱人员绩效与协同管理系统》团队设计报告格式（2023级）.docx",
+      "part": "word/document.xml",
+      "paragraph": 17,
+      "text_sha256": "631f8211f033cc1e080fb88543f76bd96901cfcb24a75a98d49f8c0aed6a948d",
+      "reason": "原格式名称、身份签署字段或评分规则"
+    },
+    {
+      "file": "01_项目文档/3 附件二： 《航空客舱人员绩效与协同管理系统》团队设计报告格式（2023级）.docx",
+      "part": "word/document.xml",
+      "paragraph": 112,
+      "text_sha256": "eeb339d89ae51dc5d64c852e4150eee3a098bedddb5f57621781992ab1eaafe9",
+      "reason": "原格式名称、身份签署字段或评分规则"
+    },
+    {
+      "file": "01_项目文档/4 附件三：《航空客舱人员绩效与协同管理系统》个人设计报告格式（2023级）.docx",
+      "part": "word/document.xml",
+      "paragraph": 1,
+      "text_sha256": "b702de62bdb4c7c036ab12c7afe108a50a1b88604ce569c56628543af7b83591",
+      "reason": "原格式名称、身份签署字段或评分规则"
+    },
+    {
+      "file": "01_项目文档/4 附件三：《航空客舱人员绩效与协同管理系统》个人设计报告格式（2023级）.docx",
+      "part": "word/document.xml",
+      "paragraph": 7,
+      "text_sha256": "bd2d74b297d1ac5ae8910587a8feb2ca0a3dbc344926f4ec640d5cf27f8eb3bb",
+      "reason": "原格式名称、身份签署字段或评分规则"
+    },
+    {
+      "file": "01_项目文档/4 附件三：《航空客舱人员绩效与协同管理系统》个人设计报告格式（2023级）.docx",
+      "part": "word/document.xml",
+      "paragraph": 17,
+      "text_sha256": "631f8211f033cc1e080fb88543f76bd96901cfcb24a75a98d49f8c0aed6a948d",
+      "reason": "原格式名称、身份签署字段或评分规则"
+    },
+    {
+      "file": "01_项目文档/4 附件三：《航空客舱人员绩效与协同管理系统》个人设计报告格式（2023级）.docx",
+      "part": "word/document.xml",
+      "paragraph": 127,
+      "text_sha256": "567004e5161fa4bdbab86ff47c584b710b4f14f82f04e8f7c092e071812824b1",
+      "reason": "原格式名称、身份签署字段或评分规则"
+    },
+    {
+      "file": "01_项目文档/4 附件三：《航空客舱人员绩效与协同管理系统》个人设计报告格式（2023级）.docx",
+      "part": "word/document.xml",
+      "paragraph": 132,
+      "text_sha256": "867a5252b04a1c41fb622375767aab52244bdd9b6d8f2231d7920f4497b3a94d",
+      "reason": "原格式名称、身份签署字段或评分规则"
+    }
+  ],
+  "scope": "全部可读文件正文、文档内部XML与元数据、路径引用；原格式必要名称、评分及身份签署字段按位置和文本摘要精确核对。"
+}

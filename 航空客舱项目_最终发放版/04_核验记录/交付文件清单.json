@@ -1,0 +1,283 @@
+{
+  "dataset_version": "CABIN-1.1",
+  "release": "最终发放版",
+  "file_count_excluding_this_manifest": 55,
+  "excluded": "04_核验记录/交付文件清单.json（清单不递归计算自身哈希）",
+  "files": [
+    {
+      "path": "00_项目任务说明.docx",
+      "size_bytes": 25534,
+      "sha256": "47e7c940a3c1cf61006f48a11bf080d156ed349daf793da4674a9945a03452ef"
+    },
+    {
+      "path": "00_项目使用说明.md",
+      "size_bytes": 9196,
+      "sha256": "e897eb9e8a776ce0ce4b40000c097f981d360bdd1e7b2359ebc1883ce47c92ae"
+    },
+    {
+      "path": "01_项目文档/1. 《企业级软件系统开发实践》任务书及评分标准（2023级）.docx",
+      "size_bytes": 24792,
+      "sha256": "446c90ade326ec5620c250e78eea6ff37da9bcedde9c6a71a2489b3187df4395"
+    },
+    {
+      "path": "01_项目文档/2 附件一：《航空客舱人员绩效与协同管理系统》项目需求（2023级）.docx",
+      "size_bytes": 25300,
+      "sha256": "a138324bd13e8a4e5d8bf12b0f9e58a3cb935bad52b7d8604e3a60d3aaf3fd5b"
+    },
+    {
+      "path": "01_项目文档/3 附件二： 《航空客舱人员绩效与协同管理系统》团队设计报告格式（2023级）.docx",
+      "size_bytes": 49092,
+      "sha256": "613fe78cfe97f2f3d39961d96aee059013159888252a60952b125eda73c4a094"
+    },
+    {
+      "path": "01_项目文档/4 附件三：《航空客舱人员绩效与协同管理系统》个人设计报告格式（2023级）.docx",
+      "size_bytes": 34226,
+      "sha256": "d94111982a4df1aa89db538b28faa99af7ebb0928b9e8182d9f49684ac14c5f4"
+    },
+    {
+      "path": "02_数据包/01_业务数据/appeals.csv",
+      "size_bytes": 2006,
+      "sha256": "96b00b29d17bf50cdb31fb5a8053f99edb3f1673e6ef9ab921919de2eac3d44d"
+    },
+    {
+      "path": "02_数据包/01_业务数据/assignments.csv",
+      "size_bytes": 4998,
+      "sha256": "4d3fdbd168d2ddd2daff0faa518874ec49ca285a9f21fe6e7c36d8e76ab59d95"
+    },
+    {
+      "path": "02_数据包/01_业务数据/attendance.csv",
+      "size_bytes": 123599,
+      "sha256": "5be11bc1602e898a80f49517955bad87d03f0ac909dc935fef4bbabc160b0672"
+    },
+    {
+      "path": "02_数据包/01_业务数据/employees.csv",
+      "size_bytes": 17268,
+      "sha256": "3371148ef059f86ca01bf844b19e2ce478b8bf477ef42dc96e7e7debf87ddcb9"
+    },
+    {
+      "path": "02_数据包/01_业务数据/event_reviews.csv",
+      "size_bytes": 868423,
+      "sha256": "f7775a7d05d0bbb91a5d2663be4db6d0b34897b295015e5cd3293b8884fecd6f"
+    },
+    {
+      "path": "02_数据包/01_业务数据/events.csv",
+      "size_bytes": 1100466,
+      "sha256": "5b41555600032134cfc882901a81c334fa4eaa895da4781c20ffcfab43355d75"
+    },
+    {
+      "path": "02_数据包/01_业务数据/organizations.csv",
+      "size_bytes": 825,
+      "sha256": "d5897d3ad0b6e699e2e1d52b83308ea587619492a096711b0fe80388e458a382"
+    },
+    {
+      "path": "02_数据包/01_业务数据/periods.csv",
+      "size_bytes": 539,
+      "sha256": "bfc67572065572553af23b1c44ecb0ffc8c2b3ebf0680dfb2eb189c64d819972"
+    },
+    {
+      "path": "02_数据包/01_业务数据/publications.csv",
+      "size_bytes": 1300,
+      "sha256": "6846ca66c1f37e6bcd96192255ce54672c715a5c210278c174d0b1dbba1001a9"
+    },
+    {
+      "path": "02_数据包/01_业务数据/rules.csv",
+      "size_bytes": 915,
+      "sha256": "f7c69e71391bb73119fe8dfc68d7d4d32369da51ae5b79e4e7f455c2369b2fea"
+    },
+    {
+      "path": "02_数据包/01_业务数据/users.csv",
+      "size_bytes": 15485,
+      "sha256": "b1d046b4a98e6ffdbf006d945de19ae2b105f3a1cb6c0d50dcc6b49db30c1709"
+    },
+    {
+      "path": "02_数据包/02_核对基准/aggregate_expected.csv",
+      "size_bytes": 62029,
+      "sha256": "8955eb42c8652abc8c90162d37f0e2ee343ae2990e56b330abd1291060003656"
+    },
+    {
+      "path": "02_数据包/02_核对基准/monthly_expected.csv",
+      "size_bytes": 246609,
+      "sha256": "89f7bd1b716f1cfcfbca1f0804c79aca08ac87af7d59041aa6534fb3494101b1"
+    },
+    {
+      "path": "02_数据包/03_异常与边界/aggregate_cases.csv",
+      "size_bytes": 783,
+      "sha256": "6549f696fe6a599497f2da8cc847413f13eb35ba910b66034efbb7f0c0377ed5"
+    },
+    {
+      "path": "02_数据包/03_异常与边界/assignment_cases.csv",
+      "size_bytes": 465,
+      "sha256": "ab6340e95510d3189bea3f86cecf9efbab140e95cd6b9e613433f2d821a28eb8"
+    },
+    {
+      "path": "02_数据包/03_异常与边界/grouping_cases.csv",
+      "size_bytes": 5698,
+      "sha256": "3010e5fbe523f01c622d9b3881e3d1f19238619de50a7047e09b0b5b2038abf3"
+    },
+    {
+      "path": "02_数据包/03_异常与边界/invalid_events.csv",
+      "size_bytes": 1031,
+      "sha256": "8a83bb278c9f0f8d022db84767ba71f9869dc3a440ae100e4b7b1abd1565957e"
+    },
+    {
+      "path": "02_数据包/03_异常与边界/invalid_events_expected.csv",
+      "size_bytes": 194,
+      "sha256": "d60534f5efe836f0f05d1b897ef2dc3675abd2ab986a5507cf5b13995daf15c1"
+    },
+    {
+      "path": "02_数据包/03_异常与边界/period_cases.csv",
+      "size_bytes": 230,
+      "sha256": "e3bc65bdaebaf7440ea192b83f7fc1a67139800c04a575b2d96701a95042f5be"
+    },
+    {
+      "path": "02_数据包/03_异常与边界/publication_clock_cases.csv",
+      "size_bytes": 411,
+      "sha256": "48b38305cf15550c8d2b5c459c97355def1d98b82202090f5889980c9c5a58df"
+    },
+    {
+      "path": "02_数据包/03_异常与边界/ranking_cases.csv",
+      "size_bytes": 5557,
+      "sha256": "f83af007c08f1d44509f263671bf9f27f31b1126237aee01186976be516da7bc"
+    },
+    {
+      "path": "02_数据包/04_SQL参考初始化/event.sql",
+      "size_bytes": 4545982,
+      "sha256": "d0838da81ff17efc98d2a92768ba8c7dd71eaea275c546ff8c5ce5a55fda56bb"
+    },
+    {
+      "path": "02_数据包/04_SQL参考初始化/identity.sql",
+      "size_bytes": 46690,
+      "sha256": "f7c103be4649d52f82ba093378c5f5ea793d80c498264387c0d3385492c3691b"
+    },
+    {
+      "path": "02_数据包/04_SQL参考初始化/performance.sql",
+      "size_bytes": 2058,
+      "sha256": "a19a5ad525c688407c03b9c3f9acedf0db74e6d221662e1771fc205b574c9edd"
+    },
+    {
+      "path": "02_数据包/04_SQL参考初始化/personnel.sql",
+      "size_bytes": 627828,
+      "sha256": "bdb7a6fd8b56a7567261b9c33ce9cdf2fd1554590b896dd619d66224ca607ed3"
+    },
+    {
+      "path": "02_数据包/04_SQL参考初始化/workflow.sql",
+      "size_bytes": 7731,
+      "sha256": "a46e422caabe49020d82c7c50684655399ab61d6dd820779005346af9ce28de7"
+    },
+    {
+      "path": "02_数据包/manifest.json",
+      "size_bytes": 3827,
+      "sha256": "fc2bf3529dca831cf8d5fdc64d60f14f31c3753e7d8924b380c6ef30e1bfe3b8"
+    },
+    {
+      "path": "02_数据包/数据校验报告.json",
+      "size_bytes": 2520,
+      "sha256": "4f2225edc26411e7ee008cca9af9ac6cdbc4ace7e649921f2c1cf07ed2e5e213"
+    },
+    {
+      "path": "03_技术与验收/OpenAPI参考.json",
+      "size_bytes": 190969,
+      "sha256": "0963a3a1434edd8624ada6f9cf7113fb5927cfe6f08d5baa62a1457c8217faa7"
+    },
+    {
+      "path": "03_技术与验收/architecture.png",
+      "size_bytes": 99765,
+      "sha256": "80e27835a09a8eea1cf19c61f0c06e1d21ab848ec14ab818cd13ab91992bea2c"
+    },
+    {
+      "path": "03_技术与验收/entities.png",
+      "size_bytes": 77865,
+      "sha256": "d738a05f8c7b2353e3bf309758f4058effadc7c03ea345ae4ee589db5b88342e"
+    },
+    {
+      "path": "03_技术与验收/业务来源映射与脱敏说明.md",
+      "size_bytes": 4431,
+      "sha256": "52a29d42d0c4349df1b5cd2cfef9f8a9457e4fd3e291af17509b96fd4ee49161"
+    },
+    {
+      "path": "03_技术与验收/业务用例图.mmd",
+      "size_bytes": 519,
+      "sha256": "3b9e07542fdbe143631482622f0f9beb13afaddc30f2fb2ef7d1bed4a4a25631"
+    },
+    {
+      "path": "03_技术与验收/业务用例图.png",
+      "size_bytes": 147980,
+      "sha256": "d3973c428377253cfbf9480a4174dcbe286fe8309d1b781131f6520890c093ba"
+    },
+    {
+      "path": "03_技术与验收/关键数据装载映射.md",
+      "size_bytes": 2319,
+      "sha256": "e0481254794c7c76ddca6c06155f438908f7e565469608df2d06471c36500681"
+    },
+    {
+      "path": "03_技术与验收/接口与一致性说明.md",
+      "size_bytes": 7687,
+      "sha256": "51a645942c4c7e4ce707f9b76597d3ac7c319565b056dc04916c23717a279032"
+    },
+    {
+      "path": "03_技术与验收/数据字典.md",
+      "size_bytes": 6411,
+      "sha256": "64b4b3cf25bae54ccf89785b54bad069bb1ca9bdeaf912a3c64e0aa7a24c7207"
+    },
+    {
+      "path": "03_技术与验收/架构图源文件.mmd",
+      "size_bytes": 391,
+      "sha256": "79fe365119bfcf44cc3856f0e7bb817af55dcf58750e5c827e79b09875b1ef94"
+    },
+    {
+      "path": "03_技术与验收/绩效核算流程图.mmd",
+      "size_bytes": 469,
+      "sha256": "f0a3f333774fff5a6b49bec2caacfbbe3a439e6167b0208abca910c33c85cf01"
+    },
+    {
+      "path": "03_技术与验收/绩效核算流程图.png",
+      "size_bytes": 228341,
+      "sha256": "9c0d2cc46ee1d02a92be9cfcffae5308806c7eb52b50be51985168f6f8232f48"
+    },
+    {
+      "path": "03_技术与验收/需求追踪矩阵.md",
+      "size_bytes": 2464,
+      "sha256": "5335c1c71a50c83ca907c0a840518d0b24cf16edaa3ba4fe8278e5c64f2444f3"
+    },
+    {
+      "path": "03_技术与验收/验收清单.md",
+      "size_bytes": 5533,
+      "sha256": "864b402fa1a56cdba11e0d9751c897b8a0c1987e9348f44132a97394daf15d61"
+    },
+    {
+      "path": "04_核验记录/任务说明核对记录.json",
+      "size_bytes": 613,
+      "sha256": "c0c79d0060d300738aa07aaecb8f061012affac1d27d9d8443fac5a3713a8db6"
+    },
+    {
+      "path": "04_核验记录/完整检查报告.md",
+      "size_bytes": 4136,
+      "sha256": "d2af9587b7b43952cdab181ae6c7f0597ceac0849f5d305e49c13c61564018bf"
+    },
+    {
+      "path": "04_核验记录/数据复现核验.json",
+      "size_bytes": 1763,
+      "sha256": "27590c382524e18ffa62174762540236bb0a59e254cbe23b35610fd900a1154e"
+    },
+    {
+      "path": "04_核验记录/机器核验结果.json",
+      "size_bytes": 3784,
+      "sha256": "54451e5a8653bf51ea157905d4fdc7837f92abd45b0dee899dbd4b92bf43cf05"
+    },
+    {
+      "path": "04_核验记录/模板填写对照表.md",
+      "size_bytes": 2991,
+      "sha256": "5255f69b37934f1dba4cb36ed3ece13a0c23a8a6cba8ff738ace991eedee9fc5"
+    },
+    {
+      "path": "04_核验记录/用词与原格式核验.json",
+      "size_bytes": 6314,
+      "sha256": "ad5902f3ea93794dded4f030c689a04a8e832a21996adf263e5b0c109e751876"
+    },
+    {
+      "path": "工具/generate_data.py",
+      "size_bytes": 34502,
+      "sha256": "62db16476896da617d508b4ce7b99d0f17182854d446eff06b4ed65281531d0c"
+    }
+  ]
+}

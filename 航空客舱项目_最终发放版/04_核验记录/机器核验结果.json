@@ -1,0 +1,126 @@
+{
+  "passed": true,
+  "checks": 255244,
+  "distinct_checks": [
+    "CSV列顺序与数据字典一致",
+    "OpenAPI引用可解析",
+    "SQL与CSV记录数一致",
+    "SQL与CSV逐字段一致",
+    "SQL表位于正确服务",
+    "业务主键唯一",
+    "个人三模块七子节齐全",
+    "个人功能列表三行填写完整",
+    "事件发生不晚于接收",
+    "事件引用规则在计分日有效",
+    "人员仅有模拟编码与模拟名称",
+    "公文日期顺序正确",
+    "公示范围与完整基地规则一致",
+    "历史审核角色正确",
+    "历史审核队范围正确",
+    "原模板字节未改变",
+    "原段落属性顺序保留",
+    "原表格列网格保持",
+    "原表格属性保持",
+    "参考资料姓名工号及明确姓名标记未出现在交付文本",
+    "发放包不含原始企业文件",
+    "团队原表加15项需求属性表",
+    "团队章序与模板一致",
+    "导出由资源所属服务路由",
+    "所有节属性原样保留",
+    "接口操作ID唯一",
+    "接口路径变量声明完整",
+    "提交审核主体分离",
+    "来源快照接口归属明确",
+    "源模板非填写部件逐字节保留",
+    "独立SQL与定点数重建月度结果",
+    "独立重建周期结果",
+    "规则定点精度正确",
+    "评分权重统一主任务书",
+    "通知发文日为空",
+    "需求属性表原11行保持",
+    "需求属性表填写完整",
+    "需求属性表编号连续",
+    "项目说明槽位已填写"
+  ],
+  "failures": [],
+  "dataset_version": "CABIN-1.1",
+  "counts": {
+    "organizations": 17,
+    "employees": 240,
+    "assignments": 48,
+    "attendance": 2880,
+    "users": 267,
+    "rules": 12,
+    "events": 7209,
+    "event_reviews": 6110,
+    "periods": 12,
+    "monthly_expected": 2880,
+    "aggregate_expected": 720,
+    "publications": 12,
+    "appeals": 12
+  },
+  "csv_count": 21,
+  "templates": [
+    {
+      "document": "1. 《企业级软件系统开发实践》任务书及评分标准（2023级）.docx",
+      "original_style_parts_unchanged": true,
+      "sections": 1,
+      "source_tables": 3,
+      "final_tables": 3
+    },
+    {
+      "document": "2 附件一：《航空客舱人员绩效与协同管理系统》项目需求（2023级）.docx",
+      "original_style_parts_unchanged": true,
+      "sections": 1,
+      "source_tables": 0,
+      "final_tables": 0
+    },
+    {
+      "document": "3 附件二： 《航空客舱人员绩效与协同管理系统》团队设计报告格式（2023级）.docx",
+      "original_style_parts_unchanged": true,
+      "sections": 2,
+      "source_tables": 3,
+      "final_tables": 17
+    },
+    {
+      "document": "4 附件三：《航空客舱人员绩效与协同管理系统》个人设计报告格式（2023级）.docx",
+      "original_style_parts_unchanged": true,
+      "sections": 2,
+      "source_tables": 5,
+      "final_tables": 5
+    }
+  ],
+  "api_operations": 48,
+  "api_schemas": 39,
+  "privacy": {
+    "reference_identity_marker_count": 848,
+    "text_files_scanned": 52,
+    "matching_files": [],
+    "marker_values_excluded_from_report": true
+  },
+  "sql_counts": {
+    "event": {
+      "rules": 12,
+      "events": 7209,
+      "event_reviews": 6110
+    },
+    "identity": {
+      "users": 267
+    },
+    "performance": {
+      "periods": 12
+    },
+    "personnel": {
+      "organizations": 17,
+      "employees": 240,
+      "assignments": 48,
+      "attendance": 2880
+    },
+    "workflow": {
+      "publications": 12,
+      "appeals": 12
+    }
+  },
+  "sql_validation_engine": "SQLite内存库兼容性及逐字段核对，未声称已在MySQL引擎执行",
+  "scope": "检查项目资料、模板填充、数据及契约；不表示项目系统已经实现、部署或通过应用测试"
+}

@@ -1,0 +1,107 @@
+{
+  "dataset_version": "CABIN-1.1",
+  "seed": 20261112,
+  "synthetic": true,
+  "period": "2024-12-26至2025-12-25",
+  "counts": {
+    "organizations": 17,
+    "employees": 240,
+    "assignments": 48,
+    "attendance": 2880,
+    "users": 267,
+    "rules": 12,
+    "events": 7209,
+    "event_reviews": 6110,
+    "periods": 12,
+    "monthly_expected": 2880,
+    "aggregate_expected": 720,
+    "publications": 12,
+    "appeals": 12
+  },
+  "csv_files": [
+    {
+      "path": "02_数据包/01_业务数据/appeals.csv",
+      "sha256": "96b00b29d17bf50cdb31fb5a8053f99edb3f1673e6ef9ab921919de2eac3d44d"
+    },
+    {
+      "path": "02_数据包/01_业务数据/assignments.csv",
+      "sha256": "4d3fdbd168d2ddd2daff0faa518874ec49ca285a9f21fe6e7c36d8e76ab59d95"
+    },
+    {
+      "path": "02_数据包/01_业务数据/attendance.csv",
+      "sha256": "5be11bc1602e898a80f49517955bad87d03f0ac909dc935fef4bbabc160b0672"
+    },
+    {
+      "path": "02_数据包/01_业务数据/employees.csv",
+      "sha256": "3371148ef059f86ca01bf844b19e2ce478b8bf477ef42dc96e7e7debf87ddcb9"
+    },
+    {
+      "path": "02_数据包/01_业务数据/event_reviews.csv",
+      "sha256": "f7775a7d05d0bbb91a5d2663be4db6d0b34897b295015e5cd3293b8884fecd6f"
+    },
+    {
+      "path": "02_数据包/01_业务数据/events.csv",
+      "sha256": "5b41555600032134cfc882901a81c334fa4eaa895da4781c20ffcfab43355d75"
+    },
+    {
+      "path": "02_数据包/01_业务数据/organizations.csv",
+      "sha256": "d5897d3ad0b6e699e2e1d52b83308ea587619492a096711b0fe80388e458a382"
+    },
+    {
+      "path": "02_数据包/01_业务数据/periods.csv",
+      "sha256": "bfc67572065572553af23b1c44ecb0ffc8c2b3ebf0680dfb2eb189c64d819972"
+    },
+    {
+      "path": "02_数据包/01_业务数据/publications.csv",
+      "sha256": "6846ca66c1f37e6bcd96192255ce54672c715a5c210278c174d0b1dbba1001a9"
+    },
+    {
+      "path": "02_数据包/01_业务数据/rules.csv",
+      "sha256": "f7c69e71391bb73119fe8dfc68d7d4d32369da51ae5b79e4e7f455c2369b2fea"
+    },
+    {
+      "path": "02_数据包/01_业务数据/users.csv",
+      "sha256": "b1d046b4a98e6ffdbf006d945de19ae2b105f3a1cb6c0d50dcc6b49db30c1709"
+    },
+    {
+      "path": "02_数据包/02_核对基准/aggregate_expected.csv",
+      "sha256": "8955eb42c8652abc8c90162d37f0e2ee343ae2990e56b330abd1291060003656"
+    },
+    {
+      "path": "02_数据包/02_核对基准/monthly_expected.csv",
+      "sha256": "89f7bd1b716f1cfcfbca1f0804c79aca08ac87af7d59041aa6534fb3494101b1"
+    },
+    {
+      "path": "02_数据包/03_异常与边界/aggregate_cases.csv",
+      "sha256": "6549f696fe6a599497f2da8cc847413f13eb35ba910b66034efbb7f0c0377ed5"
+    },
+    {
+      "path": "02_数据包/03_异常与边界/assignment_cases.csv",
+      "sha256": "ab6340e95510d3189bea3f86cecf9efbab140e95cd6b9e613433f2d821a28eb8"
+    },
+    {
+      "path": "02_数据包/03_异常与边界/grouping_cases.csv",
+      "sha256": "3010e5fbe523f01c622d9b3881e3d1f19238619de50a7047e09b0b5b2038abf3"
+    },
+    {
+      "path": "02_数据包/03_异常与边界/invalid_events.csv",
+      "sha256": "8a83bb278c9f0f8d022db84767ba71f9869dc3a440ae100e4b7b1abd1565957e"
+    },
+    {
+      "path": "02_数据包/03_异常与边界/invalid_events_expected.csv",
+      "sha256": "d60534f5efe836f0f05d1b897ef2dc3675abd2ab986a5507cf5b13995daf15c1"
+    },
+    {
+      "path": "02_数据包/03_异常与边界/period_cases.csv",
+      "sha256": "e3bc65bdaebaf7440ea192b83f7fc1a67139800c04a575b2d96701a95042f5be"
+    },
+    {
+      "path": "02_数据包/03_异常与边界/publication_clock_cases.csv",
+      "sha256": "48b38305cf15550c8d2b5c459c97355def1d98b82202090f5889980c9c5a58df"
+    },
+    {
+      "path": "02_数据包/03_异常与边界/ranking_cases.csv",
+      "sha256": "f83af007c08f1d44509f263671bf9f27f31b1126237aee01186976be516da7bc"
+    }
+  ]
+}
