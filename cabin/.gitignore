@@ -1,0 +1,10 @@
+**/target/
+**/node_modules/
+**/dist/
+**/__pycache__/
+.demo/
+.mvn-cache/
+.env
+*.mv.db
+*.trace.db
+*.log
