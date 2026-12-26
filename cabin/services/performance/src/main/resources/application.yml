@@ -1,0 +1,27 @@
+server:
+  address: ${PERFORMANCE_BIND_ADDRESS:127.0.0.1}
+  port: 8084
+
+spring:
+  application:
+    name: performance
+  datasource:
+    url: ${PERFORMANCE_DB_URL:jdbc:mysql://localhost:3306/performance_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true}
+    username: ${PERFORMANCE_DB_USER:performance_app}
+    password: ${PERFORMANCE_DB_PASSWORD}
+  flyway:
+    user: ${PERFORMANCE_MIGRATION_USER:performance_migration}
+    password: ${PERFORMANCE_MIGRATION_PASSWORD}
+  security:
+    user:
+      name: ${PERFORMANCE_OPERATOR:performance-operator}
+      password: ${PERFORMANCE_OPERATOR_PASSWORD}
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    deserialization:
+      fail-on-unknown-properties: true
+
+performance:
+  worker:
+    enabled: true
+    delay-ms: 250
