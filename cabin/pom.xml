@@ -21,6 +21,7 @@
     </properties>
     <modules>
         <module>services/personnel</module>
+        <module>services/performance</module>
     </modules>
     <dependencyManagement>
         <dependencies>
