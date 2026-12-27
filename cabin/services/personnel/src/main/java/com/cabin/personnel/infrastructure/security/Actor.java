@@ -7,7 +7,7 @@ public record Actor(String subject_id,String role,String scope,String team_id,St
         return "TEAM".equals(scope) && ("TEAM_ASSISTANT".equals(role) || "TEAM_LEADER".equals(role));
     }
     public boolean writable() { return "SYSTEM_ADMIN".equals(role) && "ALL".equals(scope); }
-    public boolean canImportAttendance() {
+    public boolean canImport() {
         return writable() || ("TEAM_ASSISTANT".equals(role) && "TEAM".equals(scope));
     }
 

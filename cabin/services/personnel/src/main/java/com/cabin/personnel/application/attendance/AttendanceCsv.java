@@ -1,6 +1,7 @@
 package com.cabin.personnel.application.attendance;
 
 import com.cabin.personnel.api.dto.AttendanceDto.*;
+import com.cabin.personnel.api.dto.ImportDto.Issue;
 import com.cabin.personnel.api.dto.Directory;
 import com.cabin.personnel.api.exception.Problem;
 import com.cabin.personnel.domain.policy.AttendancePolicy;

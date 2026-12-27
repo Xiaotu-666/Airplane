@@ -109,8 +109,9 @@ try{
   if(process.argv.includes('--demo')){
     const {demo}=await import('../../frontend/demo.mjs')
     await demo(api,tokens)
-  }else if(snapshots||process.argv.includes('--attendance')){
-    const {verify}=await import(assignments?'./verify-assignments.mjs':snapshots?'./verify-snapshots.mjs':'./verify-attendance.mjs')
+  }else if(snapshots||process.argv.includes('--attendance')||process.argv.includes('--imports')){
+    const {verify}=await import(assignments?'./verify-assignments.mjs':snapshots?'./verify-snapshots.mjs':
+      process.argv.includes('--imports')?'./verify-imports.mjs':'./verify-attendance.mjs')
     await verify({api,tokens,target,jar,grants,callbacks,performanceToken,query:q=>sql('USE personnel_db; '+q),restart:async()=>{
       await stop(app)
       await assert.rejects(fetch(api+'/actuator/health'))

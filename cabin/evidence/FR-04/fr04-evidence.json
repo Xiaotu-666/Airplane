@@ -1,0 +1,1044 @@
+{
+  "time": "2026-12-27T11:19:11.484Z",
+  "jarSha256": "72c7c3e85349ee763d63050a183c6f8e834f0a14dfb0e146331f9aecf933bf45",
+  "environment": {
+    "cpu": "Intel(R) Core(TM) i7-14650HX",
+    "node": "v24.15.0",
+    "mysql": "8.4.7"
+  },
+  "before": "personnel_db.employees\t1384299576\r\npersonnel_db.assignments\t1615023423\r\npersonnel_db.assignment_reviews\t0\r\npersonnel_db.scope_guard\t2567694188",
+  "unchanged": "personnel_db.employees\t1384299576\r\npersonnel_db.assignments\t1615023423\r\npersonnel_db.assignment_reviews\t0\r\npersonnel_db.scope_guard\t2567694188",
+  "approved": "D-1",
+  "metrics": {
+    "employees": {
+      "preview_ms": 141,
+      "commit_ms": 2003
+    },
+    "assignments": {
+      "preview_ms": 258,
+      "commit_ms": 1995
+    }
+  },
+  "tests": [
+    {
+      "name": "seed preview employees",
+      "resource": "employees",
+      "user": "admin",
+      "mode": "PREVIEW",
+      "status": 201,
+      "trace": "597fb88f-d3b8-4421-9f4c-cd39aaca6456",
+      "ms": 205,
+      "sha256": "3371148ef059f86ca01bf844b19e2ce478b8bf477ef42dc96e7e7debf87ddcb9",
+      "result": {
+        "batch_id": "1a752d47-9905-4db7-b856-9252915d8421",
+        "status": "VALIDATED",
+        "total_rows": 240,
+        "preview": [
+          {
+            "row_number": 2,
+            "values": {
+              "employee_id": "SIM-E0001",
+              "display_name": "模拟员工0001",
+              "base_id": "BASE-01",
+              "team_id": "TEAM-01-01",
+              "qualification": "MANAGER",
+              "hire_date": "2021-01-01",
+              "status": "ACTIVE"
+            }
+          }
+        ],
+        "existing": true
+      }
+    },
+    {
+      "name": "seed replay employees",
+      "resource": "employees",
+      "user": "admin",
+      "mode": "COMMIT",
+      "status": 201,
+      "trace": "fbf12dcd-b1eb-44f2-9425-33f076847631",
+      "ms": 61,
+      "sha256": "3371148ef059f86ca01bf844b19e2ce478b8bf477ef42dc96e7e7debf87ddcb9",
+      "result": {
+        "batch_id": "SEED-CABIN-1.1-employees",
+        "status": "IMPORTED",
+        "total_rows": 240,
+        "preview": [],
+        "existing": true
+      }
+    },
+    {
+      "name": "seed preview assignments",
+      "resource": "assignments",
+      "user": "admin",
+      "mode": "PREVIEW",
+      "status": 201,
+      "trace": "756b589b-e14e-4333-a67f-23aa4ca16b86",
+      "ms": 24,
+      "sha256": "4d3fdbd168d2ddd2daff0faa518874ec49ca285a9f21fe6e7c36d8e76ab59d95",
+      "result": {
+        "batch_id": "a0c33571-f9de-4435-90be-00f73d2b0c0c",
+        "status": "VALIDATED",
+        "total_rows": 48,
+        "preview": [
+          {
+            "row_number": 2,
+            "values": {
+              "assignment_id": "AS-0001",
+              "employee_id": "SIM-E0001",
+              "home_base_id": "BASE-01",
+              "destination_base_id": "BASE-02",
+              "position_code": "MANAGER",
+              "start_at": "2025-03-05T00:00:00+08:00",
+              "end_at": "2025-03-09T23:59:59+08:00",
+              "status": "APPROVED"
+            }
+          }
+        ],
+        "existing": true
+      }
+    },
+    {
+      "name": "seed replay assignments",
+      "resource": "assignments",
+      "user": "admin",
+      "mode": "COMMIT",
+      "status": 201,
+      "trace": "b49f2ee8-3c64-440b-bf8d-7a22c8f90a1a",
+      "ms": 23,
+      "sha256": "4d3fdbd168d2ddd2daff0faa518874ec49ca285a9f21fe6e7c36d8e76ab59d95",
+      "result": {
+        "batch_id": "SEED-CABIN-1.1-assignments",
+        "status": "IMPORTED",
+        "total_rows": 48,
+        "preview": [],
+        "existing": true
+      }
+    },
+    {
+      "name": "anonymous",
+      "resource": "employees",
+      "user": null,
+      "mode": "PREVIEW",
+      "status": 401,
+      "trace": "283567e0-73c5-4556-93b1-9b89dd162f89",
+      "ms": 3,
+      "sha256": "47853480bea76f889c3a762210673cd5a7963ad334f28d6309850d56930da451",
+      "sample": "﻿employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,\"测试,员工\"\"甲\"\"\",BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-B,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\n",
+      "result": {
+        "traceId": "283567e0-73c5-4556-93b1-9b89dd162f89",
+        "details": [],
+        "code": "UNAUTHORIZED",
+        "message": "请先登录或更新令牌"
+      }
+    },
+    {
+      "name": "readonly",
+      "resource": "employees",
+      "user": "self",
+      "mode": "PREVIEW",
+      "status": 403,
+      "trace": "b237d808-863e-414a-9dd6-74b16a4a5102",
+      "ms": 3,
+      "sha256": "47853480bea76f889c3a762210673cd5a7963ad334f28d6309850d56930da451",
+      "sample": "﻿employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,\"测试,员工\"\"甲\"\"\",BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-B,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\n",
+      "result": {
+        "traceId": "b237d808-863e-414a-9dd6-74b16a4a5102",
+        "details": [],
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作"
+      }
+    },
+    {
+      "name": "leader denied",
+      "resource": "employees",
+      "user": "leader",
+      "mode": "PREVIEW",
+      "status": 403,
+      "trace": "0bff64da-879b-4e63-98e1-96b5abd7f405",
+      "ms": 3,
+      "sha256": "47853480bea76f889c3a762210673cd5a7963ad334f28d6309850d56930da451",
+      "sample": "﻿employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,\"测试,员工\"\"甲\"\"\",BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-B,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\n",
+      "result": {
+        "traceId": "0bff64da-879b-4e63-98e1-96b5abd7f405",
+        "details": [],
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作"
+      }
+    },
+    {
+      "name": "other team",
+      "resource": "employees",
+      "user": "otherTeam",
+      "mode": "COMMIT",
+      "status": 403,
+      "trace": "7fa9a010-d583-4741-a31c-1b81865d54ef",
+      "ms": 22,
+      "sha256": "47853480bea76f889c3a762210673cd5a7963ad334f28d6309850d56930da451",
+      "sample": "﻿employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,\"测试,员工\"\"甲\"\"\",BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-B,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\n",
+      "result": {
+        "traceId": "7fa9a010-d583-4741-a31c-1b81865d54ef",
+        "details": [],
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作"
+      }
+    },
+    {
+      "name": "missing key",
+      "resource": "employees",
+      "user": "team",
+      "mode": "PREVIEW",
+      "status": 422,
+      "trace": "713c96a0-53af-40e7-828c-db78e78f6d92",
+      "ms": 13,
+      "sha256": "47853480bea76f889c3a762210673cd5a7963ad334f28d6309850d56930da451",
+      "sample": "﻿employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,\"测试,员工\"\"甲\"\"\",BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-B,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\n",
+      "result": {
+        "traceId": "713c96a0-53af-40e7-828c-db78e78f6d92",
+        "details": [],
+        "code": "INVALID_INPUT",
+        "message": "请检查必填字段、编码、日期、枚举或请求头"
+      }
+    },
+    {
+      "name": "bad extension",
+      "resource": "employees",
+      "user": "team",
+      "mode": "PREVIEW",
+      "status": 422,
+      "trace": "a131231b-0664-4ec0-be50-6858b32c4840",
+      "ms": 11,
+      "sha256": "47853480bea76f889c3a762210673cd5a7963ad334f28d6309850d56930da451",
+      "sample": "﻿employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,\"测试,员工\"\"甲\"\"\",BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-B,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\n",
+      "result": {
+        "traceId": "a131231b-0664-4ec0-be50-6858b32c4840",
+        "details": [],
+        "code": "INVALID_INPUT",
+        "message": "请选择 CSV 文件"
+      }
+    },
+    {
+      "name": "encoding",
+      "resource": "employees",
+      "user": "team",
+      "mode": "PREVIEW",
+      "status": 422,
+      "trace": "ed5339ea-501b-49ed-8f83-2ae13ab0b8fc",
+      "ms": 24,
+      "sha256": "29a6a173e5511d494a74cddb35b9d04ad02ea5060e406779d5c10f35f4862249",
+      "result": {
+        "batch_id": "8d763dc1-1b20-4bbc-9614-0681bd251d14",
+        "traceId": "ed5339ea-501b-49ed-8f83-2ae13ab0b8fc",
+        "status": "REJECTED",
+        "details": [
+          {
+            "row_number": 2,
+            "field": "file",
+            "code": "INVALID_ENCODING",
+            "message": "文件必须是 UTF-8 或 UTF-8 BOM",
+            "stage": "VALIDATION"
+          }
+        ],
+        "total_rows": 0,
+        "message": "整批拒绝，未写入业务数据",
+        "code": "IMPORT_REJECTED"
+      }
+    },
+    {
+      "name": "header",
+      "resource": "employees",
+      "user": "team",
+      "mode": "PREVIEW",
+      "status": 422,
+      "trace": "a6a664b4-a8d8-4317-a3a9-4736ec8829f9",
+      "ms": 22,
+      "sha256": "543df89fec85b1c280e5be7bc6a33e31203503cd6edb3084312de4db5a9b436c",
+      "sample": "wrong\n",
+      "result": {
+        "batch_id": "6adcd921-9997-49fe-9819-2aaaa495f4ba",
+        "traceId": "a6a664b4-a8d8-4317-a3a9-4736ec8829f9",
+        "status": "REJECTED",
+        "details": [
+          {
+            "row_number": 1,
+            "field": "header",
+            "code": "INVALID_HEADER",
+            "message": "表头与模板不一致",
+            "stage": "VALIDATION"
+          }
+        ],
+        "total_rows": 0,
+        "message": "整批拒绝，未写入业务数据",
+        "code": "IMPORT_REJECTED"
+      }
+    },
+    {
+      "name": "empty",
+      "resource": "employees",
+      "user": "team",
+      "mode": "PREVIEW",
+      "status": 422,
+      "trace": "43aa7f0b-3c79-4b31-8f25-e6090dd31aab",
+      "ms": 23,
+      "sha256": "1fe0b7b9690d070b965f68bd1acb57e9f3f606b4967ea8c5c3e6461fd1cbe270",
+      "sample": "employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\n",
+      "result": {
+        "batch_id": "bd608106-b32b-420f-998d-feb900795c12",
+        "traceId": "43aa7f0b-3c79-4b31-8f25-e6090dd31aab",
+        "status": "REJECTED",
+        "details": [
+          {
+            "row_number": 2,
+            "field": "file",
+            "code": "EMPTY_FILE",
+            "message": "没有可导入的数据",
+            "stage": "VALIDATION"
+          }
+        ],
+        "total_rows": 0,
+        "message": "整批拒绝，未写入业务数据",
+        "code": "IMPORT_REJECTED"
+      }
+    },
+    {
+      "name": "unclosed quote",
+      "resource": "employees",
+      "user": "team",
+      "mode": "PREVIEW",
+      "status": 422,
+      "trace": "a23f4691-8d1a-4874-9e36-05ed3248dfce",
+      "ms": 24,
+      "sha256": "b904249ebb7a5f2bac70fa58a06c8fae2041140376e6d577b81d26190e3edee2",
+      "sample": "employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,\"invalid\r\n",
+      "result": {
+        "batch_id": "e1d31f9c-ee43-4a4b-a453-876472513fc6",
+        "traceId": "a23f4691-8d1a-4874-9e36-05ed3248dfce",
+        "status": "REJECTED",
+        "details": [
+          {
+            "row_number": 2,
+            "field": "row",
+            "code": "INVALID_ROW",
+            "message": "请检查列数、引号或字段内换行",
+            "stage": "VALIDATION"
+          }
+        ],
+        "total_rows": 1,
+        "message": "整批拒绝，未写入业务数据",
+        "code": "IMPORT_REJECTED"
+      }
+    },
+    {
+      "name": "atomic employee",
+      "resource": "employees",
+      "user": "team",
+      "mode": "COMMIT",
+      "status": 422,
+      "trace": "de353f45-c8af-440b-a2cf-8407f3e91184",
+      "ms": 30,
+      "sha256": "aa71a791df3eb72d2c5150319313809b6ce9a2dbd6f2e0bff0c13edfba73f556",
+      "sample": "employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-A,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nSIM-E0001,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-X,测试员工,BASE-02,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-Y,测试员工,BASE-01,TEAM-01-01,BAD,2025-02-29,NA\r\n",
+      "result": {
+        "batch_id": "98fe3a35-c6fa-4f9c-a81f-dc1c2bc10670",
+        "traceId": "de353f45-c8af-440b-a2cf-8407f3e91184",
+        "status": "REJECTED",
+        "details": [
+          {
+            "row_number": 3,
+            "field": "employee_id",
+            "code": "DUPLICATE_EMPLOYEE",
+            "message": "员工编号重复或已使用",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "employee_id",
+            "code": "DUPLICATE_EMPLOYEE",
+            "message": "员工编号重复或已使用",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 5,
+            "field": "team_id",
+            "code": "TEAM_BASE_MISMATCH",
+            "message": "乘务队不属于该基地",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 6,
+            "field": "qualification",
+            "code": "INVALID_QUALIFICATION",
+            "message": "员工资格无效",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 6,
+            "field": "status",
+            "code": "INVALID_STATUS",
+            "message": "状态必须为 ACTIVE 或 INACTIVE",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 6,
+            "field": "hire_date",
+            "code": "INVALID_DATE",
+            "message": "入职日期不存在",
+            "stage": "VALIDATION"
+          }
+        ],
+        "total_rows": 5,
+        "message": "整批拒绝，未写入业务数据",
+        "code": "IMPORT_REJECTED"
+      }
+    },
+    {
+      "name": "repeat bad",
+      "resource": "employees",
+      "user": "team",
+      "mode": "COMMIT",
+      "status": 422,
+      "trace": "4b835d4a-0393-4a2e-8d3f-84e69981d246",
+      "ms": 20,
+      "sha256": "aa71a791df3eb72d2c5150319313809b6ce9a2dbd6f2e0bff0c13edfba73f556",
+      "sample": "employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-A,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nSIM-E0001,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-X,测试员工,BASE-02,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-Y,测试员工,BASE-01,TEAM-01-01,BAD,2025-02-29,NA\r\n",
+      "result": {
+        "batch_id": "98fe3a35-c6fa-4f9c-a81f-dc1c2bc10670",
+        "traceId": "4b835d4a-0393-4a2e-8d3f-84e69981d246",
+        "status": "REJECTED",
+        "details": [
+          {
+            "row_number": 3,
+            "field": "employee_id",
+            "code": "DUPLICATE_EMPLOYEE",
+            "message": "员工编号重复或已使用",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "employee_id",
+            "code": "DUPLICATE_EMPLOYEE",
+            "message": "员工编号重复或已使用",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 5,
+            "field": "team_id",
+            "code": "TEAM_BASE_MISMATCH",
+            "message": "乘务队不属于该基地",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 6,
+            "field": "qualification",
+            "code": "INVALID_QUALIFICATION",
+            "message": "员工资格无效",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 6,
+            "field": "status",
+            "code": "INVALID_STATUS",
+            "message": "状态必须为 ACTIVE 或 INACTIVE",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 6,
+            "field": "hire_date",
+            "code": "INVALID_DATE",
+            "message": "入职日期不存在",
+            "stage": "VALIDATION"
+          }
+        ],
+        "total_rows": 5,
+        "message": "整批拒绝，未写入业务数据",
+        "code": "IMPORT_REJECTED"
+      }
+    },
+    {
+      "name": "missing preview",
+      "resource": "employees",
+      "user": "team",
+      "mode": "COMMIT",
+      "status": 409,
+      "trace": "28527791-6e2b-4fca-8921-2ca1298c44b6",
+      "ms": 23,
+      "sha256": "47853480bea76f889c3a762210673cd5a7963ad334f28d6309850d56930da451",
+      "sample": "﻿employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,\"测试,员工\"\"甲\"\"\",BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-B,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\n",
+      "result": {
+        "traceId": "28527791-6e2b-4fca-8921-2ca1298c44b6",
+        "details": [],
+        "code": "PREVIEW_REQUIRED",
+        "message": "请先预览相同文件"
+      }
+    },
+    {
+      "name": "employee preview",
+      "resource": "employees",
+      "user": "team",
+      "mode": "PREVIEW",
+      "status": 201,
+      "trace": "881eef56-e30e-415e-9d48-b6beb800f8bb",
+      "ms": 24,
+      "sha256": "47853480bea76f889c3a762210673cd5a7963ad334f28d6309850d56930da451",
+      "sample": "﻿employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,\"测试,员工\"\"甲\"\"\",BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-B,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\n",
+      "result": {
+        "batch_id": "892b2ba6-5daa-4dc7-9de6-56235da02cba",
+        "status": "VALIDATED",
+        "total_rows": 2,
+        "preview": [
+          {
+            "row_number": 2,
+            "values": {
+              "employee_id": "F4-A",
+              "display_name": "测试,员工\"甲\"",
+              "base_id": "BASE-01",
+              "team_id": "TEAM-01-01",
+              "qualification": "CREW",
+              "hire_date": "2024-01-01",
+              "status": "ACTIVE"
+            }
+          }
+        ],
+        "existing": false
+      }
+    },
+    {
+      "name": "distinct keys",
+      "resource": "employees",
+      "user": "team",
+      "mode": "COMMIT",
+      "status": 409,
+      "trace": "c2c638ff-e791-4956-9691-b814212b6ec0",
+      "ms": 20,
+      "sha256": "47853480bea76f889c3a762210673cd5a7963ad334f28d6309850d56930da451",
+      "sample": "﻿employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,\"测试,员工\"\"甲\"\"\",BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-B,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\n",
+      "result": {
+        "traceId": "c2c638ff-e791-4956-9691-b814212b6ec0",
+        "details": [],
+        "code": "IDEMPOTENCY_CONFLICT",
+        "message": "预览和确认须使用不同幂等键"
+      }
+    },
+    {
+      "name": "different operator",
+      "resource": "employees",
+      "user": "admin",
+      "mode": "COMMIT",
+      "status": 409,
+      "trace": "dbeecf33-60f7-4949-a9d6-91b1908f7b23",
+      "ms": 22,
+      "sha256": "47853480bea76f889c3a762210673cd5a7963ad334f28d6309850d56930da451",
+      "sample": "﻿employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,\"测试,员工\"\"甲\"\"\",BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-B,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\n",
+      "result": {
+        "traceId": "dbeecf33-60f7-4949-a9d6-91b1908f7b23",
+        "details": [],
+        "code": "PREVIEW_REQUIRED",
+        "message": "请先预览相同文件"
+      }
+    },
+    {
+      "name": "guarded employee",
+      "resource": "employees",
+      "user": "team",
+      "mode": "COMMIT",
+      "status": 409,
+      "trace": "01812a4d-2552-4a6e-944c-fdb8ca7234a6",
+      "ms": 23,
+      "sha256": "47853480bea76f889c3a762210673cd5a7963ad334f28d6309850d56930da451",
+      "sample": "﻿employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,\"测试,员工\"\"甲\"\"\",BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-B,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\n",
+      "result": {
+        "traceId": "01812a4d-2552-4a6e-944c-fdb8ca7234a6",
+        "details": [],
+        "code": "PUBLICATION_LOCKED",
+        "message": "相关基地正在公示处理，请稍后重试"
+      }
+    },
+    {
+      "name": "parallel replay",
+      "resource": "employees",
+      "user": "team",
+      "mode": "COMMIT",
+      "status": 201,
+      "trace": "56b1e5bf-5acf-417c-ba6c-50d31edc4fac",
+      "ms": 28,
+      "sha256": "47853480bea76f889c3a762210673cd5a7963ad334f28d6309850d56930da451",
+      "sample": "﻿employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,\"测试,员工\"\"甲\"\"\",BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-B,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\n",
+      "result": {
+        "batch_id": "b8510856-f2c6-4052-8637-5bd5e5553eca",
+        "status": "IMPORTED",
+        "total_rows": 2,
+        "preview": [],
+        "existing": false
+      }
+    },
+    {
+      "name": "employee import",
+      "resource": "employees",
+      "user": "team",
+      "mode": "COMMIT",
+      "status": 201,
+      "trace": "9f28bd57-043f-4b3e-8ee7-731dd063ae55",
+      "ms": 31,
+      "sha256": "47853480bea76f889c3a762210673cd5a7963ad334f28d6309850d56930da451",
+      "sample": "﻿employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,\"测试,员工\"\"甲\"\"\",BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-B,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\n",
+      "result": {
+        "batch_id": "b8510856-f2c6-4052-8637-5bd5e5553eca",
+        "status": "IMPORTED",
+        "total_rows": 2,
+        "preview": [],
+        "existing": true
+      }
+    },
+    {
+      "name": "key conflict",
+      "resource": "employees",
+      "user": "team",
+      "mode": "COMMIT",
+      "status": 409,
+      "trace": "29f8ead6-0a59-427a-9662-45c216100f75",
+      "ms": 16,
+      "sha256": "bc75ffda6b44c0fcb4e263b7a17d10847310860066d4a88d8878a93ed5e11e18",
+      "sample": "employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-C,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\n",
+      "result": {
+        "traceId": "29f8ead6-0a59-427a-9662-45c216100f75",
+        "details": [],
+        "code": "IDEMPOTENCY_CONFLICT",
+        "message": "同一幂等键不能更换文件或范围"
+      }
+    },
+    {
+      "name": "no overwrite",
+      "resource": "employees",
+      "user": "team",
+      "mode": "PREVIEW",
+      "status": 422,
+      "trace": "4ef303ac-fa72-4327-85ff-5644423dff2d",
+      "ms": 22,
+      "sha256": "da55e75e3ebd738385aa86a8f86c78c215e88ef3e3a6f7d7f7717adf474e0a03",
+      "sample": "employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\n",
+      "result": {
+        "batch_id": "00eb3611-39f1-4207-a844-5e854474e367",
+        "traceId": "4ef303ac-fa72-4327-85ff-5644423dff2d",
+        "status": "REJECTED",
+        "details": [
+          {
+            "row_number": 2,
+            "field": "employee_id",
+            "code": "DUPLICATE_EMPLOYEE",
+            "message": "员工编号重复或已使用",
+            "stage": "VALIDATION"
+          }
+        ],
+        "total_rows": 1,
+        "message": "整批拒绝，未写入业务数据",
+        "code": "IMPORT_REJECTED"
+      }
+    },
+    {
+      "name": "atomic assignments",
+      "resource": "assignments",
+      "user": "team",
+      "mode": "COMMIT",
+      "status": 422,
+      "trace": "a30e8ef3-2e8b-4866-bd4c-a543125ba801",
+      "ms": 39,
+      "sha256": "2f9efd1d43a5e460f75e210e4f464e6af1426eae51626a76a43e85e0d3c899a1",
+      "sample": "assignment_id,employee_id,home_base_id,destination_base_id,position_code,start_at,end_at,status\nD-1,F4-A,BASE-01,BASE-02,CREW,2025-05-05T00:00:00+08:00,2025-05-09T23:59:59+08:00,DRAFT\nD-2,F4-A,BASE-01,BASE-02,CREW,2025-05-09T23:59:59+08:00,2025-05-09T23:59:59+08:00,DRAFT\nD-3,F4-B,BASE-01,BASE-02,CREW,2025-05-05T00:00:00+08:00,2025-05-09T23:59:59+08:00,APPROVED\nD-4,SIM-E0003,BASE-01,BASE-02,CREW,2025-05-05T00:00:00+08:00,2025-05-09T23:59:59+08:00,DRAFT\nD-5,F4-B,BASE-01,BASE-02,CREW,2025-05-15T00:00:00+08:00,2025-05-09T23:59:59+08:00,DRAFT\nD-6,F4-A,BASE-01,BASE-01,CREW,2025-05-05T00:00:00+08:00,2025-05-09T23:59:59+08:00,DRAFT\n",
+      "result": {
+        "batch_id": "a5077c6a-7b11-49cc-9d0b-745389f88658",
+        "traceId": "a30e8ef3-2e8b-4866-bd4c-a543125ba801",
+        "status": "REJECTED",
+        "details": [
+          {
+            "row_number": 3,
+            "field": "start_at",
+            "code": "OVERLAP",
+            "message": "与已生效或本批次派驻闭区间重叠",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "status",
+            "code": "INVALID_STATUS",
+            "message": "在线新增派驻只能导入 DRAFT 草稿",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 5,
+            "field": "start_at",
+            "code": "OVERLAP",
+            "message": "与已生效或本批次派驻闭区间重叠",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 6,
+            "field": "end_at",
+            "code": "INVALID_RANGE",
+            "message": "结束早于开始",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 7,
+            "field": "destination_base_id",
+            "code": "INVALID_DESTINATION",
+            "message": "目的基地须为其他有效基地",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 7,
+            "field": "start_at",
+            "code": "OVERLAP",
+            "message": "与已生效或本批次派驻闭区间重叠",
+            "stage": "VALIDATION"
+          }
+        ],
+        "total_rows": 6,
+        "message": "整批拒绝，未写入业务数据",
+        "code": "IMPORT_REJECTED"
+      }
+    },
+    {
+      "name": "outside team",
+      "resource": "assignments",
+      "user": "otherTeam",
+      "mode": "PREVIEW",
+      "status": 403,
+      "trace": "d557db1c-cc4d-47c7-9da2-2482ac32d002",
+      "ms": 28,
+      "sha256": "5a50748355fc924e3e26e0ec5aa7c6084968f9c6879f55e32fc2adde48db03fc",
+      "sample": "assignment_id,employee_id,home_base_id,destination_base_id,position_code,start_at,end_at,status\nD-1,F4-A,BASE-01,BASE-02,CREW,2025-05-05T00:00:00+08:00,2025-05-09T23:59:59+08:00,DRAFT\n",
+      "result": {
+        "traceId": "d557db1c-cc4d-47c7-9da2-2482ac32d002",
+        "details": [],
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作"
+      }
+    },
+    {
+      "name": "admin cannot originate",
+      "resource": "assignments",
+      "user": "admin",
+      "mode": "PREVIEW",
+      "status": 403,
+      "trace": "82cdb473-1a2a-4ba1-82d4-d21b163b9cee",
+      "ms": 24,
+      "sha256": "5a50748355fc924e3e26e0ec5aa7c6084968f9c6879f55e32fc2adde48db03fc",
+      "sample": "assignment_id,employee_id,home_base_id,destination_base_id,position_code,start_at,end_at,status\nD-1,F4-A,BASE-01,BASE-02,CREW,2025-05-05T00:00:00+08:00,2025-05-09T23:59:59+08:00,DRAFT\n",
+      "result": {
+        "traceId": "82cdb473-1a2a-4ba1-82d4-d21b163b9cee",
+        "details": [],
+        "code": "FORBIDDEN",
+        "message": "新增派驻须由所属队助理导入"
+      }
+    },
+    {
+      "name": "draft preview",
+      "resource": "assignments",
+      "user": "team",
+      "mode": "PREVIEW",
+      "status": 201,
+      "trace": "54c81f73-8e33-4bb1-af85-005241590e12",
+      "ms": 29,
+      "sha256": "5a50748355fc924e3e26e0ec5aa7c6084968f9c6879f55e32fc2adde48db03fc",
+      "sample": "assignment_id,employee_id,home_base_id,destination_base_id,position_code,start_at,end_at,status\nD-1,F4-A,BASE-01,BASE-02,CREW,2025-05-05T00:00:00+08:00,2025-05-09T23:59:59+08:00,DRAFT\n",
+      "result": {
+        "batch_id": "fe5a0549-d9e8-45b0-8b54-9bbdfbc4fc17",
+        "status": "VALIDATED",
+        "total_rows": 1,
+        "preview": [
+          {
+            "row_number": 2,
+            "values": {
+              "assignment_id": "D-1",
+              "employee_id": "F4-A",
+              "home_base_id": "BASE-01",
+              "destination_base_id": "BASE-02",
+              "position_code": "CREW",
+              "start_at": "2025-05-05T00:00:00+08:00",
+              "end_at": "2025-05-09T23:59:59+08:00",
+              "status": "DRAFT"
+            }
+          }
+        ],
+        "existing": false
+      }
+    },
+    {
+      "name": "revalidate",
+      "resource": "assignments",
+      "user": "team",
+      "mode": "COMMIT",
+      "status": 422,
+      "trace": "869a762e-b595-46e2-ae10-f22467e21108",
+      "ms": 24,
+      "sha256": "5a50748355fc924e3e26e0ec5aa7c6084968f9c6879f55e32fc2adde48db03fc",
+      "sample": "assignment_id,employee_id,home_base_id,destination_base_id,position_code,start_at,end_at,status\nD-1,F4-A,BASE-01,BASE-02,CREW,2025-05-05T00:00:00+08:00,2025-05-09T23:59:59+08:00,DRAFT\n",
+      "result": {
+        "batch_id": "46981e2a-b19a-489d-b32b-692bb013824c",
+        "traceId": "869a762e-b595-46e2-ae10-f22467e21108",
+        "status": "REJECTED",
+        "details": [
+          {
+            "row_number": 2,
+            "field": "employee_id",
+            "code": "INACTIVE_EMPLOYEE",
+            "message": "员工已停用",
+            "stage": "VALIDATION"
+          }
+        ],
+        "total_rows": 1,
+        "message": "整批拒绝，未写入业务数据",
+        "code": "IMPORT_REJECTED"
+      }
+    },
+    {
+      "name": "duplicate draft",
+      "resource": "assignments",
+      "user": "team",
+      "mode": "COMMIT",
+      "status": 201,
+      "trace": "1bb0cbe0-af0f-4a26-8853-1c649d832c47",
+      "ms": 31,
+      "sha256": "5a50748355fc924e3e26e0ec5aa7c6084968f9c6879f55e32fc2adde48db03fc",
+      "sample": "assignment_id,employee_id,home_base_id,destination_base_id,position_code,start_at,end_at,status\nD-1,F4-A,BASE-01,BASE-02,CREW,2025-05-05T00:00:00+08:00,2025-05-09T23:59:59+08:00,DRAFT\n",
+      "result": {
+        "batch_id": "2c53e1f4-e830-4c72-9d07-b7336f8b76ca",
+        "status": "IMPORTED",
+        "total_rows": 1,
+        "preview": [],
+        "existing": false
+      }
+    },
+    {
+      "name": "import draft",
+      "resource": "assignments",
+      "user": "team",
+      "mode": "COMMIT",
+      "status": 201,
+      "trace": "1e2e5a6d-e93e-4cda-941f-6e089eb29d4e",
+      "ms": 33,
+      "sha256": "5a50748355fc924e3e26e0ec5aa7c6084968f9c6879f55e32fc2adde48db03fc",
+      "sample": "assignment_id,employee_id,home_base_id,destination_base_id,position_code,start_at,end_at,status\nD-1,F4-A,BASE-01,BASE-02,CREW,2025-05-05T00:00:00+08:00,2025-05-09T23:59:59+08:00,DRAFT\n",
+      "result": {
+        "batch_id": "2c53e1f4-e830-4c72-9d07-b7336f8b76ca",
+        "status": "IMPORTED",
+        "total_rows": 1,
+        "preview": [],
+        "existing": true
+      }
+    },
+    {
+      "name": "same slot different id",
+      "resource": "assignments",
+      "user": "team",
+      "mode": "PREVIEW",
+      "status": 422,
+      "trace": "e5b9710e-fa7a-44d5-ab29-e7640a03c075",
+      "ms": 25,
+      "sha256": "5f6c2a85499446cce282b2bfb638ed6c1299d26b534cfda61702fe4cbd58b024",
+      "sample": "assignment_id,employee_id,home_base_id,destination_base_id,position_code,start_at,end_at,status\nD-NEW,F4-A,BASE-01,BASE-02,CREW,2025-05-05T00:00:00+08:00,2025-05-09T23:59:59+08:00,DRAFT\n",
+      "result": {
+        "batch_id": "137162e0-e8db-44b9-b67a-67186b5f5cb3",
+        "traceId": "e5b9710e-fa7a-44d5-ab29-e7640a03c075",
+        "status": "REJECTED",
+        "details": [
+          {
+            "row_number": 2,
+            "field": "start_at",
+            "code": "DUPLICATE_ASSIGNMENT",
+            "message": "相同时间段已有草稿或待审派驻",
+            "stage": "VALIDATION"
+          }
+        ],
+        "total_rows": 1,
+        "message": "整批拒绝，未写入业务数据",
+        "code": "IMPORT_REJECTED"
+      }
+    },
+    {
+      "name": "restart",
+      "resource": "employees",
+      "user": "team",
+      "mode": "COMMIT",
+      "status": 201,
+      "trace": "8b7f7feb-9cce-42a5-8518-ef31e3214a0d",
+      "ms": 140,
+      "sha256": "47853480bea76f889c3a762210673cd5a7963ad334f28d6309850d56930da451",
+      "sample": "﻿employee_id,display_name,base_id,team_id,qualification,hire_date,status\r\nF4-A,\"测试,员工\"\"甲\"\"\",BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\nF4-B,测试员工,BASE-01,TEAM-01-01,CREW,2024-01-01,ACTIVE\r\n",
+      "result": {
+        "batch_id": "b8510856-f2c6-4052-8637-5bd5e5553eca",
+        "status": "IMPORTED",
+        "total_rows": 2,
+        "preview": [],
+        "existing": true
+      }
+    },
+    {
+      "name": "replay after approval",
+      "resource": "assignments",
+      "user": "team",
+      "mode": "COMMIT",
+      "status": 201,
+      "trace": "8c634446-3d56-44d3-82bb-722dd41380b7",
+      "ms": 32,
+      "sha256": "5a50748355fc924e3e26e0ec5aa7c6084968f9c6879f55e32fc2adde48db03fc",
+      "sample": "assignment_id,employee_id,home_base_id,destination_base_id,position_code,start_at,end_at,status\nD-1,F4-A,BASE-01,BASE-02,CREW,2025-05-05T00:00:00+08:00,2025-05-09T23:59:59+08:00,DRAFT\n",
+      "result": {
+        "batch_id": "2c53e1f4-e830-4c72-9d07-b7336f8b76ca",
+        "status": "IMPORTED",
+        "total_rows": 1,
+        "preview": [],
+        "existing": true
+      }
+    },
+    {
+      "name": "limit employees",
+      "resource": "employees",
+      "user": "team",
+      "mode": "PREVIEW",
+      "status": 422,
+      "trace": "48a97fa6-8d0a-4833-9fd3-5aea617d36dc",
+      "ms": 213,
+      "sha256": "eec6f9b556a61810369e2e8100bcae2d47617836d93ac36dc259aad8a0d35c26",
+      "result": {
+        "message": "整批拒绝，未写入业务数据",
+        "total_rows": 10000,
+        "details": [
+          {
+            "row_number": 10002,
+            "field": "file",
+            "code": "ROW_LIMIT",
+            "message": "每批最多 10000 条记录",
+            "stage": "VALIDATION"
+          }
+        ],
+        "status": "REJECTED",
+        "traceId": "48a97fa6-8d0a-4833-9fd3-5aea617d36dc",
+        "batch_id": "75716fcf-4304-41cd-a5f4-a5f7949be8cd",
+        "code": "IMPORT_REJECTED"
+      }
+    },
+    {
+      "name": "10k preview employees",
+      "resource": "employees",
+      "user": "team",
+      "mode": "PREVIEW",
+      "status": 201,
+      "trace": "683fc40e-3304-48b4-97e3-d8d0f29531b9",
+      "ms": 141,
+      "sha256": "5346c20a36e051579aecd269e1498e841c41dc04288b72de5e247436b3e04c9f",
+      "result": {
+        "batch_id": "47eafc58-4dcb-4ca4-a2cc-a7b08b7416e4",
+        "status": "VALIDATED",
+        "total_rows": 10000,
+        "preview": [
+          {
+            "row_number": 2,
+            "values": {
+              "employee_id": "L0",
+              "display_name": "测试员工",
+              "base_id": "BASE-01",
+              "team_id": "TEAM-01-01",
+              "qualification": "CREW",
+              "hire_date": "2024-01-01",
+              "status": "ACTIVE"
+            }
+          }
+        ],
+        "existing": false
+      }
+    },
+    {
+      "name": "10k commit employees",
+      "resource": "employees",
+      "user": "team",
+      "mode": "COMMIT",
+      "status": 201,
+      "trace": "d6ef5542-1892-4c66-90f6-2d0da5fb4643",
+      "ms": 2003,
+      "sha256": "5346c20a36e051579aecd269e1498e841c41dc04288b72de5e247436b3e04c9f",
+      "result": {
+        "batch_id": "137db659-a4e1-4e92-b2b0-e15e0a0d19ba",
+        "status": "IMPORTED",
+        "total_rows": 10000,
+        "preview": [],
+        "existing": false
+      }
+    },
+    {
+      "name": "limit assignments",
+      "resource": "assignments",
+      "user": "team",
+      "mode": "PREVIEW",
+      "status": 422,
+      "trace": "c615fd2f-b645-43ae-a1c6-09ffc1911644",
+      "ms": 320,
+      "sha256": "1054de1228d9dc8bac98b51cfa1f9b053608438827394356a930feb03483b606",
+      "result": {
+        "message": "整批拒绝，未写入业务数据",
+        "total_rows": 10000,
+        "details": [
+          {
+            "row_number": 10002,
+            "field": "file",
+            "code": "ROW_LIMIT",
+            "message": "每批最多 10000 条记录",
+            "stage": "VALIDATION"
+          }
+        ],
+        "status": "REJECTED",
+        "traceId": "c615fd2f-b645-43ae-a1c6-09ffc1911644",
+        "batch_id": "c2846c7a-9c47-429e-93c7-0b2334040db1",
+        "code": "IMPORT_REJECTED"
+      }
+    },
+    {
+      "name": "10k preview assignments",
+      "resource": "assignments",
+      "user": "team",
+      "mode": "PREVIEW",
+      "status": 201,
+      "trace": "0621f2e2-5f7c-428b-8d3d-969b54f4a867",
+      "ms": 258,
+      "sha256": "9980d7251788e9e2772d71e2f85a23ef7dc9688b190ac666e6cc41398f4e395c",
+      "result": {
+        "batch_id": "9ed264b0-79c9-4a28-8c57-70df11902471",
+        "status": "VALIDATED",
+        "total_rows": 10000,
+        "preview": [
+          {
+            "row_number": 2,
+            "values": {
+              "assignment_id": "AL0",
+              "employee_id": "L0",
+              "home_base_id": "BASE-01",
+              "destination_base_id": "BASE-02",
+              "position_code": "CREW",
+              "start_at": "2025-05-05T00:00:00+08:00",
+              "end_at": "2025-05-09T23:59:59+08:00",
+              "status": "DRAFT"
+            }
+          }
+        ],
+        "existing": false
+      }
+    },
+    {
+      "name": "10k commit assignments",
+      "resource": "assignments",
+      "user": "team",
+      "mode": "COMMIT",
+      "status": 201,
+      "trace": "43909624-e7fd-4bd1-954b-104ce77ce38b",
+      "ms": 1995,
+      "sha256": "9980d7251788e9e2772d71e2f85a23ef7dc9688b190ac666e6cc41398f4e395c",
+      "result": {
+        "batch_id": "212ebc0e-30e1-45be-ba07-a5b6931a66a0",
+        "status": "IMPORTED",
+        "total_rows": 10000,
+        "preview": [],
+        "existing": false
+      }
+    }
+  ]
+}

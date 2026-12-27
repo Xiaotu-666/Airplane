@@ -16,12 +16,14 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 @Transactional
 public class DirectoryCommands {
+    private final EmployeeWatermarks watermarks;
     private final Employees employees;
     private final Organizations organizations;
     private final JdbcTemplate db;
     private final ObjectMapper json;
 
-    public DirectoryCommands(Employees employees,Organizations organizations,JdbcTemplate db,ObjectMapper json) {
+    public DirectoryCommands(Employees employees,Organizations organizations,JdbcTemplate db,ObjectMapper json,EmployeeWatermarks watermarks) {
+        this.watermarks=watermarks;
         this.employees=employees;
         this.organizations=organizations;
         this.db=db;
@@ -84,23 +86,7 @@ public class DirectoryCommands {
             e.hireDate=input.hire_date();
             e.status=input.status();
             if (!create && before.equals(new Staff(e))) return before;
-            // 档案暂未按生效日期拆分，保守地保护新旧基地所有已登记月份。
-            for (String base:bases) {
-                // 新基地首次维护员工时补齐发放版的月份水位，避免该基地的来源变更丢失。
-                var periods=db.queryForList("SELECT period_id FROM scope_guard WHERE base_id=?",String.class,base);
-                for (String period:com.cabin.personnel.domain.policy.AttendancePolicy.MONTHS) {
-                    if (!periods.contains(period)) db.update("""
-                        INSERT INTO scope_guard(base_id,period_id) VALUES(?,?)
-                        ON DUPLICATE KEY UPDATE source_version=scope_guard.source_version
-                        """,base,period);
-                }
-                var locks=db.queryForList("""
-                    SELECT command_id FROM scope_guard WHERE base_id=? ORDER BY period_id FOR UPDATE
-                    """,String.class,base);
-                if (locks.stream().anyMatch(Objects::nonNull))
-                    throw new Problem(409,"PUBLICATION_LOCKED","相关基地正在公示处理，请稍后重试");
-                db.update("UPDATE scope_guard SET source_version=source_version+1 WHERE base_id=?",base);
-            }
+            watermarks.advance(bases);
             var after=new Staff(employees.saveAndFlush(e));
             audit(actor,trace,action,"EMPLOYEE",e.employeeId,e.baseId,e.teamId,before,after);
             return after;

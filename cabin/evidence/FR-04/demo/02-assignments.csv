@@ -1,0 +1,2 @@
+assignment_id,employee_id,home_base_id,destination_base_id,position_code,start_at,end_at,status
+AS-F4-UI,F4-UI,BASE-01,BASE-02,CREW,2025-06-10T00:00:00+08:00,2025-06-12T10:00:00+08:00,DRAFT

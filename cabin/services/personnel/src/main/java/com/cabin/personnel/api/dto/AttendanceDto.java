@@ -19,6 +19,4 @@ public class AttendanceDto {
     public record Coverage(String period_id,long period_days,boolean ready,String code,List<Missing> missing) {}
     public record Row(int row_number,String attendance_id,String employee_id,String period_id,
                       int duty_days,int absence_days,int flight_minutes,int flight_count) {}
-    public record Issue(int row_number,String field,String code,String message,String stage) {}
-    public record Batch(String batch_id,String status,int total_rows,List<Issue> errors,List<Row> preview) {}
 }

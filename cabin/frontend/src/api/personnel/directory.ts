@@ -12,5 +12,6 @@ export async function request<T>(token:string,path:string,method='GET',body?:unk
   const res=await fetch('/api/v1/'+path,{headers,method,body:JSON.stringify(body),signal:AbortSignal.timeout(12000)})
   const data=await res.json().catch(()=>null)
   if(!res.ok||!data)throw Error(data?.message?data.message+' · '+data.traceId:'请求失败，请检查网关连接（'+res.status+'）')
-  return {data:data as T,write:res.headers.get('X-Personnel-Write')==='true'}
+  return {data:data as T,write:res.headers.get('X-Personnel-Write')==='true',
+    imports:(res.headers.get('X-Directory-Import')||'').split(',').filter(Boolean)}
 }
