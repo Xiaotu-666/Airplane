@@ -10,18 +10,25 @@ export type Batch={batch_id:string;status:string;total_rows:number;preview:(Work
   row_number:number;employee_id:string;period_id:string})[];errors:Issue[];traceId?:string}
 export type Coverage={period_id:string;period_days:number;ready:boolean;details?:Missing[]}
 
+export type Correction={revision_id:string;revision_no:number;version:number;original:Work;work:Work;
+  status:string;reason:string;appeal_id?:string;created_by:string;reviewed_by?:string;review_comment?:string;actions:string[]}
+export type Corrections={can_create:boolean;items:Correction[]}
 export function attendanceApi(token:string){
-  async function send<T>(path:string,body?:FormData,key?:string){
+  async function send<T>(path:string,body?:FormData|string,key?:string){
     const headers:Record<string,string>={Authorization:'Bearer '+token}
+    if(typeof body==='string')headers['Content-Type']='application/json'
     if(key)headers['Idempotency-Key']=key
     const response=await fetch('/api/v1/'+path,{method:body?'POST':'GET',headers,body,
       signal:AbortSignal.timeout(body?75000:12000)})
     const data=await response.json().catch(()=>null)
     if(!data || (!response.ok && !['IMPORT_REJECTED','MISSING_ATTENDANCE'].includes(data.code)))
       throw Error(data?.message?data.message+' · '+data.traceId:'请求失败，请检查服务连接')
-    return {data:data as T,canImport:response.headers.get('X-Attendance-Import')==='true'}
+    return {data:data as T,canImport:response.headers.get('X-Attendance-Import')==='true',
+      corrections:response.headers.get('X-Attendance-Corrections')==='true'}
   }
   return {
+    corrections:(id:string)=>send<Corrections>('attendance-corrections?attendance_id='+encodeURIComponent(id)),
+    change:(path:string,body:string,key:string)=>send<Correction>('attendance-corrections'+path,body,key),
     list:(params:URLSearchParams)=>send<Page<Attendance>>('attendance?'+params),
     coverage:(params:URLSearchParams)=>send<Coverage>('attendance/completeness?'+params),
     revisions:(id:string,page:number)=>send<Page<Revision>>('attendance/'+encodeURIComponent(id)+'/revisions?page='+page),

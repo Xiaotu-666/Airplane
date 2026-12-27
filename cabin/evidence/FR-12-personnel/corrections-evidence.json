@@ -1,0 +1,1773 @@
+{
+  "sha256": "0ef8e34706560f7b4717359ade36aba07f8ebf37840d92123904f962399d99b2",
+  "tests": [
+    {
+      "role": "performance",
+      "path": "input-versions?period_id=2025-03&scope_type=BASE&scope_id=BASE-01",
+      "trace": "41dc2fcf-cb6e-48ab-9b5e-5e81fd15598c",
+      "status": 200,
+      "key": "87cd4854-3891-49a5-94c1-2e4394385d3f",
+      "result": {
+        "period_id": "2025-03",
+        "source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc",
+        "watermarks": {
+          "BASE-01": 1
+        }
+      }
+    },
+    {
+      "role": "performance",
+      "path": "personnel-snapshots",
+      "trace": "15bbb045-6404-446f-8250-5125c0246327",
+      "status": 201,
+      "body": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "task_id": "T1",
+        "operator_id": "tester",
+        "rule_set_version": "CABIN-1.1"
+      },
+      "key": "T1-personnel",
+      "result": {
+        "snapshot_id": "302f6aab-e904-4d78-a991-c1736cce4870",
+        "source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc",
+        "count": 60,
+        "hash": "f8f7ae5e7a405105bd84e1274e98314e120be01d3d7b5b011d6cb636497e0924",
+        "watermarks": {
+          "BASE-01": 1
+        }
+      }
+    },
+    {
+      "role": "performance",
+      "path": "personnel-snapshots/302f6aab-e904-4d78-a991-c1736cce4870?page=1&page_size=100",
+      "trace": "6dda309c-c43f-4675-bbfd-c6f02c4c69a3",
+      "status": 200,
+      "key": "62704281-575b-43fd-b9a4-f2fa09960807",
+      "result": {
+        "total": 60,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-03-0001",
+            "duty_days": 19,
+            "employee_id": "SIM-E0001",
+            "flight_count": 10,
+            "flight_minutes": 4071,
+            "period_id": "2025-03"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "MANAGER",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "role": "admin",
+      "path": "attendance-corrections",
+      "trace": "87c9ae58-c3df-44e9-962b-7f146792f1db",
+      "status": 403,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        }
+      },
+      "key": "fd331343-5f14-4144-be52-343e0c759124",
+      "result": {
+        "details": [],
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "87c9ae58-c3df-44e9-962b-7f146792f1db"
+      }
+    },
+    {
+      "role": "self",
+      "path": "attendance-corrections",
+      "trace": "b5d7b32e-b034-419d-898f-5c8af1e967a3",
+      "status": 403,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        }
+      },
+      "key": "5d68317b-aa90-478d-bb57-8223652b6a52",
+      "result": {
+        "details": [],
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "b5d7b32e-b034-419d-898f-5c8af1e967a3"
+      }
+    },
+    {
+      "role": "audit",
+      "path": "attendance-corrections",
+      "trace": "db610a05-5af1-4068-973e-7189214db30d",
+      "status": 403,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        }
+      },
+      "key": "95478d67-f09d-4e6f-b489-0d273cf0f137",
+      "result": {
+        "details": [],
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "db610a05-5af1-4068-973e-7189214db30d"
+      }
+    },
+    {
+      "role": "leader",
+      "path": "attendance-corrections",
+      "trace": "d33c4f1c-5571-406a-ab4d-3d96c0442b41",
+      "status": 403,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        }
+      },
+      "key": "e2f78a60-35e8-4f3a-a0ea-d136a3e68a6f",
+      "result": {
+        "details": [],
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "d33c4f1c-5571-406a-ab4d-3d96c0442b41"
+      }
+    },
+    {
+      "role": "otherTeam",
+      "path": "attendance-corrections",
+      "trace": "bb3a6994-74f6-49c9-8d9f-b95e10450e35",
+      "status": 403,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        }
+      },
+      "key": "68c7a5eb-d072-4cd1-922d-5b4928a5eea7",
+      "result": {
+        "details": [],
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "bb3a6994-74f6-49c9-8d9f-b95e10450e35"
+      }
+    },
+    {
+      "role": "dept",
+      "path": "attendance-corrections",
+      "trace": "a3299426-68e8-4369-9da0-e85b468484d3",
+      "status": 403,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        }
+      },
+      "key": "495821ce-a5c1-4340-bf19-bd6449658ed3",
+      "result": {
+        "details": [],
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "a3299426-68e8-4369-9da0-e85b468484d3"
+      }
+    },
+    {
+      "role": "otherTeam",
+      "path": "attendance-corrections?attendance_id=AT-03-0001",
+      "trace": "c5182bd1-432e-4e08-95fc-3aed301bbd15",
+      "status": 403,
+      "key": "c9413db9-5bf8-4ac5-9445-d3ed3afd47bb",
+      "result": {
+        "details": [],
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "c5182bd1-432e-4e08-95fc-3aed301bbd15"
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections",
+      "trace": "a4fa6664-d93d-4a01-8fde-db3e830b766b",
+      "status": 422,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        }
+      },
+      "key": null,
+      "result": {
+        "details": [],
+        "code": "INVALID_INPUT",
+        "message": "请检查必填字段、编码、日期、枚举或请求头",
+        "traceId": "a4fa6664-d93d-4a01-8fde-db3e830b766b"
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections",
+      "trace": "2da65c70-46c7-4c4f-861a-93fa898bc9dd",
+      "status": 422,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": " ",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        }
+      },
+      "key": "9ca33f49-6007-47cc-bc63-0679086342bb",
+      "result": {
+        "details": [],
+        "code": "INVALID_INPUT",
+        "message": "请检查必填字段、编码、日期、枚举或请求头",
+        "traceId": "2da65c70-46c7-4c4f-861a-93fa898bc9dd"
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections",
+      "trace": "f3dcd586-861f-4bc7-9832-03c75a21666e",
+      "status": 422,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 29,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        }
+      },
+      "key": "3b87f72e-0c00-4f26-bf7a-011e5b5e085d",
+      "result": {
+        "details": [],
+        "code": "INVALID_INPUT",
+        "message": "工作日和缺勤日之和超出考核周期",
+        "traceId": "f3dcd586-861f-4bc7-9832-03c75a21666e"
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections",
+      "trace": "542ebc3e-f2fb-4cf3-9088-3565fa63538a",
+      "status": 422,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 1.9
+        }
+      },
+      "key": "101782b3-572e-4546-a51d-ec00548ee198",
+      "result": {
+        "details": [],
+        "code": "INVALID_INPUT",
+        "message": "请检查必填字段、编码、日期、枚举或请求头",
+        "traceId": "542ebc3e-f2fb-4cf3-9088-3565fa63538a"
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections",
+      "trace": "a198d50b-e791-4733-b42f-058be32522b9",
+      "status": 422,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0.5,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        }
+      },
+      "key": "bcb1ae80-674a-483a-bce0-50f768e20362",
+      "result": {
+        "details": [],
+        "code": "INVALID_INPUT",
+        "message": "请检查必填字段、编码、日期、枚举或请求头",
+        "traceId": "a198d50b-e791-4733-b42f-058be32522b9"
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections",
+      "trace": "aeb0030b-4fa1-4143-b6aa-7b5b9acfeece",
+      "status": 422,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4071,
+          "flight_count": 10
+        }
+      },
+      "key": "b32c2449-d1ce-4fc7-96ff-6682a5445568",
+      "result": {
+        "details": [],
+        "code": "INVALID_INPUT",
+        "message": "更正内容与当前考勤一致",
+        "traceId": "aeb0030b-4fa1-4143-b6aa-7b5b9acfeece"
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections",
+      "trace": "e1f67592-cc41-401a-b9dd-8e1c07066e58",
+      "status": 409,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 1,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        }
+      },
+      "key": "c2516688-fc1e-483a-a35a-0704a11a996f",
+      "result": {
+        "details": [],
+        "code": "VERSION_CONFLICT",
+        "message": "考勤或修订已变化，请刷新后重试",
+        "traceId": "e1f67592-cc41-401a-b9dd-8e1c07066e58"
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections",
+      "trace": "ccb0d93f-dae7-4e7f-abb5-7343d8a7f818",
+      "status": 503,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "appeal_id": "AP1"
+      },
+      "key": "a2b3e7e6-e451-4168-a90f-9fc2d5aba259",
+      "result": {
+        "details": [],
+        "code": "DEPENDENCY_UNAVAILABLE",
+        "message": "无法核实流程状态，请稍后重试",
+        "traceId": "ccb0d93f-dae7-4e7f-abb5-7343d8a7f818"
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections",
+      "trace": "b8568d78-920f-4295-81d0-6fb62a36205f",
+      "status": 409,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "appeal_id": "AP1"
+      },
+      "key": "88d7b60e-438f-4df2-a62a-3746410acbc6",
+      "result": {
+        "details": [],
+        "code": "APPEAL_MISMATCH",
+        "message": "申诉未进入待更正状态或考勤来源不匹配",
+        "traceId": "b8568d78-920f-4295-81d0-6fb62a36205f"
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections",
+      "trace": "f22fd359-35c8-4a56-8574-bc06d8c22cc0",
+      "status": 201,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "appeal_id": "AP1"
+      },
+      "key": "create",
+      "result": {
+        "attendance_id": "AT-03-0001",
+        "revision_id": "9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51",
+        "revision_no": 2,
+        "previous_revision_id": "SEED-AT-03-0001",
+        "status": "DRAFT",
+        "version": 0,
+        "original": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4071,
+          "flight_count": 10
+        },
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "reason": "补录经核对的飞行时间",
+        "appeal_id": "AP1",
+        "created_by": "team",
+        "reviewed_by": null,
+        "review_comment": null,
+        "actions": [
+          "SUBMIT"
+        ]
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections",
+      "trace": "49d174e2-5f09-431e-a6f6-ab4c59d66cf5",
+      "status": 201,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "appeal_id": "AP1"
+      },
+      "key": "create",
+      "result": {
+        "attendance_id": "AT-03-0001",
+        "revision_id": "9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51",
+        "revision_no": 2,
+        "previous_revision_id": "SEED-AT-03-0001",
+        "status": "DRAFT",
+        "version": 0,
+        "original": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4071,
+          "flight_count": 10
+        },
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "reason": "补录经核对的飞行时间",
+        "appeal_id": "AP1",
+        "created_by": "team",
+        "reviewed_by": null,
+        "review_comment": null,
+        "actions": [
+          "SUBMIT"
+        ]
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections",
+      "trace": "c2b3193b-f5e1-406b-a23e-099079f016f9",
+      "status": 409,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        }
+      },
+      "key": "create",
+      "result": {
+        "details": [],
+        "code": "IDEMPOTENCY_CONFLICT",
+        "message": "幂等键与原操作不匹配",
+        "traceId": "c2b3193b-f5e1-406b-a23e-099079f016f9"
+      }
+    },
+    {
+      "role": "otherTeam",
+      "path": "attendance-corrections/9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51",
+      "trace": "0c1e45be-4afb-45ea-b353-14478edf5687",
+      "status": 403,
+      "key": "e3f6961a-5396-456a-8532-fb20c001d07a",
+      "result": {
+        "details": [],
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "0c1e45be-4afb-45ea-b353-14478edf5687"
+      }
+    },
+    {
+      "role": "dept",
+      "path": "attendance-corrections/9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51/review",
+      "trace": "e5ac19e0-9770-4177-913d-01cd51824fad",
+      "status": 409,
+      "body": {
+        "expected_version": 0,
+        "decision": "APPROVE",
+        "comment": "核对"
+      },
+      "key": "2d8de899-48fe-4ab7-a042-92b21f678dc6",
+      "result": {
+        "details": [],
+        "code": "INVALID_STATE",
+        "message": "当前状态不允许此操作",
+        "traceId": "e5ac19e0-9770-4177-913d-01cd51824fad"
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections/9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51/submit",
+      "trace": "5ecab327-e13d-414d-9e4a-3c6733d42c8c",
+      "status": 200,
+      "body": {
+        "expected_version": 0
+      },
+      "key": "97fe1e91-0916-4a6c-a9b6-87cfdd840f2c",
+      "result": {
+        "attendance_id": "AT-03-0001",
+        "revision_id": "9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51",
+        "revision_no": 2,
+        "previous_revision_id": "SEED-AT-03-0001",
+        "status": "SUBMITTED",
+        "version": 1,
+        "original": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4071,
+          "flight_count": 10
+        },
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "reason": "补录经核对的飞行时间",
+        "appeal_id": "AP1",
+        "created_by": "team",
+        "reviewed_by": null,
+        "review_comment": null,
+        "actions": []
+      }
+    },
+    {
+      "role": "sameSubject",
+      "path": "attendance-corrections/9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51/review",
+      "trace": "b592557a-599a-479b-8ad5-b972a6cf36e8",
+      "status": 403,
+      "body": {
+        "expected_version": 1,
+        "decision": "APPROVE",
+        "comment": "核对原始排班记录"
+      },
+      "key": "e0ecb7bd-bc34-48a8-9872-86d46855b441",
+      "result": {
+        "details": [],
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "b592557a-599a-479b-8ad5-b972a6cf36e8"
+      }
+    },
+    {
+      "role": "dept",
+      "path": "attendance-corrections/9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51/review",
+      "trace": "f0ebb565-93bb-408b-abec-29cc5b3eac0e",
+      "status": 422,
+      "body": {
+        "expected_version": 1,
+        "decision": "APPROVE"
+      },
+      "key": "258a0dd0-f24b-42f9-97aa-4856bdf031af",
+      "result": {
+        "details": [],
+        "code": "INVALID_INPUT",
+        "message": "审核须填写决定和意见",
+        "traceId": "f0ebb565-93bb-408b-abec-29cc5b3eac0e"
+      }
+    },
+    {
+      "role": "audit",
+      "path": "attendance-corrections?attendance_id=AT-03-0001",
+      "trace": "aab2bcb0-4a51-41fc-add9-561ba5d64179",
+      "status": 200,
+      "key": "1be1dbdd-033a-4845-a04d-f3c4228459ef",
+      "result": {
+        "first": {
+          "attendance_id": "AT-03-0001",
+          "revision_id": "9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51",
+          "revision_no": 2,
+          "previous_revision_id": "SEED-AT-03-0001",
+          "status": "SUBMITTED",
+          "version": 1,
+          "original": {
+            "duty_days": 19,
+            "absence_days": 0,
+            "flight_minutes": 4071,
+            "flight_count": 10
+          },
+          "work": {
+            "duty_days": 19,
+            "absence_days": 0,
+            "flight_minutes": 4100,
+            "flight_count": 10
+          },
+          "reason": "补录经核对的飞行时间",
+          "appeal_id": "AP1",
+          "created_by": "team",
+          "reviewed_by": null,
+          "review_comment": null,
+          "actions": []
+        }
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections",
+      "trace": "f2ac6e00-0236-4eca-b813-df27f7c1e874",
+      "status": 201,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 0,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        }
+      },
+      "key": "e598564d-dce1-482b-9573-1ffe6cd16ae6",
+      "result": {
+        "attendance_id": "AT-03-0001",
+        "revision_id": "f8b034b8-5323-4bda-839f-fadfa7324d16",
+        "revision_no": 3,
+        "previous_revision_id": "SEED-AT-03-0001",
+        "status": "DRAFT",
+        "version": 0,
+        "original": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4071,
+          "flight_count": 10
+        },
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "reason": "补录经核对的飞行时间",
+        "appeal_id": null,
+        "created_by": "team",
+        "reviewed_by": null,
+        "review_comment": null,
+        "actions": [
+          "SUBMIT"
+        ]
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections/f8b034b8-5323-4bda-839f-fadfa7324d16/submit",
+      "trace": "052e18c5-3ad1-447e-a0b7-f5f97f4d0bc5",
+      "status": 200,
+      "body": {
+        "expected_version": 0
+      },
+      "key": "e6b6e1d2-b7fe-4f6e-96e7-4ce75c7610e7",
+      "result": {
+        "attendance_id": "AT-03-0001",
+        "revision_id": "f8b034b8-5323-4bda-839f-fadfa7324d16",
+        "revision_no": 3,
+        "previous_revision_id": "SEED-AT-03-0001",
+        "status": "SUBMITTED",
+        "version": 1,
+        "original": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4071,
+          "flight_count": 10
+        },
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "reason": "补录经核对的飞行时间",
+        "appeal_id": null,
+        "created_by": "team",
+        "reviewed_by": null,
+        "review_comment": null,
+        "actions": []
+      }
+    },
+    {
+      "role": "dept",
+      "path": "attendance-corrections/f8b034b8-5323-4bda-839f-fadfa7324d16/review",
+      "trace": "64ecf823-fd0a-405b-a927-977547c00f69",
+      "status": 200,
+      "body": {
+        "expected_version": 1,
+        "decision": "REJECT",
+        "comment": "核对原始排班记录"
+      },
+      "key": "6286d326-e46e-42b4-b0ef-15bc6e9dc6f7",
+      "result": {
+        "attendance_id": "AT-03-0001",
+        "revision_id": "f8b034b8-5323-4bda-839f-fadfa7324d16",
+        "revision_no": 3,
+        "previous_revision_id": "SEED-AT-03-0001",
+        "status": "REJECTED",
+        "version": 2,
+        "original": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4071,
+          "flight_count": 10
+        },
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "reason": "补录经核对的飞行时间",
+        "appeal_id": null,
+        "created_by": "team",
+        "reviewed_by": "dept",
+        "review_comment": "核对原始排班记录",
+        "actions": []
+      }
+    },
+    {
+      "role": "performance",
+      "path": "input-versions?period_id=2025-03&scope_type=BASE&scope_id=BASE-01",
+      "trace": "65992d30-31fe-41f7-9724-28714b1267dd",
+      "status": 200,
+      "key": "afe01fc3-102d-41c7-9665-d75d641601a4",
+      "result": {
+        "period_id": "2025-03",
+        "source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc",
+        "watermarks": {
+          "BASE-01": 1
+        }
+      }
+    },
+    {
+      "role": "performance",
+      "path": "source-guards",
+      "trace": "b8f8cf5e-c922-4c3e-9728-c0bc8966ecb8",
+      "status": 401,
+      "body": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "command_id": "CMD1",
+        "expected_source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc"
+      },
+      "key": "06c22ba1-479f-40e8-aa5f-cce2a5e91ac2",
+      "result": {
+        "details": [],
+        "code": "UNAUTHORIZED",
+        "message": "需要有效的服务凭据",
+        "traceId": "b8f8cf5e-c922-4c3e-9728-c0bc8966ecb8"
+      }
+    },
+    {
+      "role": "workflow",
+      "path": "input-versions?period_id=2025-03&scope_type=BASE&scope_id=BASE-01",
+      "trace": "8e07ffa2-2c7d-44be-b46c-44926e76db58",
+      "status": 401,
+      "key": "6005f638-5126-4202-9526-3c5be1893ae1",
+      "result": {
+        "details": [],
+        "code": "UNAUTHORIZED",
+        "message": "需要有效的服务凭据",
+        "traceId": "8e07ffa2-2c7d-44be-b46c-44926e76db58"
+      }
+    },
+    {
+      "role": "workflow",
+      "path": "source-guards",
+      "trace": "8379ea91-6d13-4a64-b0fa-1e567eeaef6e",
+      "status": 200,
+      "body": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "command_id": "CMD1",
+        "expected_source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc"
+      },
+      "key": "10e6ead6-55af-44d8-a771-eb1638773c05",
+      "result": {
+        "guard_id": "0cbf0140-d8ff-41e1-ab0b-85f171169992",
+        "request": {
+          "command_id": "CMD1",
+          "period_id": "2025-03",
+          "scope_type": "BASE",
+          "scope_id": "BASE-01",
+          "expected_source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc"
+        },
+        "status": "HELD",
+        "terminal_status": null
+      }
+    },
+    {
+      "role": "workflow",
+      "path": "source-guards",
+      "trace": "aa14ab86-576d-42bc-8d65-b427162eb700",
+      "status": 200,
+      "body": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "command_id": "CMD1",
+        "expected_source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc"
+      },
+      "key": "218eed2e-6424-4e52-a9ef-412de7613e2a",
+      "result": {
+        "guard_id": "0cbf0140-d8ff-41e1-ab0b-85f171169992",
+        "request": {
+          "command_id": "CMD1",
+          "period_id": "2025-03",
+          "scope_type": "BASE",
+          "scope_id": "BASE-01",
+          "expected_source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc"
+        },
+        "status": "HELD",
+        "terminal_status": null
+      }
+    },
+    {
+      "role": "workflow",
+      "path": "source-guards",
+      "trace": "aac8785d-f0c8-45da-8b93-995e239f6cfc",
+      "status": 409,
+      "body": {
+        "period_id": "2025-03",
+        "scope_type": "ALL",
+        "scope_id": "CO-SIM",
+        "command_id": "CMD1",
+        "expected_source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc"
+      },
+      "key": "d27105fd-a47f-4f67-a748-52a87fa6da63",
+      "result": {
+        "details": [],
+        "code": "IDEMPOTENCY_CONFLICT",
+        "message": "命令与原保护范围或版本不符",
+        "traceId": "aac8785d-f0c8-45da-8b93-995e239f6cfc"
+      }
+    },
+    {
+      "role": "performance",
+      "path": "input-versions?period_id=2025-03&scope_type=ALL&scope_id=CO-SIM",
+      "trace": "e60f4c2b-388d-4cf5-b418-05883d5adca1",
+      "status": 200,
+      "key": "81093d01-2a5e-42d3-8cbd-786ba12a5c3d",
+      "result": {
+        "period_id": "2025-03",
+        "source_version": "4c00a39613b32b7f7e38ee1b6a9ab0c65b0cc6226c48301233c44176b07b8ed3",
+        "watermarks": {
+          "BASE-01": 1,
+          "BASE-02": 1,
+          "BASE-03": 1,
+          "BASE-04": 1
+        }
+      }
+    },
+    {
+      "role": "workflow",
+      "path": "source-guards",
+      "trace": "9792d748-b0af-4667-96ae-f4a4d0113ca3",
+      "status": 409,
+      "body": {
+        "period_id": "2025-03",
+        "scope_type": "ALL",
+        "scope_id": "CO-SIM",
+        "command_id": "CMD2",
+        "expected_source_version": "4c00a39613b32b7f7e38ee1b6a9ab0c65b0cc6226c48301233c44176b07b8ed3"
+      },
+      "key": "e2a97eaa-a8d3-492a-ac82-9b5892a00282",
+      "result": {
+        "details": [],
+        "code": "SOURCE_BUSY",
+        "message": "已有公示命令正在保护来源",
+        "traceId": "9792d748-b0af-4667-96ae-f4a4d0113ca3"
+      }
+    },
+    {
+      "role": "dept",
+      "path": "attendance-corrections/9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51/review",
+      "trace": "d3db95ad-dc08-4594-8b76-7bae34844cfe",
+      "status": 409,
+      "body": {
+        "expected_version": 1,
+        "decision": "APPROVE",
+        "comment": "核对原始排班记录"
+      },
+      "key": "d87d33e4-2e5b-4356-80a5-3cf153cba093",
+      "result": {
+        "details": [],
+        "code": "SOURCE_BUSY",
+        "message": "来源受保护或水位缺失，请稍后重试",
+        "traceId": "d3db95ad-dc08-4594-8b76-7bae34844cfe"
+      }
+    },
+    {
+      "role": "workflow",
+      "path": "source-guards/0cbf0140-d8ff-41e1-ab0b-85f171169992/release",
+      "trace": "c04c723b-aa8f-4158-b017-c41fb64ccd30",
+      "status": 403,
+      "body": {
+        "command_id": "wrong"
+      },
+      "key": "c69387ff-a7e5-4cb3-aaec-6fbcebe93c45",
+      "result": {
+        "details": [],
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "c04c723b-aa8f-4158-b017-c41fb64ccd30"
+      }
+    },
+    {
+      "role": "workflow",
+      "path": "source-guards/0cbf0140-d8ff-41e1-ab0b-85f171169992/release",
+      "trace": "53afa515-a2eb-46f6-9912-9c514acf9f95",
+      "status": 503,
+      "body": {
+        "command_id": "CMD1"
+      },
+      "key": "cd8fbd4c-2326-40e9-87b1-21f0f0b37d31",
+      "result": {
+        "details": [],
+        "code": "DEPENDENCY_UNAVAILABLE",
+        "message": "无法核实流程状态，请稍后重试",
+        "traceId": "53afa515-a2eb-46f6-9912-9c514acf9f95"
+      }
+    },
+    {
+      "role": "workflow",
+      "path": "source-guards/0cbf0140-d8ff-41e1-ab0b-85f171169992",
+      "trace": "2c08df88-6496-4b3d-90a1-176ad9884654",
+      "status": 200,
+      "key": "5fbe9eea-0365-4d0a-8520-d9340b407266",
+      "result": {
+        "guard_id": "0cbf0140-d8ff-41e1-ab0b-85f171169992",
+        "request": {
+          "command_id": "CMD1",
+          "period_id": "2025-03",
+          "scope_type": "BASE",
+          "scope_id": "BASE-01",
+          "expected_source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc"
+        },
+        "status": "HELD",
+        "terminal_status": null
+      }
+    },
+    {
+      "role": "workflow",
+      "path": "source-guards/0cbf0140-d8ff-41e1-ab0b-85f171169992/release",
+      "trace": "e1f7e493-3271-4855-8736-ba80e29b9331",
+      "status": 409,
+      "body": {
+        "command_id": "CMD1"
+      },
+      "key": "71c70446-1a00-4ad8-89ab-807e2d87e88d",
+      "result": {
+        "code": "COMMAND_PENDING",
+        "details": [],
+        "traceId": "e1f7e493-3271-4855-8736-ba80e29b9331",
+        "message": "公示命令尚未确认终态"
+      }
+    },
+    {
+      "role": "dept",
+      "path": "attendance-corrections/9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51/review",
+      "trace": "9921a6db-3526-4f9e-b31e-131df673560b",
+      "status": 409,
+      "body": {
+        "expected_version": 1,
+        "decision": "APPROVE",
+        "comment": "核对原始排班记录"
+      },
+      "key": "a235d1b8-ca6a-4425-ac2a-1dac4d238a18",
+      "result": {
+        "code": "SOURCE_BUSY",
+        "details": [],
+        "traceId": "9921a6db-3526-4f9e-b31e-131df673560b",
+        "message": "来源受保护或水位缺失，请稍后重试"
+      }
+    },
+    {
+      "role": "workflow",
+      "path": "source-guards/0cbf0140-d8ff-41e1-ab0b-85f171169992/release",
+      "trace": "a60daf6c-f930-4c98-b334-e5545117992a",
+      "status": 200,
+      "body": {
+        "command_id": "CMD1"
+      },
+      "key": "230f6c35-a538-4522-919e-b0acd003c7f1",
+      "result": {
+        "guard_id": "0cbf0140-d8ff-41e1-ab0b-85f171169992",
+        "request": {
+          "command_id": "CMD1",
+          "period_id": "2025-03",
+          "scope_type": "BASE",
+          "scope_id": "BASE-01",
+          "expected_source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc"
+        },
+        "status": "RELEASED",
+        "terminal_status": "COMMITTED"
+      }
+    },
+    {
+      "role": "workflow",
+      "path": "source-guards",
+      "trace": "b298d12d-31e3-4dc6-90e5-e75029e614d9",
+      "status": 200,
+      "body": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "command_id": "CMD1",
+        "expected_source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc"
+      },
+      "key": "404f6aa8-e9f7-489e-a24b-d69d564ddcb7",
+      "result": {
+        "guard_id": "0cbf0140-d8ff-41e1-ab0b-85f171169992",
+        "request": {
+          "command_id": "CMD1",
+          "period_id": "2025-03",
+          "scope_type": "BASE",
+          "scope_id": "BASE-01",
+          "expected_source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc"
+        },
+        "status": "RELEASED",
+        "terminal_status": "COMMITTED"
+      }
+    },
+    {
+      "role": "workflow",
+      "path": "source-guards",
+      "trace": "0e815ccb-4318-4310-a495-a4508e5f8c5d",
+      "status": 200,
+      "body": {
+        "period_id": "2025-03",
+        "scope_type": "ALL",
+        "scope_id": "CO-SIM",
+        "command_id": "CMD2",
+        "expected_source_version": "4c00a39613b32b7f7e38ee1b6a9ab0c65b0cc6226c48301233c44176b07b8ed3"
+      },
+      "key": "1ad71b7c-11d1-49d0-bb98-f71041ecc70e",
+      "result": {
+        "guard_id": "459ed678-63eb-416a-9e4d-ae60b09e475f",
+        "request": {
+          "command_id": "CMD2",
+          "period_id": "2025-03",
+          "scope_type": "ALL",
+          "scope_id": "CO-SIM",
+          "expected_source_version": "4c00a39613b32b7f7e38ee1b6a9ab0c65b0cc6226c48301233c44176b07b8ed3"
+        },
+        "status": "HELD",
+        "terminal_status": null
+      }
+    },
+    {
+      "role": "workflow",
+      "path": "source-guards/459ed678-63eb-416a-9e4d-ae60b09e475f",
+      "trace": "94bdc751-e7f5-4783-9cd2-e6ca2162eb46",
+      "status": 200,
+      "key": "305edd2b-224d-4c40-82e2-73921032ef36",
+      "result": {
+        "guard_id": "459ed678-63eb-416a-9e4d-ae60b09e475f",
+        "request": {
+          "command_id": "CMD2",
+          "period_id": "2025-03",
+          "scope_type": "ALL",
+          "scope_id": "CO-SIM",
+          "expected_source_version": "4c00a39613b32b7f7e38ee1b6a9ab0c65b0cc6226c48301233c44176b07b8ed3"
+        },
+        "status": "RELEASED",
+        "terminal_status": "ABORTED"
+      }
+    },
+    {
+      "role": "dept",
+      "path": "attendance-corrections/9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51/review",
+      "trace": "e1b6687e-5992-4583-a6cf-5b2420859d53",
+      "status": 200,
+      "body": {
+        "expected_version": 1,
+        "decision": "APPROVE",
+        "comment": "核对原始排班记录"
+      },
+      "key": "approve",
+      "result": {
+        "attendance_id": "AT-03-0001",
+        "revision_id": "9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51",
+        "revision_no": 2,
+        "previous_revision_id": "SEED-AT-03-0001",
+        "status": "APPROVED",
+        "version": 2,
+        "original": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4071,
+          "flight_count": 10
+        },
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "reason": "补录经核对的飞行时间",
+        "appeal_id": "AP1",
+        "created_by": "team",
+        "reviewed_by": "dept",
+        "review_comment": "核对原始排班记录",
+        "actions": []
+      }
+    },
+    {
+      "role": "dept",
+      "path": "attendance-corrections/9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51/review",
+      "trace": "ea33fe1a-6f74-413b-bd97-11f9f8c71f5f",
+      "status": 200,
+      "body": {
+        "expected_version": 1,
+        "decision": "APPROVE",
+        "comment": "核对原始排班记录"
+      },
+      "key": "approve",
+      "result": {
+        "attendance_id": "AT-03-0001",
+        "revision_id": "9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51",
+        "revision_no": 2,
+        "previous_revision_id": "SEED-AT-03-0001",
+        "status": "APPROVED",
+        "version": 2,
+        "original": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4071,
+          "flight_count": 10
+        },
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "reason": "补录经核对的飞行时间",
+        "appeal_id": "AP1",
+        "created_by": "team",
+        "reviewed_by": "dept",
+        "review_comment": "核对原始排班记录",
+        "actions": []
+      }
+    },
+    {
+      "role": "performance",
+      "path": "input-versions?period_id=2025-03&scope_type=BASE&scope_id=BASE-01",
+      "trace": "5ac35753-33f3-4421-a27c-2b740cc91154",
+      "status": 200,
+      "key": "603b32bb-96d3-41da-88ca-76b4288751d4",
+      "result": {
+        "period_id": "2025-03",
+        "source_version": "eaa059c402f43748f9103f4df537831a0205b3fd3bfb848ddaae69c9de49eed0",
+        "watermarks": {
+          "BASE-01": 2
+        }
+      }
+    },
+    {
+      "role": "workflow",
+      "path": "source-guards",
+      "trace": "80ada11a-19f4-44e2-999d-45580891967a",
+      "status": 409,
+      "body": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "command_id": "CMD3",
+        "expected_source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc"
+      },
+      "key": "067fa74a-f153-4b22-b4ab-8cc6ae526389",
+      "result": {
+        "code": "SOURCE_STALE",
+        "details": [],
+        "traceId": "80ada11a-19f4-44e2-999d-45580891967a",
+        "message": "来源版本已变化，请重新核算"
+      }
+    },
+    {
+      "role": "performance",
+      "path": "personnel-snapshots/302f6aab-e904-4d78-a991-c1736cce4870?page=1&page_size=100",
+      "trace": "9cb85997-92fa-4a7c-8488-7cb75ce2d36b",
+      "status": 200,
+      "key": "6a67c0e6-3c77-4f04-991c-cec122f2e679",
+      "result": {
+        "total": 60,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-03-0001",
+            "duty_days": 19,
+            "employee_id": "SIM-E0001",
+            "flight_count": 10,
+            "flight_minutes": 4071,
+            "period_id": "2025-03"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "MANAGER",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "role": "self",
+      "path": "attendance/AT-03-0001/revisions",
+      "trace": "8d0fd2aa-c03d-400a-8213-a3aa56d703bd",
+      "status": 200,
+      "key": "3457a593-5cc4-4129-887c-eaba1599c886",
+      "result": {
+        "total": 2,
+        "first": {
+          "revision_id": "9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51",
+          "revision_no": 2,
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10,
+          "source_kind": "ONLINE",
+          "active": true
+        }
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections",
+      "trace": "0bcd1fe1-738d-4257-8444-f395f2ed8f37",
+      "status": 201,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 1,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 11
+        }
+      },
+      "key": "ba3d086b-a562-41cf-9842-1a28af236979",
+      "result": {
+        "attendance_id": "AT-03-0001",
+        "revision_id": "98e7ea2c-cf62-4e4c-a879-7d2eb53f92f6",
+        "revision_no": 4,
+        "previous_revision_id": "9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51",
+        "status": "DRAFT",
+        "version": 0,
+        "original": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 11
+        },
+        "reason": "补录经核对的飞行时间",
+        "appeal_id": null,
+        "created_by": "team",
+        "reviewed_by": null,
+        "review_comment": null,
+        "actions": [
+          "SUBMIT"
+        ]
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections/98e7ea2c-cf62-4e4c-a879-7d2eb53f92f6/submit",
+      "trace": "00019cf9-08f3-456e-be97-77bccef4c9b8",
+      "status": 200,
+      "body": {
+        "expected_version": 0
+      },
+      "key": "ca20925c-e478-4d52-8394-d3aef90cd4b5",
+      "result": {
+        "attendance_id": "AT-03-0001",
+        "revision_id": "98e7ea2c-cf62-4e4c-a879-7d2eb53f92f6",
+        "revision_no": 4,
+        "previous_revision_id": "9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51",
+        "status": "SUBMITTED",
+        "version": 1,
+        "original": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 11
+        },
+        "reason": "补录经核对的飞行时间",
+        "appeal_id": null,
+        "created_by": "team",
+        "reviewed_by": null,
+        "review_comment": null,
+        "actions": []
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections",
+      "trace": "ad55c0ba-1f20-4e41-a133-d3777f282c95",
+      "status": 201,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 1,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 12
+        }
+      },
+      "key": "fcb7e3f5-a2b8-4c24-b4a5-d7bfde992025",
+      "result": {
+        "attendance_id": "AT-03-0001",
+        "revision_id": "5919f63d-a778-4861-b6b7-a149fa8a2387",
+        "revision_no": 5,
+        "previous_revision_id": "9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51",
+        "status": "DRAFT",
+        "version": 0,
+        "original": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 12
+        },
+        "reason": "补录经核对的飞行时间",
+        "appeal_id": null,
+        "created_by": "team",
+        "reviewed_by": null,
+        "review_comment": null,
+        "actions": [
+          "SUBMIT"
+        ]
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections/5919f63d-a778-4861-b6b7-a149fa8a2387/submit",
+      "trace": "db3b15d3-df00-480e-b5ea-6c8277125afb",
+      "status": 200,
+      "body": {
+        "expected_version": 0
+      },
+      "key": "6d4c359a-253a-4040-8773-58fae365b298",
+      "result": {
+        "attendance_id": "AT-03-0001",
+        "revision_id": "5919f63d-a778-4861-b6b7-a149fa8a2387",
+        "revision_no": 5,
+        "previous_revision_id": "9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51",
+        "status": "SUBMITTED",
+        "version": 1,
+        "original": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 12
+        },
+        "reason": "补录经核对的飞行时间",
+        "appeal_id": null,
+        "created_by": "team",
+        "reviewed_by": null,
+        "review_comment": null,
+        "actions": []
+      }
+    },
+    {
+      "role": "dept",
+      "path": "attendance-corrections/98e7ea2c-cf62-4e4c-a879-7d2eb53f92f6/review",
+      "trace": "8ae61262-04b4-43a3-b806-2a53745511c5",
+      "status": 200,
+      "body": {
+        "expected_version": 1,
+        "decision": "APPROVE",
+        "comment": "核对原始排班记录"
+      },
+      "key": "4fdb92be-491b-40cc-b5cc-b449387c20ec",
+      "result": {
+        "attendance_id": "AT-03-0001",
+        "revision_id": "98e7ea2c-cf62-4e4c-a879-7d2eb53f92f6",
+        "revision_no": 4,
+        "previous_revision_id": "9f1ca1a5-2306-471a-b09d-3b9ba5a3ec51",
+        "status": "APPROVED",
+        "version": 2,
+        "original": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 10
+        },
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 11
+        },
+        "reason": "补录经核对的飞行时间",
+        "appeal_id": null,
+        "created_by": "team",
+        "reviewed_by": "dept",
+        "review_comment": "核对原始排班记录",
+        "actions": []
+      }
+    },
+    {
+      "role": "dept",
+      "path": "attendance-corrections/5919f63d-a778-4861-b6b7-a149fa8a2387/review",
+      "trace": "c37565b8-7737-47fd-adcd-69217ade5ec5",
+      "status": 409,
+      "body": {
+        "expected_version": 1,
+        "decision": "APPROVE",
+        "comment": "核对原始排班记录"
+      },
+      "key": "3a4a9d97-f413-4466-bf34-4b7d40c7cfa9",
+      "result": {
+        "code": "SOURCE_STALE",
+        "details": [],
+        "traceId": "c37565b8-7737-47fd-adcd-69217ade5ec5",
+        "message": "原考勤已被其他修订替代"
+      }
+    },
+    {
+      "role": "performance",
+      "path": "input-versions?period_id=2025-03&scope_type=BASE&scope_id=BASE-01",
+      "trace": "2f5d1045-23f0-48b7-96f8-954836e1f627",
+      "status": 200,
+      "key": "3de91697-7c37-4fe2-b30a-42c4084c0b36",
+      "result": {
+        "period_id": "2025-03",
+        "source_version": "ca77523e7baaa423b2b3cd49c0c7a334c78ecda16c623a29a15bf2206e3bbc64",
+        "watermarks": {
+          "BASE-01": 3
+        }
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections",
+      "trace": "351f9fc0-d101-40bb-9a67-f5d52f8ae873",
+      "status": 201,
+      "body": {
+        "attendance_id": "AT-03-0001",
+        "expected_version": 2,
+        "reason": "补录经核对的飞行时间",
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 13
+        }
+      },
+      "key": "cc85d9a1-1181-4ad0-964b-6eedf6ac4329",
+      "result": {
+        "attendance_id": "AT-03-0001",
+        "revision_id": "4314bb18-cd61-4899-995e-4936d54df82a",
+        "revision_no": 6,
+        "previous_revision_id": "98e7ea2c-cf62-4e4c-a879-7d2eb53f92f6",
+        "status": "DRAFT",
+        "version": 0,
+        "original": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 11
+        },
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 13
+        },
+        "reason": "补录经核对的飞行时间",
+        "appeal_id": null,
+        "created_by": "team",
+        "reviewed_by": null,
+        "review_comment": null,
+        "actions": [
+          "SUBMIT"
+        ]
+      }
+    },
+    {
+      "role": "team",
+      "path": "attendance-corrections/4314bb18-cd61-4899-995e-4936d54df82a/submit",
+      "trace": "92e392a4-cb00-41e1-8eea-5f65f2cf730a",
+      "status": 200,
+      "body": {
+        "expected_version": 0
+      },
+      "key": "8faa47d8-e579-442a-8fd1-8e1afdc0d0b0",
+      "result": {
+        "attendance_id": "AT-03-0001",
+        "revision_id": "4314bb18-cd61-4899-995e-4936d54df82a",
+        "revision_no": 6,
+        "previous_revision_id": "98e7ea2c-cf62-4e4c-a879-7d2eb53f92f6",
+        "status": "SUBMITTED",
+        "version": 1,
+        "original": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 11
+        },
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 13
+        },
+        "reason": "补录经核对的飞行时间",
+        "appeal_id": null,
+        "created_by": "team",
+        "reviewed_by": null,
+        "review_comment": null,
+        "actions": []
+      }
+    },
+    {
+      "role": "performance",
+      "path": "input-versions?period_id=2025-03&scope_type=BASE&scope_id=BASE-01",
+      "trace": "3cfb59d5-0ffb-43ad-8e63-acc07b075d29",
+      "status": 200,
+      "key": "c0b2043e-6185-4845-9001-8df52bcac976",
+      "result": {
+        "period_id": "2025-03",
+        "source_version": "ca77523e7baaa423b2b3cd49c0c7a334c78ecda16c623a29a15bf2206e3bbc64",
+        "watermarks": {
+          "BASE-01": 3
+        }
+      }
+    },
+    {
+      "role": "workflow",
+      "path": "source-guards",
+      "trace": "d87f6b18-7837-4c58-9fab-7ae805db006e",
+      "status": 200,
+      "body": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "command_id": "CMD4",
+        "expected_source_version": "ca77523e7baaa423b2b3cd49c0c7a334c78ecda16c623a29a15bf2206e3bbc64"
+      },
+      "key": "210ee51c-0774-4116-8bc7-2528525ece84",
+      "result": {
+        "guard_id": "1e1d01c5-35b5-4ea9-8108-3f1220dd5571",
+        "request": {
+          "command_id": "CMD4",
+          "period_id": "2025-03",
+          "scope_type": "BASE",
+          "scope_id": "BASE-01",
+          "expected_source_version": "ca77523e7baaa423b2b3cd49c0c7a334c78ecda16c623a29a15bf2206e3bbc64"
+        },
+        "status": "HELD",
+        "terminal_status": null
+      }
+    },
+    {
+      "role": "dept",
+      "path": "attendance-corrections/4314bb18-cd61-4899-995e-4936d54df82a/review",
+      "trace": "28da15e0-25d5-43fe-8ae8-66d9b98e8837",
+      "status": 409,
+      "body": {
+        "expected_version": 1,
+        "decision": "APPROVE",
+        "comment": "核对原始排班记录"
+      },
+      "key": "02431cc4-8079-4a5c-84ad-788e85eedc34",
+      "result": {
+        "code": "SOURCE_BUSY",
+        "details": [],
+        "traceId": "28da15e0-25d5-43fe-8ae8-66d9b98e8837",
+        "message": "来源受保护或水位缺失，请稍后重试"
+      }
+    },
+    {
+      "role": "workflow",
+      "path": "source-guards/1e1d01c5-35b5-4ea9-8108-3f1220dd5571/release",
+      "trace": "9242c651-dda4-4b82-8989-df31fc2af525",
+      "status": 200,
+      "body": {
+        "command_id": "CMD4"
+      },
+      "key": "9134ac87-e6d0-445a-93f0-979f8d4c0c60",
+      "result": {
+        "guard_id": "1e1d01c5-35b5-4ea9-8108-3f1220dd5571",
+        "request": {
+          "command_id": "CMD4",
+          "period_id": "2025-03",
+          "scope_type": "BASE",
+          "scope_id": "BASE-01",
+          "expected_source_version": "ca77523e7baaa423b2b3cd49c0c7a334c78ecda16c623a29a15bf2206e3bbc64"
+        },
+        "status": "RELEASED",
+        "terminal_status": "ABORTED"
+      }
+    },
+    {
+      "role": "dept",
+      "path": "attendance-corrections/4314bb18-cd61-4899-995e-4936d54df82a/review",
+      "trace": "0d523cdf-59a4-4a57-9c03-760ad403219c",
+      "status": 200,
+      "body": {
+        "expected_version": 1,
+        "decision": "APPROVE",
+        "comment": "核对原始排班记录"
+      },
+      "key": "55ac415a-6095-4118-8521-7c09df0b52b7",
+      "result": {
+        "attendance_id": "AT-03-0001",
+        "revision_id": "4314bb18-cd61-4899-995e-4936d54df82a",
+        "revision_no": 6,
+        "previous_revision_id": "98e7ea2c-cf62-4e4c-a879-7d2eb53f92f6",
+        "status": "APPROVED",
+        "version": 2,
+        "original": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 11
+        },
+        "work": {
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4100,
+          "flight_count": 13
+        },
+        "reason": "补录经核对的飞行时间",
+        "appeal_id": null,
+        "created_by": "team",
+        "reviewed_by": "dept",
+        "review_comment": "核对原始排班记录",
+        "actions": []
+      }
+    },
+    {
+      "role": "performance",
+      "path": "input-versions?period_id=2025-03&scope_type=BASE&scope_id=BASE-01",
+      "trace": "e06efcff-6689-4ddf-ac3e-4eea7c4895f5",
+      "status": 200,
+      "key": "f38f95d9-82fb-4f42-8424-a7fe960d8c24",
+      "result": {
+        "period_id": "2025-03",
+        "source_version": "d9244f41be9f4b96f4372751030e6f2632a17482f4a0b2f308ce2cc55663629e",
+        "watermarks": {
+          "BASE-01": 4
+        }
+      }
+    }
+  ]
+}

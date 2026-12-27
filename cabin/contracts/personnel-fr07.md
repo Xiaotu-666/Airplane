@@ -9,7 +9,7 @@
 | GET /api/v1/attendance/completeness | period_id 必填，可选 base_id、team_id | 完整时 200；缺失时 422 MISSING_ATTENDANCE，ready=false，details 含员工编号、姓名和队别 |
 | POST /api/v1/imports/attendance | multipart/form-data 中的 file 和 mode，必传 Idempotency-Key | 201 VALIDATED 或 IMPORTED，422 REJECTED 含批次、行号、字段、阶段、错误码与 traceId |
 
-相对发放版 OpenAPI，扩展查询筛选、版本历史、完整性检查、授权响应头与预览样本。历史记录对应 attendance_revision.revision_no，列表 version 是主记录的乐观锁版本。禁止直接修改当前记录。更正审批由后续受控修订流程负责。
+相对发放版 OpenAPI，扩展查询筛选、版本历史、完整性检查、授权响应头与预览样本。历史记录对应 attendance_revision.revision_no，列表 version 是主记录的乐观锁版本。禁止直接修改当前记录。更正审批见[考勤更正与公示保护](personnel-corrections.md)。
 
 ## 数据口径
 

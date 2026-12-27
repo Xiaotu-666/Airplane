@@ -27,7 +27,7 @@ public class EmployeeWatermarks {
                 SELECT command_id FROM scope_guard WHERE base_id=? ORDER BY period_id FOR UPDATE
                 """,String.class,base);
             if (locks.stream().anyMatch(Objects::nonNull))
-                throw new Problem(409,"PUBLICATION_LOCKED","相关基地正在公示处理，请稍后重试");
+                throw new Problem(409,"SOURCE_BUSY","相关基地正在公示处理，请稍后重试");
             db.update("UPDATE scope_guard SET source_version=source_version+1 WHERE base_id=?",base);
         }
     }

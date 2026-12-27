@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import {computed,onMounted,ref} from 'vue'
+import CorrectionDialog from './CorrectionDialog.vue'
+const canCorrect=ref(false),correction=ref<InstanceType<typeof CorrectionDialog>>()
 import {attendanceApi,type Attendance,type Batch,type Coverage,type Revision} from '../../../api/personnel/attendance'
 import type {Page,Org} from '../../../api/personnel/directory'
 
@@ -32,6 +34,7 @@ async function load(n:number){
   const response=await api.list(q)
   page.value=response.data
   canImport.value=response.canImport
+  canCorrect.value=response.corrections
 }
 function search(n=1){
   page.value=undefined
@@ -103,7 +106,8 @@ onMounted(()=>search())
 <td>{{r.period_id}}</td><td>{{r.display_name}}<br><small>{{r.employee_id}}</small></td><td>{{teamName(r.team_id)}}</td>
 <td>{{r.duty_days}}</td><td>{{r.absence_days}}</td><td>{{r.flight_minutes}}</td><td>{{r.flight_count}}</td>
 <td><span :class="{active:r.full_attendance}">{{!r.eligible?'不参评':r.full_attendance?'全勤':'参评'}}</span></td>
-<td><button :disabled="busy" @click="show(r)">版本记录</button></td>
+<td><button :disabled="busy" @click="show(r)">版本记录</button>
+<button v-if="canCorrect" :disabled="busy" @click="correction?.open(r)">考勤更正</button></td>
 </tr></tbody></table></div>
 <p v-if="!page.total">当前范围内没有生效考勤。</p>
 <footer>共 {{page.total}} 条 · 第 {{page.page}} 页
@@ -112,6 +116,7 @@ onMounted(()=>search())
 </template>
 <p v-else>{{busy?'读取中…':'请点击查询以更新列表。'}}</p>
 </section>
+<CorrectionDialog v-if="canCorrect" ref="correction" :token="token" @changed="coverage=undefined;search(page?.page)"/>
 <dialog ref="revisions" @cancel="busy&&$event.preventDefault()">
 <h2>{{selected?.display_name}} · {{selected?.period_id}} 生效记录</h2>
 <p>{{selected?.attendance_id}} · 仅显示已批准版本</p>

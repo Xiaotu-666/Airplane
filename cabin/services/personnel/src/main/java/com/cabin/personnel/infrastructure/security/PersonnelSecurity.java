@@ -26,6 +26,7 @@ public class PersonnelSecurity {
     @Bean
     SecurityFilterChain chain(HttpSecurity http,ObjectMapper json,
             @Value("${CABIN_TOKEN_PERFORMANCE:}") String performanceToken,
+            @Value("${CABIN_TOKEN_WORKFLOW:}") String workflowToken,
             @Value("${PERSONNEL_IDENTITY_URL:}") String url) throws Exception {
         var factory=new JdkClientHttpRequestFactory(HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(2)).build());
@@ -42,11 +43,14 @@ public class PersonnelSecurity {
                 if (req.getServletPath().startsWith("/internal/")) {
                     String auth=req.getHeader("Authorization");
                     Problem denied=null;
-                    if (performanceToken.isBlank() || auth==null || !java.security.MessageDigest.isEqual(
-                            ("Bearer "+performanceToken).getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                    boolean guard=req.getServletPath().startsWith("/internal/v1/source-guards");
+                    String peer=guard?"workflow":"performance";
+                    String token=guard?workflowToken:performanceToken;
+                    if (token.isBlank() || (guard && token.equals(performanceToken)) || auth==null || !java.security.MessageDigest.isEqual(
+                            ("Bearer "+token).getBytes(java.nio.charset.StandardCharsets.UTF_8),
                             auth.getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
                         denied=new Problem(401,"UNAUTHORIZED","需要有效的服务凭据");
-                    } else if (!"performance".equals(req.getHeader("X-Service-Name"))) {
+                    } else if (!peer.equals(req.getHeader("X-Service-Name"))) {
                         denied=Problem.forbidden();
                     }
                     if (denied!=null) {
@@ -56,8 +60,8 @@ public class PersonnelSecurity {
                         return;
                     }
                     SecurityContextHolder.getContext().setAuthentication(
-                        UsernamePasswordAuthenticationToken.authenticated("performance",null,
-                            List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("SNAPSHOT_READ"))));
+                        UsernamePasswordAuthenticationToken.authenticated(peer,null,
+                            List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(guard?"GUARD":"SNAPSHOT_READ"))));
                 } else if (req.getServletPath().startsWith("/api/")) {
                     try {
                         Actor actor=authenticate(client,url,req.getHeader("Authorization"),trace);
@@ -65,12 +69,16 @@ public class PersonnelSecurity {
                         boolean assigning=req.getServletPath().equals("/api/v1/assignments")
                             || req.getServletPath().startsWith("/api/v1/assignments/");
                         if (!"GET".equals(req.getMethod()) &&
-                                !(assigning ? actor.assignmentWriter() :
+                                !(req.getServletPath().startsWith("/api/v1/attendance-corrections") ?
+                                    Set.of("TEAM_ASSISTANT","DEPT_REVIEWER").contains(actor.role()) :
+                                    assigning ? actor.assignmentWriter() :
                                     importing ? actor.canImport() : actor.writable())) throw Problem.forbidden();
                         SecurityContextHolder.getContext().setAuthentication(
                             UsernamePasswordAuthenticationToken.authenticated(actor,null,List.of()));
                         res.setHeader("X-Personnel-Write",Boolean.toString(actor.writable()));
                         res.setHeader("X-Attendance-Import",Boolean.toString(actor.canImport()));
+                        res.setHeader("X-Attendance-Corrections",Boolean.toString(
+                            Set.of("TEAM_ASSISTANT","DEPT_REVIEWER","AUDITOR").contains(actor.role())));
                         res.setHeader("X-Directory-Import",actor.writable()?"employees":
                             actor.canImport()?"employees,assignments":"");
                     } catch (Problem p) {
@@ -87,7 +95,9 @@ public class PersonnelSecurity {
             .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health","/actuator/health/**").permitAll()
                 .requestMatchers("/internal/v1/employee-references","/internal/v1/personnel-snapshots",
                         "/internal/v1/personnel-snapshots/*","/internal/v1/input-versions").hasAuthority("SNAPSHOT_READ")
-                .requestMatchers("/api/v1/employees","/api/v1/employees/*","/api/v1/organizations",
+                .requestMatchers("/internal/v1/source-guards","/internal/v1/source-guards/**").hasAuthority("GUARD")
+                .requestMatchers("/api/v1/attendance-corrections","/api/v1/attendance-corrections/**",
+                    "/api/v1/employees","/api/v1/employees/*","/api/v1/organizations",
                     "/api/v1/attendance","/api/v1/attendance/*/revisions","/api/v1/attendance/completeness",
                     "/api/v1/imports/attendance","/api/v1/imports/employees","/api/v1/imports/assignments",
                     "/api/v1/assignments","/api/v1/assignments/**")

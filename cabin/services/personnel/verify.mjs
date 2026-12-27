@@ -18,6 +18,7 @@ const jar=join(dir,'personnel-service.jar')
 const log=join(dir,'application.log'), fd=openSync(log,'a')
 const base=['--no-defaults','--basedir='+mysql,'--datadir='+join(dir,'data'),'--log-error='+join(dir,'mysql.log')]
 const roles={
+  dept:['DEPT_REVIEWER','ALL'],
   admin:['SYSTEM_ADMIN','ALL'], team:['TEAM_ASSISTANT','TEAM','TEAM-01-01'],
   leader:['TEAM_LEADER','TEAM','TEAM-01-01'], otherTeam:['TEAM_ASSISTANT','TEAM','TEAM-02-01'],
   otherLeader:['TEAM_LEADER','TEAM','TEAM-02-01'],
@@ -29,9 +30,24 @@ if(assignments){
   roles.sameSubject=['TEAM_LEADER','TEAM','TEAM-01-01']
   tokens.set('sameSubject',uuid())
 }
-const snapshots=process.argv.includes('--snapshots')||assignments
+const corrections=process.argv.includes('--corrections')
+const workflowToken=uuid(),workflow=new Map()
+if(corrections){
+  roles.sameSubject=roles.dept
+  tokens.set('sameSubject',uuid())
+}
+const snapshots=process.argv.includes('--snapshots')||assignments||corrections
 const performanceToken=uuid(),personnelToken=uuid(),grants=new Map(),callbacks=[]
 const identity=createServer((req,res)=>{
+  if(corrections && /^\/internal\/v1\/(appeals|publication-commands)\//.test(req.url)){
+    if(req.headers.authorization!=='Bearer '+personnelToken||req.headers['x-service-name']!=='personnel'){
+      res.writeHead(401);return res.end()
+    }
+    const result=workflow.get(req.url.split('/').pop())
+    if(!result){res.writeHead(503);return res.end()}
+    res.writeHead(200,{'content-type':'application/json'})
+    return res.end(JSON.stringify(result))
+  }
   if(snapshots && req.url.startsWith('/internal/v1/calculation-tasks/')){
     if(req.headers.authorization!=='Bearer '+personnelToken||req.headers['x-service-name']!=='personnel'){
       res.writeHead(401);return res.end()
@@ -69,6 +85,8 @@ async function stop(p){if(p&&p.exitCode===null&&p.signalCode===null){const done=
 const env={...process.env,SERVER_ADDRESS:'127.0.0.1',SERVER_PORT:String(apiPort),
   CABIN_TOKEN_PERFORMANCE:snapshots?performanceToken:'',CABIN_TOKEN_PERSONNEL:snapshots?personnelToken:'',
   PERFORMANCE_URL:'http://127.0.0.1:'+idPort,
+  WORKFLOW_URL:'http://127.0.0.1:'+idPort,CABIN_TOKEN_WORKFLOW:corrections?workflowToken:'',
+  GUARD_RECOVERY_MS:corrections?'3000':'60000',
   PERSONNEL_DB_URL:'jdbc:mysql://127.0.0.1:'+dbPort+'/personnel_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true',
   PERSONNEL_DB_USER:'personnel_app',PERSONNEL_DB_PASSWORD:pass,
   PERSONNEL_MIGRATION_USER:'personnel_migration',PERSONNEL_MIGRATION_PASSWORD:migration,
@@ -110,9 +128,9 @@ try{
     const {demo}=await import('../../frontend/demo.mjs')
     await demo(api,tokens)
   }else if(snapshots||process.argv.includes('--attendance')||process.argv.includes('--imports')){
-    const {verify}=await import(assignments?'./verify-assignments.mjs':snapshots?'./verify-snapshots.mjs':
+    const {verify}=await import(corrections?'./verify-corrections.mjs':assignments?'./verify-assignments.mjs':snapshots?'./verify-snapshots.mjs':
       process.argv.includes('--imports')?'./verify-imports.mjs':'./verify-attendance.mjs')
-    await verify({api,tokens,target,jar,grants,callbacks,performanceToken,query:q=>sql('USE personnel_db; '+q),restart:async()=>{
+    await verify({api,tokens,target,jar,grants,callbacks,performanceToken,workflowToken,workflow,query:q=>sql('USE personnel_db; '+q),restart:async()=>{
       await stop(app)
       await assert.rejects(fetch(api+'/actuator/health'))
       await start()
