@@ -31,12 +31,13 @@ if(assignments){
   tokens.set('sameSubject',uuid())
 }
 const corrections=process.argv.includes('--corrections')
+const exporting=process.argv.includes('--exports')
 const workflowToken=uuid(),workflow=new Map()
 if(corrections){
   roles.sameSubject=roles.dept
   tokens.set('sameSubject',uuid())
 }
-const snapshots=process.argv.includes('--snapshots')||assignments||corrections
+const snapshots=process.argv.includes('--snapshots')||assignments||corrections||exporting
 const performanceToken=uuid(),personnelToken=uuid(),grants=new Map(),callbacks=[]
 const identity=createServer((req,res)=>{
   if(corrections && /^\/internal\/v1\/(appeals|publication-commands)\//.test(req.url)){
@@ -85,7 +86,7 @@ async function stop(p){if(p&&p.exitCode===null&&p.signalCode===null){const done=
 const env={...process.env,SERVER_ADDRESS:'127.0.0.1',SERVER_PORT:String(apiPort),
   CABIN_TOKEN_PERFORMANCE:snapshots?performanceToken:'',CABIN_TOKEN_PERSONNEL:snapshots?personnelToken:'',
   PERFORMANCE_URL:'http://127.0.0.1:'+idPort,
-  WORKFLOW_URL:'http://127.0.0.1:'+idPort,CABIN_TOKEN_WORKFLOW:corrections?workflowToken:'',
+  WORKFLOW_URL:'http://127.0.0.1:'+idPort,CABIN_TOKEN_WORKFLOW:(corrections||exporting)?workflowToken:'',
   GUARD_RECOVERY_MS:corrections?'3000':'60000',
   PERSONNEL_DB_URL:'jdbc:mysql://127.0.0.1:'+dbPort+'/personnel_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true',
   PERSONNEL_DB_USER:'personnel_app',PERSONNEL_DB_PASSWORD:pass,
@@ -128,9 +129,9 @@ try{
     const {demo}=await import('../../frontend/demo.mjs')
     await demo(api,tokens)
   }else if(snapshots||process.argv.includes('--attendance')||process.argv.includes('--imports')){
-    const {verify}=await import(corrections?'./verify-corrections.mjs':assignments?'./verify-assignments.mjs':snapshots?'./verify-snapshots.mjs':
+    const {verify}=await import(exporting?'./verify-exports.mjs':corrections?'./verify-corrections.mjs':assignments?'./verify-assignments.mjs':snapshots?'./verify-snapshots.mjs':
       process.argv.includes('--imports')?'./verify-imports.mjs':'./verify-attendance.mjs')
-    await verify({api,tokens,target,jar,grants,callbacks,performanceToken,workflowToken,workflow,query:q=>sql('USE personnel_db; '+q),restart:async()=>{
+    await verify({api,tokens,roles,target,jar,grants,callbacks,performanceToken,workflowToken,workflow,query:q=>sql('USE personnel_db; '+q),restart:async()=>{
       await stop(app)
       await assert.rejects(fetch(api+'/actuator/health'))
       await start()

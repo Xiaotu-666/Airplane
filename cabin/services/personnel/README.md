@@ -22,6 +22,8 @@
 | `V1__create_personnel_tables.sql` | 组织、员工、派驻、派驻审核、考勤、考勤修订 6 张表 |
 | `V2__create_runtime_tables.sql` | 范围水位和发布保护、快照元数据和明细、导入批次和错误、幂等、审计、导出任务 9 张表 |
 | `V3__init_personnel_data.sql` | 转换 CABIN-1.1 的 17 个组织、240 名员工、48 条派驻、2880 条考勤及其初始修订，登记 48 条基地月份水位与四个种子批次 |
+| `V4__publication_guard.sql` | 公示命令保护与恢复记录 |
+| `V5__personnel_exports.sql` | 扩展导出任务，保存受控下载文件和人员范围 |
 
 使用原始 CSV 的业务编码与 SHA-256 摘要，种子数据来源为 `SEED`。派驻和考勤种子的已审状态来自数据包，审核人和历史审核时刻未知，保持为空。实际审批和来源修订由应用在本地事务内处理。
 
@@ -43,6 +45,8 @@ UNION ALL SELECT 'attendance_revision', COUNT(*) FROM attendance_revision;
 迁移成功后保留原版本脚本及其校验和。后续表结构变化通过新的版本化 SQL 迁移。
 
 ## 组织与员工管理
+
+员工及派驻页面按已查询的筛选条件导出 CSV。进入 cabin 后运行 `node services/personnel/verify.mjs --exports` 验证权限、文件和审计。见 [FR-14 联调说明](../../contracts/personnel-fr14.md)和[核验记录](../../evidence/FR-14-personnel/README.md)。
 
 员工与派驻的 CSV 导入入口在“批量导入”，考勤导入保留在“考勤汇总”。在 cabin 执行 `node services/personnel/verify.mjs --imports` 可核验员工和派驻批次。见 [FR-04 文档](../../contracts/personnel-fr04.md)。
 

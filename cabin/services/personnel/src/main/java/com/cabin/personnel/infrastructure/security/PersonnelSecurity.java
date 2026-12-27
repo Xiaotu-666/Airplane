@@ -43,7 +43,8 @@ public class PersonnelSecurity {
                 if (req.getServletPath().startsWith("/internal/")) {
                     String auth=req.getHeader("Authorization");
                     Problem denied=null;
-                    boolean guard=req.getServletPath().startsWith("/internal/v1/source-guards");
+                    boolean guard=req.getServletPath().startsWith("/internal/v1/source-guards")
+                        || req.getServletPath().equals("/internal/v1/personnel-audits");
                     String peer=guard?"workflow":"performance";
                     String token=guard?workflowToken:performanceToken;
                     if (token.isBlank() || (guard && token.equals(performanceToken)) || auth==null || !java.security.MessageDigest.isEqual(
@@ -69,13 +70,15 @@ public class PersonnelSecurity {
                         boolean assigning=req.getServletPath().equals("/api/v1/assignments")
                             || req.getServletPath().startsWith("/api/v1/assignments/");
                         if (!"GET".equals(req.getMethod()) &&
-                                !(req.getServletPath().startsWith("/api/v1/attendance-corrections") ?
+                                !(req.getServletPath().startsWith("/api/v1/exports/") ? actor.canExport() :
+                                    req.getServletPath().startsWith("/api/v1/attendance-corrections") ?
                                     Set.of("TEAM_ASSISTANT","DEPT_REVIEWER").contains(actor.role()) :
                                     assigning ? actor.assignmentWriter() :
                                     importing ? actor.canImport() : actor.writable())) throw Problem.forbidden();
                         SecurityContextHolder.getContext().setAuthentication(
                             UsernamePasswordAuthenticationToken.authenticated(actor,null,List.of()));
                         res.setHeader("X-Personnel-Write",Boolean.toString(actor.writable()));
+                        res.setHeader("X-Personnel-Export",Boolean.toString(actor.canExport()));
                         res.setHeader("X-Attendance-Import",Boolean.toString(actor.canImport()));
                         res.setHeader("X-Attendance-Corrections",Boolean.toString(
                             Set.of("TEAM_ASSISTANT","DEPT_REVIEWER","AUDITOR").contains(actor.role())));
@@ -95,7 +98,10 @@ public class PersonnelSecurity {
             .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health","/actuator/health/**").permitAll()
                 .requestMatchers("/internal/v1/employee-references","/internal/v1/personnel-snapshots",
                         "/internal/v1/personnel-snapshots/*","/internal/v1/input-versions").hasAuthority("SNAPSHOT_READ")
-                .requestMatchers("/internal/v1/source-guards","/internal/v1/source-guards/**").hasAuthority("GUARD")
+                .requestMatchers("/internal/v1/source-guards","/internal/v1/source-guards/**",
+                    "/internal/v1/personnel-audits").hasAuthority("GUARD")
+                .requestMatchers("/api/v1/exports/employees","/api/v1/exports/assignments",
+                    "/api/v1/export-tasks/*","/api/v1/export-tasks/*/download").authenticated()
                 .requestMatchers("/api/v1/attendance-corrections","/api/v1/attendance-corrections/**",
                     "/api/v1/employees","/api/v1/employees/*","/api/v1/organizations",
                     "/api/v1/attendance","/api/v1/attendance/*/revisions","/api/v1/attendance/completeness",

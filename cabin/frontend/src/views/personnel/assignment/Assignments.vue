@@ -3,7 +3,9 @@ import {computed,onMounted,ref} from 'vue'
 import {request,type Employee,type Page} from '../../../api/personnel/directory'
 import {assignments,AssignmentError,type Assignment,type Listing,type Review} from '../../../api/personnel/assignment'
 
-const props=defineProps<{token:string}>()
+import ExportCsv from '../ExportCsv.vue'
+const props=defineProps<{token:string;canExport:boolean}>()
+const applied=ref('')
 const emit=defineEmits<{pending:[boolean]}>()
 const states:Record<string,string>={DRAFT:'草稿',SUBMITTED:'待审核',APPROVED:'已通过',REJECTED:'已驳回',CANCELLED:'已取消'}
 const labels:Record<string,string>={CREATE:'登记派驻',SUBMIT:'提交审核',APPROVE:'批准',REJECT:'驳回',CANCEL:'取消派驻',HISTORY:'审批记录',TIMELINE:'人员时间轴'}
@@ -27,9 +29,11 @@ async function run(job:()=>Promise<void>){
   }finally{pending.value=false;emit('pending',false)}
 }
 async function load(n=1){
+  const submitted=JSON.stringify(filters.value)
   const q=new URLSearchParams({page:String(n)})
   for(const [k,v] of Object.entries(filters.value))if(v)q.set(k,v)
   page.value=await assignments<Listing>(props.token,'?'+q)
+  applied.value=submitted
 }
 function search(n=1){run(()=>load(n))}
 function close(){dialog.value?.close();resetCheck()}
@@ -87,6 +91,7 @@ onMounted(()=>search())
 </script>
 <template>
 <div class="bar"><h1>派驻管理</h1>
+<ExportCsv v-if="canExport" resource="assignments" :token="token" :filters="filters" :applied="applied" :busy="pending"/>
 <button v-if="page?.can_create" :disabled="pending" class="primary" @click="open('CREATE')">＋ 登记派驻</button></div>
 <section class="card">
 <form @submit.prevent="search()">

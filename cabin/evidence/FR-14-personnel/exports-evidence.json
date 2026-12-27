@@ -1,0 +1,743 @@
+{
+  "jarSha256": "e8e29cd7a66638d36721b86e8d619f69061e02ea47a0dde5b76229c43d49dc71",
+  "tests": [
+    {
+      "path": "/api/v1/exports/employees",
+      "user": "anon",
+      "status": 401,
+      "trace": "043ebeff-5486-4d08-85c2-c7a8c92ff15f",
+      "body": {
+        "format": "CSV",
+        "filters": {}
+      },
+      "result": {
+        "traceId": "043ebeff-5486-4d08-85c2-c7a8c92ff15f",
+        "message": "请先登录或更新令牌",
+        "code": "UNAUTHORIZED",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/exports/employees",
+      "user": "audit",
+      "status": 403,
+      "trace": "c705bb2d-b1d2-4230-9292-e01fb60dce78",
+      "body": {
+        "format": "CSV",
+        "filters": {}
+      },
+      "result": {
+        "traceId": "c705bb2d-b1d2-4230-9292-e01fb60dce78",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/exports/employees",
+      "user": "team",
+      "status": 403,
+      "trace": "d126d34a-9a33-4373-bf3c-e4b5bbee6197",
+      "body": {
+        "format": "CSV",
+        "filters": {
+          "team_id": "TEAM-02-01"
+        }
+      },
+      "result": {
+        "traceId": "d126d34a-9a33-4373-bf3c-e4b5bbee6197",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/exports/employees",
+      "user": "team",
+      "status": 403,
+      "trace": "7a304224-b348-4ae0-88b4-e2f4f59a982d",
+      "body": {
+        "format": "CSV",
+        "filters": {
+          "base_id": "BASE-02"
+        }
+      },
+      "result": {
+        "traceId": "7a304224-b348-4ae0-88b4-e2f4f59a982d",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/exports/assignments",
+      "user": "self",
+      "status": 403,
+      "trace": "81185c48-1d25-4ce9-8cb3-ecbfd1201355",
+      "body": {
+        "format": "CSV",
+        "filters": {
+          "employee_id": "SIM-E0002"
+        }
+      },
+      "result": {
+        "traceId": "81185c48-1d25-4ce9-8cb3-ecbfd1201355",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/exports/employees",
+      "user": "team",
+      "status": 422,
+      "trace": "785ec670-a39b-4baf-b661-7d92ec686ef9",
+      "body": {
+        "format": "CSV",
+        "filters": {}
+      },
+      "result": {
+        "traceId": "785ec670-a39b-4baf-b661-7d92ec686ef9",
+        "message": "请检查必填字段、编码、日期、枚举或请求头",
+        "code": "INVALID_INPUT",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/exports/employees",
+      "user": "team",
+      "status": 422,
+      "trace": "10c5f3f6-012d-46c8-846b-e34e43e488c1",
+      "body": {
+        "format": "XLSX",
+        "filters": {}
+      },
+      "result": {
+        "traceId": "10c5f3f6-012d-46c8-846b-e34e43e488c1",
+        "message": "请提供 CSV 格式和筛选条件",
+        "code": "INVALID_INPUT",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/exports/employees",
+      "user": "team",
+      "status": 422,
+      "trace": "74b55331-d2bf-4641-b862-cbc247d20769",
+      "body": {
+        "format": "CSV",
+        "filters": {
+          "status": "ANY"
+        }
+      },
+      "result": {
+        "traceId": "74b55331-d2bf-4641-b862-cbc247d20769",
+        "message": "请检查导出筛选值",
+        "code": "INVALID_INPUT",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/exports/employees",
+      "user": "team",
+      "status": 422,
+      "trace": "42b90fb2-db0d-4d49-9891-51865ff92905",
+      "body": {
+        "format": "CSV",
+        "filters": {
+          "unexpected": "value"
+        }
+      },
+      "result": {
+        "traceId": "42b90fb2-db0d-4d49-9891-51865ff92905",
+        "message": "筛选项不适用于该资源",
+        "code": "INVALID_INPUT",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/exports/assignments",
+      "user": "team",
+      "status": 422,
+      "trace": "4a22f65d-670d-4021-95be-f7f35efd1e01",
+      "body": {
+        "format": "CSV",
+        "filters": {
+          "start_on": "2025-02-30"
+        }
+      },
+      "result": {
+        "traceId": "4a22f65d-670d-4021-95be-f7f35efd1e01",
+        "message": "日期格式应为 yyyy-MM-dd",
+        "code": "INVALID_INPUT",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/exports/assignments",
+      "user": "team",
+      "status": 422,
+      "trace": "a85e45d5-8ebf-4a5e-afa7-5530d47ea5bb",
+      "body": {
+        "format": "CSV",
+        "filters": {
+          "start_on": "2025-02-01",
+          "end_on": "2025-01-01"
+        }
+      },
+      "result": {
+        "traceId": "a85e45d5-8ebf-4a5e-afa7-5530d47ea5bb",
+        "message": "查询开始日期晚于结束日期",
+        "code": "INVALID_INPUT",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/exports/employees",
+      "user": "admin",
+      "status": 202,
+      "trace": "705acfda-1292-4a23-ae2d-80c061767738",
+      "body": {
+        "format": "CSV",
+        "filters": {}
+      },
+      "result": {
+        "task_id": "PER-f82ed66b-a3bf-4846-951e-617f91e2ce6a",
+        "status": "SUCCEEDED",
+        "status_url": "/api/v1/export-tasks/PER-f82ed66b-a3bf-4846-951e-617f91e2ce6a",
+        "version_id": "fc0f3e948d8a743f3b1bba52ab763b5b4cba912cb8c629102075b06ae7f720c4",
+        "download_url": "/api/v1/export-tasks/PER-f82ed66b-a3bf-4846-951e-617f91e2ce6a/download",
+        "expires_at": "2026-12-28T15:13:17.548594Z",
+        "row_count": 240,
+        "resource_type": "employees"
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/PER-f82ed66b-a3bf-4846-951e-617f91e2ce6a/download",
+      "user": "admin",
+      "status": 200,
+      "trace": "adf72c31-d6f9-4a3c-a328-ff9507204ca0",
+      "sha256": "fc0f3e948d8a743f3b1bba52ab763b5b4cba912cb8c629102075b06ae7f720c4",
+      "bytes": 21116
+    },
+    {
+      "path": "/api/v1/exports/employees",
+      "user": "admin",
+      "status": 202,
+      "trace": "c55bc918-76a6-456d-bb39-f211e6b1c20e",
+      "body": {
+        "format": "CSV",
+        "filters": {
+          "employee_id": "MISSING"
+        }
+      },
+      "result": {
+        "task_id": "PER-88e70631-4275-4670-a206-d28306841730",
+        "status": "SUCCEEDED",
+        "status_url": "/api/v1/export-tasks/PER-88e70631-4275-4670-a206-d28306841730",
+        "version_id": "3dd9bb85593578f1fe6a8b4fbc9f2e0007827aa3139c4ea72a075a5442e5726f",
+        "download_url": "/api/v1/export-tasks/PER-88e70631-4275-4670-a206-d28306841730/download",
+        "expires_at": "2026-12-28T15:13:17.612998Z",
+        "row_count": 0,
+        "resource_type": "employees"
+      }
+    },
+    {
+      "path": "/api/v1/exports/employees",
+      "user": "self",
+      "status": 202,
+      "trace": "28984dac-e9b5-44cf-ad0b-70ab71247775",
+      "body": {
+        "format": "CSV",
+        "filters": {}
+      },
+      "result": {
+        "task_id": "PER-36bb1b4a-aa3f-4431-8cad-db1ebb45a34a",
+        "status": "SUCCEEDED",
+        "status_url": "/api/v1/export-tasks/PER-36bb1b4a-aa3f-4431-8cad-db1ebb45a34a",
+        "version_id": "c40fd2f5fded6f26e59ec3e15b9b6a6948ce8bfeceba3b57d68a6bda65d0aaea",
+        "download_url": "/api/v1/export-tasks/PER-36bb1b4a-aa3f-4431-8cad-db1ebb45a34a/download",
+        "expires_at": "2026-12-28T15:13:17.638929Z",
+        "row_count": 1,
+        "resource_type": "employees"
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/PER-36bb1b4a-aa3f-4431-8cad-db1ebb45a34a/download",
+      "user": "self",
+      "status": 200,
+      "trace": "3b7e86d8-e379-43e2-8523-7dc28f6b7ab2",
+      "sha256": "c40fd2f5fded6f26e59ec3e15b9b6a6948ce8bfeceba3b57d68a6bda65d0aaea",
+      "bytes": 173
+    },
+    {
+      "path": "/api/v1/exports/assignments",
+      "user": "team",
+      "status": 202,
+      "trace": "0b53268e-ac85-443f-a6c9-eb4490fd384a",
+      "body": {
+        "format": "CSV",
+        "filters": {
+          "employee_id": "SIM-E0001",
+          "destination_base_id": "BASE-02",
+          "status": "APPROVED",
+          "start_on": "2025-03-05",
+          "end_on": "2025-03-06"
+        }
+      },
+      "result": {
+        "task_id": "PER-ffc6eeaa-629c-4756-b9cc-8a9cc21fab16",
+        "status": "SUCCEEDED",
+        "status_url": "/api/v1/export-tasks/PER-ffc6eeaa-629c-4756-b9cc-8a9cc21fab16",
+        "version_id": "530b288b0830ba59a221afb3eca5a659453fa8fbba23253be5f430728ab551cb",
+        "download_url": "/api/v1/export-tasks/PER-ffc6eeaa-629c-4756-b9cc-8a9cc21fab16/download",
+        "expires_at": "2026-12-28T15:13:17.675635Z",
+        "row_count": 1,
+        "resource_type": "assignments"
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/PER-ffc6eeaa-629c-4756-b9cc-8a9cc21fab16/download",
+      "user": "team",
+      "status": 200,
+      "trace": "769a408f-2343-42a7-9489-f6f6c7b95715",
+      "sha256": "530b288b0830ba59a221afb3eca5a659453fa8fbba23253be5f430728ab551cb",
+      "bytes": 230
+    },
+    {
+      "path": "/api/v1/exports/employees",
+      "user": "team",
+      "status": 202,
+      "trace": "6deb5a5a-488e-4b6b-bec5-61834872e8d9",
+      "body": {
+        "format": "CSV",
+        "filters": {
+          "team_id": "TEAM-01-01",
+          "status": "ACTIVE"
+        }
+      },
+      "result": {
+        "task_id": "PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+        "status": "SUCCEEDED",
+        "status_url": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+        "version_id": "405841119ca8317535b642ed73a8a98c0f253742ac33213cd2bbe5580d53dfa0",
+        "download_url": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a/download",
+        "expires_at": "2026-12-28T15:13:18.138952Z",
+        "row_count": 20,
+        "resource_type": "employees"
+      }
+    },
+    {
+      "path": "/api/v1/exports/employees",
+      "user": "team",
+      "status": 202,
+      "trace": "8fb86c6b-1053-4315-90c1-08c27a20a424",
+      "body": {
+        "format": "CSV",
+        "filters": {
+          "team_id": "TEAM-01-01",
+          "status": "ACTIVE"
+        }
+      },
+      "result": {
+        "task_id": "PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+        "status": "SUCCEEDED",
+        "status_url": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+        "version_id": "405841119ca8317535b642ed73a8a98c0f253742ac33213cd2bbe5580d53dfa0",
+        "download_url": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a/download",
+        "expires_at": "2026-12-28T15:13:18.138952Z",
+        "row_count": 20,
+        "resource_type": "employees"
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+      "user": "team",
+      "status": 200,
+      "trace": "fa6f019c-0b93-47f0-a853-e98ccc1d2146",
+      "result": {
+        "task_id": "PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+        "status": "SUCCEEDED",
+        "status_url": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+        "version_id": "405841119ca8317535b642ed73a8a98c0f253742ac33213cd2bbe5580d53dfa0",
+        "download_url": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a/download",
+        "expires_at": "2026-12-28T15:13:18.138952Z",
+        "row_count": 20,
+        "resource_type": "employees"
+      }
+    },
+    {
+      "path": "/api/v1/exports/employees",
+      "user": "team",
+      "status": 409,
+      "trace": "a4c9d039-afa1-48e4-844b-f2c9f9fb3fd7",
+      "body": {
+        "format": "CSV",
+        "filters": {}
+      },
+      "result": {
+        "traceId": "a4c9d039-afa1-48e4-844b-f2c9f9fb3fd7",
+        "message": "同一幂等键不能用于其他导出条件",
+        "code": "IDEMPOTENCY_CONFLICT",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/exports/assignments",
+      "user": "team",
+      "status": 409,
+      "trace": "75864e4f-3eeb-4cef-900c-1e00802ac179",
+      "body": {
+        "format": "CSV",
+        "filters": {}
+      },
+      "result": {
+        "traceId": "75864e4f-3eeb-4cef-900c-1e00802ac179",
+        "message": "同一幂等键不能用于其他导出条件",
+        "code": "IDEMPOTENCY_CONFLICT",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+      "user": "admin",
+      "status": 403,
+      "trace": "cc228738-62b5-4556-b804-41e4ec20a4e1",
+      "result": {
+        "traceId": "cc228738-62b5-4556-b804-41e4ec20a4e1",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a/download",
+      "user": "leader",
+      "status": 403,
+      "trace": "927b15ff-ab05-47c7-8bf4-37a59d4c1eaa",
+      "result": {
+        "traceId": "927b15ff-ab05-47c7-8bf4-37a59d4c1eaa",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a/download",
+      "user": "anon",
+      "status": 401,
+      "trace": "610f471c-ef2c-4af7-a8f4-a4e0a4c8ac49",
+      "result": {
+        "traceId": "610f471c-ef2c-4af7-a8f4-a4e0a4c8ac49",
+        "message": "请先登录或更新令牌",
+        "code": "UNAUTHORIZED",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/MISSING",
+      "user": "team",
+      "status": 404,
+      "trace": "84054880-316c-4e4a-9c42-6fb318013da2",
+      "result": {
+        "traceId": "84054880-316c-4e4a-9c42-6fb318013da2",
+        "message": "导出任务不存在",
+        "code": "NOT_FOUND",
+        "details": []
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a/download",
+      "user": "team",
+      "status": 200,
+      "trace": "ad2cda2d-f638-4ce4-9361-94684e9cd537",
+      "sha256": "405841119ca8317535b642ed73a8a98c0f253742ac33213cd2bbe5580d53dfa0",
+      "bytes": 1780
+    },
+    {
+      "path": "/api/v1/exports/employees",
+      "user": "team",
+      "status": 202,
+      "trace": "aa53e93b-2a1e-41e0-8d39-eeee04f9d7f5",
+      "body": {
+        "format": "CSV",
+        "filters": {
+          "team_id": "TEAM-01-01",
+          "status": "ACTIVE"
+        }
+      },
+      "result": {
+        "task_id": "PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+        "status": "SUCCEEDED",
+        "status_url": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+        "version_id": "405841119ca8317535b642ed73a8a98c0f253742ac33213cd2bbe5580d53dfa0",
+        "download_url": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a/download",
+        "expires_at": "2026-12-28T15:13:18.138952Z",
+        "row_count": 20,
+        "resource_type": "employees"
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a/download",
+      "user": "team",
+      "status": 200,
+      "trace": "d42f2dff-161d-4dda-8a9d-4a221e0be858",
+      "sha256": "405841119ca8317535b642ed73a8a98c0f253742ac33213cd2bbe5580d53dfa0",
+      "bytes": 1780
+    },
+    {
+      "path": "/internal/v1/personnel-audits?object_type=EXPORT_TASK&object_id=PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+      "user": "audit",
+      "status": 401,
+      "trace": "946ec0ab-5965-4846-a3d8-bf8ac1746550",
+      "result": {
+        "details": [],
+        "traceId": "946ec0ab-5965-4846-a3d8-bf8ac1746550",
+        "message": "需要有效的服务凭据",
+        "code": "UNAUTHORIZED"
+      }
+    },
+    {
+      "path": "/internal/v1/personnel-audits?object_type=EXPORT_TASK&object_id=PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+      "user": "performance",
+      "status": 401,
+      "trace": "d60e6356-337c-4eea-8ee9-8fd14e1083c3",
+      "result": {
+        "details": [],
+        "traceId": "d60e6356-337c-4eea-8ee9-8fd14e1083c3",
+        "message": "需要有效的服务凭据",
+        "code": "UNAUTHORIZED"
+      }
+    },
+    {
+      "path": "/internal/v1/personnel-audits?object_type=EXPORT_TASK&object_id=PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a&page_size=101",
+      "user": "workflow",
+      "status": 422,
+      "trace": "ac749bac-1b4a-4552-86c1-1acc7b4842dd",
+      "result": {
+        "details": [],
+        "traceId": "ac749bac-1b4a-4552-86c1-1acc7b4842dd",
+        "message": "分页参数无效",
+        "code": "INVALID_INPUT"
+      }
+    },
+    {
+      "path": "/internal/v1/personnel-audits?object_type=EXPORT_TASK&object_id=PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+      "user": "workflow",
+      "status": 200,
+      "trace": "f0d94e2a-0917-4732-b52a-a5ffbd8d86f1",
+      "result": {
+        "items": [
+          {
+            "audit_id": "50466664-5074-45ef-a15b-e1fae01e2d7e",
+            "actor_id": "team",
+            "role": "TEAM_ASSISTANT",
+            "service": "personnel",
+            "object_type": "EXPORT_TASK",
+            "object_id": "PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+            "action": "EXPORT_DOWNLOAD",
+            "before_version": "405841119ca8317535b642ed73a8a98c0f253742ac33213cd2bbe5580d53dfa0",
+            "after_version": "405841119ca8317535b642ed73a8a98c0f253742ac33213cd2bbe5580d53dfa0",
+            "occurred_at": "2026-12-27T15:13:29.329024Z",
+            "traceId": "d42f2dff-161d-4dda-8a9d-4a221e0be858",
+            "outcome": "SUCCESS"
+          },
+          {
+            "audit_id": "356e3878-7797-4e95-be5b-772010d22b34",
+            "actor_id": "team",
+            "role": "TEAM_ASSISTANT",
+            "service": "personnel",
+            "object_type": "EXPORT_TASK",
+            "object_id": "PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+            "action": "EXPORT_DOWNLOAD",
+            "before_version": "405841119ca8317535b642ed73a8a98c0f253742ac33213cd2bbe5580d53dfa0",
+            "after_version": "405841119ca8317535b642ed73a8a98c0f253742ac33213cd2bbe5580d53dfa0",
+            "occurred_at": "2026-12-27T15:13:18.293689Z",
+            "traceId": "ad2cda2d-f638-4ce4-9361-94684e9cd537",
+            "outcome": "SUCCESS"
+          },
+          {
+            "audit_id": "46b4ee90-2973-49b9-96de-d4341bf44d78",
+            "actor_id": "team",
+            "role": "TEAM_ASSISTANT",
+            "service": "personnel",
+            "object_type": "EXPORT_TASK",
+            "object_id": "PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+            "action": "EXPORT_CREATE",
+            "before_version": null,
+            "after_version": "405841119ca8317535b642ed73a8a98c0f253742ac33213cd2bbe5580d53dfa0",
+            "occurred_at": "2026-12-27T15:13:18.142935Z",
+            "traceId": "8fb86c6b-1053-4315-90c1-08c27a20a424",
+            "outcome": "SUCCESS"
+          }
+        ],
+        "page": 1,
+        "page_size": 20,
+        "total": 3
+      }
+    },
+    {
+      "path": "/internal/v1/personnel-audits?object_type=EXPORT_TASK&object_id=PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a&traceId=d42f2dff-161d-4dda-8a9d-4a221e0be858",
+      "user": "workflow",
+      "status": 200,
+      "trace": "fc40078a-de3e-40bf-9776-dfbe62209361",
+      "result": {
+        "items": [
+          {
+            "audit_id": "50466664-5074-45ef-a15b-e1fae01e2d7e",
+            "actor_id": "team",
+            "role": "TEAM_ASSISTANT",
+            "service": "personnel",
+            "object_type": "EXPORT_TASK",
+            "object_id": "PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+            "action": "EXPORT_DOWNLOAD",
+            "before_version": "405841119ca8317535b642ed73a8a98c0f253742ac33213cd2bbe5580d53dfa0",
+            "after_version": "405841119ca8317535b642ed73a8a98c0f253742ac33213cd2bbe5580d53dfa0",
+            "occurred_at": "2026-12-27T15:13:29.329024Z",
+            "traceId": "d42f2dff-161d-4dda-8a9d-4a221e0be858",
+            "outcome": "SUCCESS"
+          }
+        ],
+        "page": 1,
+        "page_size": 20,
+        "total": 1
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a/download",
+      "user": "team",
+      "status": 403,
+      "trace": "f9973940-58c3-469c-a398-8792ac3bcdf0",
+      "result": {
+        "details": [],
+        "traceId": "f9973940-58c3-469c-a398-8792ac3bcdf0",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a",
+      "user": "team",
+      "status": 403,
+      "trace": "3697f00e-8957-4726-bcd6-86ac0576e8d0",
+      "result": {
+        "details": [],
+        "traceId": "3697f00e-8957-4726-bcd6-86ac0576e8d0",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/PER-2cd1ec7a-67f9-4b83-8038-644cc2ea7e3a/download",
+      "user": "team",
+      "status": 403,
+      "trace": "8d7c2cb2-52f8-4178-8923-b7425ad21291",
+      "result": {
+        "details": [],
+        "traceId": "8d7c2cb2-52f8-4178-8923-b7425ad21291",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/PER-ffc6eeaa-629c-4756-b9cc-8a9cc21fab16/download",
+      "user": "team",
+      "status": 403,
+      "trace": "49ef9ea0-7e07-41af-972a-5f9e1cbdd0d3",
+      "result": {
+        "details": [],
+        "traceId": "49ef9ea0-7e07-41af-972a-5f9e1cbdd0d3",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/PER-f82ed66b-a3bf-4846-951e-617f91e2ce6a/download",
+      "user": "admin",
+      "status": 409,
+      "trace": "92d4bcf5-8f8a-486e-99ee-63eb792eae5c",
+      "result": {
+        "details": [],
+        "traceId": "92d4bcf5-8f8a-486e-99ee-63eb792eae5c",
+        "message": "文件校验失败，请重新导出",
+        "code": "EXPORT_CHANGED"
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/PER-36bb1b4a-aa3f-4431-8cad-db1ebb45a34a",
+      "user": "self",
+      "status": 410,
+      "trace": "a94f2efb-617e-4889-a3d8-b0fdb001258f",
+      "result": {
+        "details": [],
+        "traceId": "a94f2efb-617e-4889-a3d8-b0fdb001258f",
+        "message": "导出文件已过期，请重新导出",
+        "code": "EXPORT_EXPIRED"
+      }
+    },
+    {
+      "path": "/api/v1/export-tasks/PER-36bb1b4a-aa3f-4431-8cad-db1ebb45a34a/download",
+      "user": "self",
+      "status": 410,
+      "trace": "fb89a6d0-5d7a-472a-9e86-f00d82f5faec",
+      "result": {
+        "details": [],
+        "traceId": "fb89a6d0-5d7a-472a-9e86-f00d82f5faec",
+        "message": "导出文件已过期，请重新导出",
+        "code": "EXPORT_EXPIRED"
+      }
+    },
+    {
+      "path": "/api/v1/employees",
+      "user": "admin",
+      "status": 201,
+      "trace": "72d366ae-033e-4d15-be9d-d34fc19cc1ac",
+      "body": {
+        "employee_id": "E-LOG",
+        "display_name": "审计测试",
+        "base_id": "BASE-01",
+        "team_id": "TEAM-01-01",
+        "qualification": "CABIN",
+        "status": "ACTIVE",
+        "hire_date": "2025-01-01"
+      },
+      "result": {
+        "employee_id": "E-LOG",
+        "display_name": "审计测试",
+        "base_id": "BASE-01",
+        "team_id": "TEAM-01-01",
+        "qualification": "CABIN",
+        "hire_date": "2025-01-01",
+        "status": "ACTIVE",
+        "version": 0
+      }
+    },
+    {
+      "path": "/internal/v1/personnel-audits?object_type=EMPLOYEE&object_id=E-LOG",
+      "user": "workflow",
+      "status": 200,
+      "trace": "f63b9a3d-cb48-4ce9-bd6c-2e196ac1ea06",
+      "result": {
+        "items": [
+          {
+            "audit_id": "347a9dd3-91f0-4403-b73b-401330859909",
+            "actor_id": "admin",
+            "role": "SYSTEM_ADMIN",
+            "service": "personnel",
+            "object_type": "EMPLOYEE",
+            "object_id": "E-LOG",
+            "action": "CREATE_EMPLOYEE",
+            "before_version": null,
+            "after_version": "0",
+            "occurred_at": "2026-12-27T15:13:29.978555Z",
+            "traceId": "72d366ae-033e-4d15-be9d-d34fc19cc1ac",
+            "outcome": "SUCCESS"
+          }
+        ],
+        "page": 1,
+        "page_size": 20,
+        "total": 1
+      }
+    }
+  ]
+}

@@ -3,6 +3,7 @@ package com.cabin.personnel.infrastructure.security;
 import com.cabin.personnel.api.exception.Problem;
 
 public record Actor(String subject_id,String role,String scope,String team_id,String employee_id) {
+    public boolean canExport() { return !"AUDITOR".equals(role); }
     public boolean assignmentWriter() {
         return "TEAM".equals(scope) && ("TEAM_ASSISTANT".equals(role) || "TEAM_LEADER".equals(role));
     }

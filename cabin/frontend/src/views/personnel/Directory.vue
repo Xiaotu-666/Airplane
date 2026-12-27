@@ -5,6 +5,8 @@ import './directory.css'
 import Attendance from './attendance/Attendance.vue'
 import Assignments from './assignment/Assignments.vue'
 import Imports from './imports/Imports.vue'
+import ExportCsv from './ExportCsv.vue'
+const canExport=ref(false),applied=ref('')
 const importTypes=ref<string[]>([])
 const section=ref('directory')
 
@@ -42,10 +44,13 @@ async function loadOrgs(){
   orgs.value=all
 }
 async function load(n:number){
+  const submitted=JSON.stringify(filters.value)
   const q=new URLSearchParams({page:String(n),page_size:'20'})
   for(const [k,v] of Object.entries(filters.value))if(v)q.set(k,v)
   const result=await request<Page<Employee>>(token.value,'employees?'+q)
   write.value=result.write
+  applied.value=submitted
+  canExport.value=result.canExport
   importTypes.value=result.imports
   rows.value=result.data.items
   total.value=result.data.total
@@ -102,10 +107,11 @@ function save(){
   <button v-if="importTypes.length" :class="{primary:section==='imports'}" :disabled="busy" @click="section='imports';error=''">批量导入</button>
 </nav>
 <Attendance v-if="section==='attendance'" :token="token" :orgs="orgs" @pending="busy=$event" />
-<Assignments v-else-if="section==='assignments'" :token="token" @pending="busy=$event" />
+<Assignments v-else-if="section==='assignments'" :token="token" :can-export="canExport" @pending="busy=$event" />
 <Imports v-else-if="section==='imports'" :token="token" :types="importTypes" @pending="busy=$event" />
 <template v-else>
 <div class="bar"><h1>组织与员工</h1><span v-if="!write">只读</span>
+<ExportCsv v-if="canExport" resource="employees" :token="token" :filters="filters" :applied="applied" :busy="busy"/>
 <button v-if="write" :disabled="busy" @click="open('组织')">＋ 新增组织</button>
 <button class="primary" v-if="write" :disabled="busy" @click="open('员工')">＋ 新增员工</button></div>
 <p v-if="message" role="status">{{message}}</p>

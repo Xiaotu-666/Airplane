@@ -173,9 +173,10 @@ public class Corrections {
                 op.equals("CREATE")?201:200,result.revision_id(),response,actor.subject_id(),operation,key);
             db.update("""
                 INSERT INTO audit_log(audit_id,actor_id,actor_kind,action,resource_type,resource_id,base_id,
-                    team_id,before_data,after_data,trace_id) VALUES(?,?,'USER',?,'ATTENDANCE_REVISION',?,?,?,?,?,?)
+                    team_id,before_data,after_data,trace_id) VALUES(?,?,'USER',?,'ATTENDANCE_REVISION',?,?,?,?,
+                    JSON_SET(CAST(? AS JSON),'$.role',?),?)
                 """,UUID.randomUUID().toString(),actor.subject_id(),"CORRECTION_"+result.status(),result.revision_id(),
-                s.base,s.team,json.writeValueAsString(s),response,trace);
+                s.base,s.team,json.writeValueAsString(s),response,actor.role(),trace);
             return result;
         });
     }

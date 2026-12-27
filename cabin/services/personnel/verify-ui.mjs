@@ -3,6 +3,7 @@ import {spawn} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 const root=fileURLToPath(new URL('.',import.meta.url))
 const child=spawn(process.execPath,['verify.mjs','--demo'],{cwd:root,windowsHide:true,stdio:['pipe','pipe','inherit']})
 const done=once(child,'exit')
@@ -188,6 +189,33 @@ try{
   await page.locator('dialog[open]').getByText(/v2.*当前/).waitFor()
   await page.screenshot({path:root+'/target/correction-history.png'})
   console.log('PASS corrections UI: draft, submit, review, effective version, history')
+  async function downloadCsv(label,resource,expected){
+    await click(label)
+    await page.getByText('文件已就绪 · 1 条').waitFor()
+    await page.screenshot({path:root+'/target/fr14-'+resource+'.png'})
+    const pending=page.waitForEvent('download')
+    await click('下载 CSV')
+    const file=await pending
+    assert.ok(file.suggestedFilename().startsWith(resource+'-PER-'))
+    const lines=readFileSync(await file.path(),'utf8').trim().split('\r\n')
+    assert.equal(lines.length,2)
+    assert.ok(lines[1].includes(expected))
+    await click('关闭')
+  }
+  await login('team')
+  await page.getByRole('textbox',{name:'员工编号',exact:true}).fill('SIM-E0001')
+  assert.ok(await page.getByRole('button',{name:'导出人员 CSV'}).isDisabled())
+  await click('查询')
+  await page.getByText(/共 1 人/).waitFor()
+  await downloadCsv('导出人员 CSV','employees','SIM-E0001')
+  await click('派驻管理')
+  await page.getByLabel('派驻员工编号').fill('F4-UI')
+  await click('查询')
+  await page.getByText(/共 1 条/).waitFor()
+  await downloadCsv('导出派驻 CSV','assignments','AS-F4-UI')
+  await login('audit')
+  assert.equal(await page.getByRole('button',{name:'导出人员 CSV'}).count(),0)
+  console.log('PASS FR14 UI: applied filters, both CSV downloads, audit read-only')
   console.log('PASS FR04 UI: access, validation, employee import, assignment import, draft ownership')
   console.log('PASS FR03 UI: self, conflict, draft, submit, approve, history, timeline')
   console.log('PASS FR07 UI: month, revisions, missing, rejection, preview, import, coverage, full attendance, self')

@@ -98,9 +98,9 @@ public class DirectoryCommands {
         db.update("""
             INSERT INTO audit_log(audit_id,actor_id,actor_kind,action,resource_type,resource_id,
                                   base_id,team_id,before_data,after_data,trace_id)
-            VALUES(?,?,'USER',?,?,?,?,?,?,?,?)
+            VALUES(?,?,'USER',?,?,?,?,?,?,JSON_SET(CAST(? AS JSON),'$.role',?),?)
             """,UUID.randomUUID().toString(),actor.subject_id(),action,type,id,base,team,
-            before==null?null:json.writeValueAsString(before),json.writeValueAsString(after),trace);
+            before==null?null:json.writeValueAsString(before),json.writeValueAsString(after),actor.role(),trace);
     }
 
     private static String digest(byte[] bytes) {
