@@ -44,6 +44,8 @@ UNION ALL SELECT 'attendance_revision', COUNT(*) FROM attendance_revision;
 
 ## 组织与员工管理
 
+派驻管理使用现有 assignments 与 assignment_reviews 表。运行 `node services/personnel/verify.mjs --assignments`（工作目录为 cabin）验证派驻业务。演示时用 team 提交，leader 审核。参见[权限和状态](../../contracts/personnel-fr03.md)及[核验记录](../../evidence/FR-03/README.md)。
+
 已提供组织查询和新增、员工查询和新增、员工修改与停用。正式连接身份服务需要 PERSONNEL_IDENTITY_URL，见[联调约定](../../contracts/personnel-fr02.md)。独立演示和测试见[核验记录](../../evidence/FR-02/README.md)。
 
 ## FR-07 考勤与工作量

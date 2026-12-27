@@ -19,10 +19,17 @@ const log=join(dir,'application.log'), fd=openSync(log,'a')
 const base=['--no-defaults','--basedir='+mysql,'--datadir='+join(dir,'data'),'--log-error='+join(dir,'mysql.log')]
 const roles={
   admin:['SYSTEM_ADMIN','ALL'], team:['TEAM_ASSISTANT','TEAM','TEAM-01-01'],
+  leader:['TEAM_LEADER','TEAM','TEAM-01-01'], otherTeam:['TEAM_ASSISTANT','TEAM','TEAM-02-01'],
+  otherLeader:['TEAM_LEADER','TEAM','TEAM-02-01'],
   self:['EMPLOYEE','SELF',null,'SIM-E0001'], audit:['AUDITOR','ALL']
 }
 const tokens=new Map(Object.keys(roles).map(k=>[k,uuid()]))
-const snapshots=process.argv.includes('--snapshots')
+const assignments=process.argv.includes('--assignments')
+if(assignments){
+  roles.sameSubject=['TEAM_LEADER','TEAM','TEAM-01-01']
+  tokens.set('sameSubject',uuid())
+}
+const snapshots=process.argv.includes('--snapshots')||assignments
 const performanceToken=uuid(),personnelToken=uuid(),grants=new Map(),callbacks=[]
 const identity=createServer((req,res)=>{
   if(snapshots && req.url.startsWith('/internal/v1/calculation-tasks/')){
@@ -40,7 +47,7 @@ const identity=createServer((req,res)=>{
   if(!key){res.writeHead(401);return res.end()}
   const [role,scope,team_id,employee_id]=roles[key]
   res.writeHead(200,{'content-type':'application/json'})
-  res.end(JSON.stringify({subject_id:key,role,scope,team_id,employee_id}))
+  res.end(JSON.stringify({subject_id:key==='sameSubject'?'team':key,role,scope,team_id,employee_id}))
 })
 async function listen(s){s.listen(0,'127.0.0.1');await once(s,'listening');return s.address().port}
 async function port(){let s=createServer(),p=await listen(s);s.close();return p}
@@ -103,7 +110,7 @@ try{
     const {demo}=await import('../../frontend/demo.mjs')
     await demo(api,tokens)
   }else if(snapshots||process.argv.includes('--attendance')){
-    const {verify}=await import(snapshots?'./verify-snapshots.mjs':'./verify-attendance.mjs')
+    const {verify}=await import(assignments?'./verify-assignments.mjs':snapshots?'./verify-snapshots.mjs':'./verify-attendance.mjs')
     await verify({api,tokens,target,jar,grants,callbacks,performanceToken,query:q=>sql('USE personnel_db; '+q),restart:async()=>{
       await stop(app)
       await assert.rejects(fetch(api+'/actuator/health'))

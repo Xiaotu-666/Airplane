@@ -62,8 +62,11 @@ public class PersonnelSecurity {
                     try {
                         Actor actor=authenticate(client,url,req.getHeader("Authorization"),trace);
                         boolean importing="/api/v1/imports/attendance".equals(req.getServletPath());
+                        boolean assigning=req.getServletPath().equals("/api/v1/assignments")
+                            || req.getServletPath().startsWith("/api/v1/assignments/");
                         if (!"GET".equals(req.getMethod()) &&
-                                !(importing ? actor.canImportAttendance() : actor.writable())) throw Problem.forbidden();
+                                !(assigning ? actor.assignmentWriter() :
+                                    importing ? actor.canImportAttendance() : actor.writable())) throw Problem.forbidden();
                         SecurityContextHolder.getContext().setAuthentication(
                             UsernamePasswordAuthenticationToken.authenticated(actor,null,List.of()));
                         res.setHeader("X-Personnel-Write",Boolean.toString(actor.writable()));
@@ -84,7 +87,7 @@ public class PersonnelSecurity {
                         "/internal/v1/personnel-snapshots/*","/internal/v1/input-versions").hasAuthority("SNAPSHOT_READ")
                 .requestMatchers("/api/v1/employees","/api/v1/employees/*","/api/v1/organizations",
                     "/api/v1/attendance","/api/v1/attendance/*/revisions","/api/v1/attendance/completeness",
-                    "/api/v1/imports/attendance")
+                    "/api/v1/imports/attendance","/api/v1/assignments","/api/v1/assignments/**")
                 .authenticated().anyRequest().denyAll())
             .addFilterBefore(filter,AnonymousAuthenticationFilter.class).build();
     }

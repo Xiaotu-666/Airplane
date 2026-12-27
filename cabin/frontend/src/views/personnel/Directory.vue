@@ -3,6 +3,7 @@ import {ref,computed} from 'vue'
 import {request,type Employee,type Org,type Page} from '../../api/personnel/directory'
 import './directory.css'
 import Attendance from './attendance/Attendance.vue'
+import Assignments from './assignment/Assignments.vue'
 const section=ref('directory')
 
 const token=ref(''),connected=ref(false),busy=ref(false),write=ref(false)
@@ -85,7 +86,7 @@ function save(){
 <button v-if="connected" :disabled="busy" @click="locationReload">断开连接</button></header>
 <main>
 <form v-if="!connected" class="login card" @submit.prevent="connect">
-  <small>人员服务　/　FR-02 · FR-07</small><h1>组织、员工与考勤</h1>
+  <small>人员服务　/　FR-02 · FR-03 · FR-07</small><h1>组织、派驻与考勤</h1>
   <label>访问令牌<input type="password" required v-model.trim="token" placeholder="输入身份服务签发的令牌" autocomplete="off"></label>
   <button class="primary" :disabled="busy">{{busy?'连接中…':'进入人员管理'}}</button>
   <p>令牌仅保存在当前页面内存中。</p>
@@ -93,9 +94,11 @@ function save(){
 <template v-else>
 <nav class="bar" style="margin-top:16px" aria-label="人员服务">
   <button :class="{primary:section==='directory'}" :disabled="busy" @click="section='directory'">组织与员工</button>
+  <button :class="{primary:section==='assignments'}" :disabled="busy" @click="section='assignments';error=''">派驻管理</button>
   <button :class="{primary:section==='attendance'}" :disabled="busy" @click="section='attendance';error=''">考勤汇总</button>
 </nav>
 <Attendance v-if="section==='attendance'" :token="token" :orgs="orgs" @pending="busy=$event" />
+<Assignments v-else-if="section==='assignments'" :token="token" @pending="busy=$event" />
 <template v-else>
 <div class="bar"><h1>组织与员工</h1><span v-if="!write">只读</span>
 <button v-if="write" :disabled="busy" @click="open('组织')">＋ 新增组织</button>
