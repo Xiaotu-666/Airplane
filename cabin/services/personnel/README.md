@@ -42,6 +42,6 @@ UNION ALL SELECT 'attendance_revision', COUNT(*) FROM attendance_revision;
 
 迁移成功后保留原版本脚本及其校验和。后续表结构变化通过新的版本化 SQL 迁移。
 
-## 首个开发任务
+## 组织与员工管理
 
-根据现有迁移实现 Organization、Employee 实体与 Repository，完成授权范围内的员工查询。随后实现考勤及快照，派驻审批、考勤更正和发布保护。
+已提供组织查询和新增、员工查询和新增、员工修改与停用。正式连接身份服务需要 PERSONNEL_IDENTITY_URL，见[联调约定](../../contracts/personnel-fr02.md)。独立演示和测试见[核验记录](../../evidence/FR-02/README.md)。

@@ -1,10 +1,10 @@
 # 航空客舱人员绩效与协同管理系统
 
-当前工程为成员 B 的开发骨架。采用 Maven 父子模块结构，JDK 21、Spring Boot 4.1.2、Spring Cloud 2025.1.2、Spring Data JPA 和 MySQL 8.4。具体补丁版本待团队统一确认。
+工程采用 Maven 父子模块结构。成员 B 的人员服务使用 JDK 21、Spring Boot 4.1.2、Spring Cloud 2025.1.2、Spring Data JPA 和 MySQL 8.4。
 
 ## IntelliJ IDEA 导入
 
-打开本目录的 `pom.xml`，以 Maven 项目导入。Project SDK 选择 Java 21，Maven 使用 IDEA 自带版本。`services/personnel` 是当前唯一已配置的 Maven 子模块，入口类为 `com.cabin.personnel.PersonnelApplication`，端口为 8082。
+打开本目录的 `pom.xml`，以 Maven 项目导入。Project SDK 选择 Java 21，Maven 使用 IDEA 自带版本。人员服务模块 `services/personnel` 的入口类为 `com.cabin.personnel.PersonnelApplication`，端口为 8082。
 
 ## 开发目录
 
@@ -13,4 +13,4 @@
 - `contracts`：团队接口约定与变更记录目录。
 - `deploy`：团队部署配置目录。
 
-人员库表结构与初始种子数据已整理为 Flyway 迁移。当前 Spring Boot 入口需要先准备 `personnel_db`、迁移及应用账号，并配置相应环境变量才能启动连接数据库。建库、配置及初始化步骤见 `services/personnel/README.md`。业务代码、前端构建和部署编排将在后续开发阶段完成。
+人员库表结构与初始种子数据已整理为 Flyway 迁移。建库和启动步骤见 [人员服务说明](services/personnel/README.md)。组织与员工页面支持[独立演示和验收](evidence/FR-02/README.md)，正式环境请先核对[身份服务和网关约定](contracts/personnel-fr02.md)。
