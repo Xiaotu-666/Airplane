@@ -8,6 +8,8 @@
 
 ## 开发目录
 
+成员 B 的 FR-07 考勤管理已支持独立演示。参见[演示与核验](evidence/FR-07/README.md)及[接口说明](contracts/personnel-fr07.md)。
+
 - `services/personnel`：组织、员工、派驻、考勤、快照、导入导出与审计。
 - `frontend/src/api/personnel` 与 `frontend/src/views/personnel`：成员 B 的前端接口调用及页面目录。接入团队统一前端工程时使用。
 - `contracts`：团队接口约定与变更记录目录。

@@ -1,7 +1,7 @@
 // Node 22+, MySQL 8.4, Java 21. Only creates and writes a temporary instance.
 import {spawn,execFileSync} from 'node:child_process'
 import {once} from 'node:events'
-import {mkdtempSync,writeFileSync,readFileSync,openSync,closeSync,rmSync,realpathSync,readdirSync} from 'node:fs'
+import {mkdtempSync,writeFileSync,readFileSync,openSync,closeSync,rmSync,realpathSync,copyFileSync} from 'node:fs'
 import {createServer} from 'node:http'
 import {tmpdir} from 'node:os'
 import {join,dirname,basename} from 'node:path'
@@ -11,9 +11,10 @@ import assert from 'node:assert/strict'
 import {randomUUID as uuid,createHash} from 'node:crypto'
 
 const root=dirname(fileURLToPath(import.meta.url)), target=join(root,'target')
-const jar=join(target,readdirSync(target).find(x=>/^personnel-.*\.jar$/.test(x)))
+const artifact=join(target,'personnel-service.jar')
 const mysql=process.env.MYSQL_HOME||'D:/mysql', bin=name=>join(mysql,'bin',name)
-const temp=realpathSync(tmpdir()), dir=mkdtempSync(join(temp,'fr02-'))
+const temp=realpathSync(tmpdir()), dir=mkdtempSync(join(temp,'personnel-check-'))
+const jar=join(dir,'personnel-service.jar')
 const log=join(dir,'application.log'), fd=openSync(log,'a')
 const base=['--no-defaults','--basedir='+mysql,'--datadir='+join(dir,'data'),'--log-error='+join(dir,'mysql.log')]
 const roles={
@@ -69,6 +70,7 @@ async function test(name,path,status,user='admin',body,key=uuid(),method=body?'P
   return data
 }
 try{
+  copyFileSync(artifact,jar)
   execFileSync(bin('mysqld'),[...base,'--initialize-insecure'],{windowsHide:true})
   const init=join(dir,'init.sql')
   writeFileSync(init,[
@@ -85,6 +87,13 @@ try{
   if(process.argv.includes('--demo')){
     const {demo}=await import('../../frontend/demo.mjs')
     await demo(api,tokens)
+  }else if(process.argv.includes('--attendance')){
+    const {verify}=await import('./verify-attendance.mjs')
+    await verify({api,tokens,target,jar,query:q=>sql('USE personnel_db; '+q),restart:async()=>{
+      await stop(app)
+      await assert.rejects(fetch(api+'/actuator/health'))
+      await start()
+    }})
   }else{
   const query=q=>sql('USE personnel_db; '+q)
   const state=()=>query('CHECKSUM TABLE employees,organizations,audit_log,idempotency_record,scope_guard')
@@ -146,5 +155,5 @@ try{
   await stop(app)
   if(db&&db.exitCode===null){try{sql('SHUTDOWN');await Promise.race([once(db,'exit'),sleep(3000)])}catch{}}
   await stop(db);closeSync(fd)
-  if(dirname(realpathSync(dir))===temp&&basename(dir).startsWith('fr02-'))rmSync(dir,{recursive:true,force:true,maxRetries:4})
+  if(dirname(realpathSync(dir))===temp&&basename(dir).startsWith('personnel-check-'))rmSync(dir,{recursive:true,force:true,maxRetries:4})
 }

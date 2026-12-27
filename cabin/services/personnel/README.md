@@ -45,3 +45,7 @@ UNION ALL SELECT 'attendance_revision', COUNT(*) FROM attendance_revision;
 ## 组织与员工管理
 
 已提供组织查询和新增、员工查询和新增、员工修改与停用。正式连接身份服务需要 PERSONNEL_IDENTITY_URL，见[联调约定](../../contracts/personnel-fr02.md)。独立演示和测试见[核验记录](../../evidence/FR-02/README.md)。
+
+## FR-07 考勤与工作量
+
+已提供授权分页、版本历史、完整性检查、CSV 预览和批次原子导入。见[接口与范围约定](../../contracts/personnel-fr07.md)及[测试和演示步骤](../../evidence/FR-07/README.md)。构建产物为 target/personnel-service.jar，演示脚本复制到临时目录后启动。

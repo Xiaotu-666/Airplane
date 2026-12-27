@@ -41,10 +41,13 @@ public class PersonnelSecurity {
                 if (req.getServletPath().startsWith("/api/")) {
                     try {
                         Actor actor=authenticate(client,url,req.getHeader("Authorization"),trace);
-                        if (!"GET".equals(req.getMethod()) && !actor.writable()) throw Problem.forbidden();
+                        boolean importing="/api/v1/imports/attendance".equals(req.getServletPath());
+                        if (!"GET".equals(req.getMethod()) &&
+                                !(importing ? actor.canImportAttendance() : actor.writable())) throw Problem.forbidden();
                         SecurityContextHolder.getContext().setAuthentication(
                             UsernamePasswordAuthenticationToken.authenticated(actor,null,List.of()));
                         res.setHeader("X-Personnel-Write",Boolean.toString(actor.writable()));
+                        res.setHeader("X-Attendance-Import",Boolean.toString(actor.canImportAttendance()));
                     } catch (Problem p) {
                         res.setStatus(p.status);
                         res.setContentType("application/json;charset=UTF-8");
@@ -57,7 +60,9 @@ public class PersonnelSecurity {
         };
         return http.csrf(c -> c.disable()).sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health","/actuator/health/**").permitAll()
-                .requestMatchers("/api/v1/employees","/api/v1/employees/*","/api/v1/organizations")
+                .requestMatchers("/api/v1/employees","/api/v1/employees/*","/api/v1/organizations",
+                    "/api/v1/attendance","/api/v1/attendance/*/revisions","/api/v1/attendance/completeness",
+                    "/api/v1/imports/attendance")
                 .authenticated().anyRequest().denyAll())
             .addFilterBefore(filter,AnonymousAuthenticationFilter.class).build();
     }

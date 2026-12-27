@@ -12,6 +12,10 @@ import org.springframework.web.method.annotation.*;
 
 @RestControllerAdvice
 public class ApiErrors {
+    @ExceptionHandler(org.springframework.web.multipart.MultipartException.class)
+    ResponseEntity<?> upload(HttpServletRequest request) {
+        return failure(Problem.invalid("请上传不超过 4 MiB 的 CSV 文件"),request);
+    }
     public static Map<String,Object> body(Problem problem,HttpServletRequest request) {
         return Map.of("code",problem.code,"message",problem.getMessage(),
             "traceId",String.valueOf(request.getAttribute("traceId")),"details",List.of());

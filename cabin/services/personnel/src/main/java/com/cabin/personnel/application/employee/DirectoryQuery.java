@@ -42,6 +42,13 @@ public class DirectoryQuery {
 
     public Results<Staff> employees(Actor actor,String base,String team,String qualification,
                                     String status,String employee,Pageable page) {
+        var scope=scope(actor,base,team,employee);
+        return new Results<>(employees.search(base,scope.team(),qualification,status,scope.employee(),page).map(Staff::new));
+    }
+
+    public record Scope(String team,String employee) {}
+
+    public Scope scope(Actor actor,String base,String team,String employee) {
         var allowed=team(actor);
         if (allowed!=null) {
             if ((base!=null && !base.equals(allowed.parent_id())) ||
@@ -53,6 +60,6 @@ public class DirectoryQuery {
             } else if (employee!=null && !employees.findById(employee)
                 .map(e -> allowed.org_id().equals(e.teamId)).orElse(false)) throw Problem.forbidden();
         }
-        return new Results<>(employees.search(base,team,qualification,status,employee,page).map(Staff::new));
+        return new Scope(team,employee);
     }
 }

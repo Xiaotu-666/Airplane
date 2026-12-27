@@ -4,6 +4,9 @@ import com.cabin.personnel.api.exception.Problem;
 
 public record Actor(String subject_id,String role,String scope,String team_id,String employee_id) {
     public boolean writable() { return "SYSTEM_ADMIN".equals(role) && "ALL".equals(scope); }
+    public boolean canImportAttendance() {
+        return writable() || ("TEAM_ASSISTANT".equals(role) && "TEAM".equals(scope));
+    }
 
     public void check() {
         boolean valid = switch (role == null ? "" : role) {
