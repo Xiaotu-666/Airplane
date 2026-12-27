@@ -49,3 +49,7 @@ UNION ALL SELECT 'attendance_revision', COUNT(*) FROM attendance_revision;
 ## FR-07 考勤与工作量
 
 已提供授权分页、版本历史、完整性检查、CSV 预览和批次原子导入。见[接口与范围约定](../../contracts/personnel-fr07.md)及[测试和演示步骤](../../evidence/FR-07/README.md)。构建产物为 target/personnel-service.jar，演示脚本复制到临时目录后启动。
+
+## FR-15 人员与考勤快照
+
+在 cabin 目录执行 `node services/personnel/verify.mjs --snapshots` 可独立核验。生产对接需配置 CABIN_TOKEN_PERFORMANCE、CABIN_TOKEN_PERSONNEL 和 PERFORMANCE_URL。详情见[接口说明](../../contracts/personnel-snapshots.md)与[实测记录](../../evidence/FR-15-personnel/README.md)。

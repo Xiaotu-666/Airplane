@@ -18,7 +18,7 @@ public class ApiErrors {
     }
     public static Map<String,Object> body(Problem problem,HttpServletRequest request) {
         return Map.of("code",problem.code,"message",problem.getMessage(),
-            "traceId",String.valueOf(request.getAttribute("traceId")),"details",List.of());
+            "traceId",String.valueOf(request.getAttribute("traceId")),"details",problem.details);
     }
 
     @ExceptionHandler

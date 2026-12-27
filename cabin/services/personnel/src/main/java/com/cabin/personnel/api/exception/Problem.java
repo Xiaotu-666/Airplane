@@ -3,9 +3,14 @@ package com.cabin.personnel.api.exception;
 public class Problem extends RuntimeException {
     public final int status;
     public final String code;
+    public final java.util.List<?> details;
 
     public Problem(int status,String code,String message) {
+        this(status,code,message,java.util.List.of());
+    }
+    public Problem(int status,String code,String message,java.util.List<?> details) {
         super(message);
+        this.details=details;
         this.status=status;
         this.code=code;
     }

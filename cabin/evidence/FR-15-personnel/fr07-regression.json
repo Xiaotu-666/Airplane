@@ -1,0 +1,1201 @@
+{
+  "time": "2026-12-27T10:34:54.798Z",
+  "jarSha256": "5770ae663e5743d20db55b5328f928ffe52150b7ad64140afa3459dfa2591412",
+  "environment": {
+    "platform": "win3210.0.26100",
+    "cpu": "Intel(R) Core(TM) i7-14650HX",
+    "node": "v24.15.0",
+    "mysql": "8.4.7"
+  },
+  "original": "personnel_db.attendance\t2752570600\r\npersonnel_db.attendance_revision\t3647122730\r\npersonnel_db.scope_guard\t2567694188",
+  "unchanged": "personnel_db.attendance\t2752570600\r\npersonnel_db.attendance_revision\t3647122730\r\npersonnel_db.scope_guard\t2567694188",
+  "metrics": {
+    "matchedByEmployeePeriod": 2880,
+    "queries": {
+      "concurrency": 50,
+      "samples": 150,
+      "p95_ms": 66,
+      "failed": 0
+    },
+    "preview_ms": 276,
+    "commit_ms": 5098
+  },
+  "tests": [
+    {
+      "name": "anonymous",
+      "user": null,
+      "path": "attendance?period_id=2025-03",
+      "status": 401,
+      "trace": "9e9b447e-c91c-4231-afa8-9ed40dbdffed",
+      "ms": 13,
+      "result": {
+        "code": "UNAUTHORIZED",
+        "message": "请先登录或更新令牌",
+        "traceId": "9e9b447e-c91c-4231-afa8-9ed40dbdffed",
+        "details": []
+      }
+    },
+    {
+      "name": "seed",
+      "user": "admin",
+      "path": "attendance",
+      "status": 200,
+      "trace": "2bd3a122-69f1-4987-a565-e63211b947eb",
+      "ms": 276,
+      "result": {
+        "total": 2880,
+        "sample": {
+          "attendance_id": "AT-12-0001",
+          "employee_id": "SIM-E0001",
+          "display_name": "模拟员工0001",
+          "base_id": "BASE-01",
+          "team_id": "TEAM-01-01",
+          "period_id": "2025-12",
+          "duty_days": 24,
+          "absence_days": 0,
+          "flight_minutes": 4169,
+          "flight_count": 21,
+          "version": 0,
+          "attendance_revision_id": "SEED-AT-12-0001",
+          "eligible": true,
+          "full_attendance": true
+        }
+      }
+    },
+    {
+      "name": "March",
+      "user": "admin",
+      "path": "attendance?period_id=2025-03",
+      "status": 200,
+      "trace": "12b09705-4d32-4b2c-95f0-c44c8eeeb59e",
+      "ms": 32,
+      "result": {
+        "total": 240,
+        "sample": {
+          "attendance_id": "AT-03-0001",
+          "employee_id": "SIM-E0001",
+          "display_name": "模拟员工0001",
+          "base_id": "BASE-01",
+          "team_id": "TEAM-01-01",
+          "period_id": "2025-03",
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4071,
+          "flight_count": 10,
+          "version": 0,
+          "attendance_revision_id": "SEED-AT-03-0001",
+          "eligible": true,
+          "full_attendance": true
+        }
+      }
+    },
+    {
+      "name": "second page",
+      "user": "admin",
+      "path": "attendance?period_id=2025-03&page=2",
+      "status": 200,
+      "trace": "2b2a2479-f485-4d7f-8878-3ef8b14cd78d",
+      "ms": 20,
+      "result": {
+        "total": 240,
+        "sample": {
+          "attendance_id": "AT-03-0021",
+          "employee_id": "SIM-E0021",
+          "display_name": "模拟员工0021",
+          "base_id": "BASE-01",
+          "team_id": "TEAM-01-02",
+          "period_id": "2025-03",
+          "duty_days": 23,
+          "absence_days": 0,
+          "flight_minutes": 2522,
+          "flight_count": 17,
+          "version": 0,
+          "attendance_revision_id": "SEED-AT-03-0021",
+          "eligible": true,
+          "full_attendance": true
+        }
+      }
+    },
+    {
+      "name": "invalid month",
+      "user": "admin",
+      "path": "attendance?period_id=2025-13",
+      "status": 422,
+      "trace": "c9c3b3a3-94be-4cd5-98cd-0e897ef45477",
+      "ms": 10,
+      "result": {
+        "code": "UNKNOWN_PERIOD",
+        "message": "考核月须在 2025-01 至 2025-12 内",
+        "traceId": "c9c3b3a3-94be-4cd5-98cd-0e897ef45477",
+        "details": []
+      }
+    },
+    {
+      "name": "limit",
+      "user": "admin",
+      "path": "attendance?page_size=101",
+      "status": 422,
+      "trace": "9405c7fa-250d-4bc7-adf0-959d72a33cbb",
+      "ms": 7,
+      "result": {
+        "code": "INVALID_INPUT",
+        "message": "分页范围不正确",
+        "traceId": "9405c7fa-250d-4bc7-adf0-959d72a33cbb",
+        "details": []
+      }
+    },
+    {
+      "name": "self",
+      "user": "self",
+      "path": "attendance?period_id=2025-03",
+      "status": 200,
+      "trace": "87e0dd64-115c-4662-b592-e924ce6329c6",
+      "ms": 37,
+      "result": {
+        "total": 1,
+        "sample": {
+          "attendance_id": "AT-03-0001",
+          "employee_id": "SIM-E0001",
+          "display_name": "模拟员工0001",
+          "base_id": "BASE-01",
+          "team_id": "TEAM-01-01",
+          "period_id": "2025-03",
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4071,
+          "flight_count": 10,
+          "version": 0,
+          "attendance_revision_id": "SEED-AT-03-0001",
+          "eligible": true,
+          "full_attendance": true
+        }
+      }
+    },
+    {
+      "name": "team",
+      "user": "team",
+      "path": "attendance?period_id=2025-03",
+      "status": 200,
+      "trace": "7ae666e2-99bd-46e3-806e-12af6d375e06",
+      "ms": 16,
+      "result": {
+        "total": 20,
+        "sample": {
+          "attendance_id": "AT-03-0001",
+          "employee_id": "SIM-E0001",
+          "display_name": "模拟员工0001",
+          "base_id": "BASE-01",
+          "team_id": "TEAM-01-01",
+          "period_id": "2025-03",
+          "duty_days": 19,
+          "absence_days": 0,
+          "flight_minutes": 4071,
+          "flight_count": 10,
+          "version": 0,
+          "attendance_revision_id": "SEED-AT-03-0001",
+          "eligible": true,
+          "full_attendance": true
+        }
+      }
+    },
+    {
+      "name": "cross-team",
+      "user": "team",
+      "path": "attendance?period_id=2025-03&team_id=TEAM-02-01",
+      "status": 403,
+      "trace": "d32aa6c1-1027-4951-8d70-8eba29111f79",
+      "ms": 9,
+      "result": {
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "d32aa6c1-1027-4951-8d70-8eba29111f79",
+        "details": []
+      }
+    },
+    {
+      "name": "other",
+      "user": "self",
+      "path": "attendance?period_id=2025-03&employee_id=SIM-E0002",
+      "status": 403,
+      "trace": "a4772019-234f-4cf5-8c86-57d1a3b206f0",
+      "ms": 9,
+      "result": {
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "a4772019-234f-4cf5-8c86-57d1a3b206f0",
+        "details": []
+      }
+    },
+    {
+      "name": "history access",
+      "user": "self",
+      "path": "attendance/AT-01-0002/revisions",
+      "status": 403,
+      "trace": "f59cea70-5b51-4f3f-8453-5f118aaf3d02",
+      "ms": 12,
+      "result": {
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "f59cea70-5b51-4f3f-8453-5f118aaf3d02",
+        "details": []
+      }
+    },
+    {
+      "name": "history",
+      "user": "self",
+      "path": "attendance/AT-01-0001/revisions",
+      "status": 200,
+      "trace": "05d93899-a6c3-407c-87b7-784560df2d0c",
+      "ms": 30,
+      "result": {
+        "total": 1,
+        "sample": {
+          "revision_id": "SEED-AT-01-0001",
+          "revision_no": 1,
+          "duty_days": 24,
+          "absence_days": 0,
+          "flight_minutes": 3241,
+          "flight_count": 20,
+          "source_kind": "SEED",
+          "active": true
+        }
+      }
+    },
+    {
+      "name": "complete",
+      "user": "admin",
+      "path": "attendance/completeness?period_id=2025-03",
+      "status": 200,
+      "trace": "ba677f32-376f-49c7-9c1a-0844b9d64d8d",
+      "ms": 45,
+      "result": {
+        "period_id": "2025-03",
+        "period_days": 28,
+        "ready": true,
+        "code": "OK",
+        "missing": []
+      }
+    },
+    {
+      "name": "invalid coverage",
+      "user": "admin",
+      "path": "attendance/completeness?period_id=2025-03&base_id=BASE-01&team_id=TEAM-02-01",
+      "status": 422,
+      "trace": "26c811c6-a049-4b5a-8b27-4c70f5921c88",
+      "ms": 10,
+      "result": {
+        "code": "INVALID_INPUT",
+        "message": "乘务队不存在或与基地不匹配",
+        "traceId": "26c811c6-a049-4b5a-8b27-4c70f5921c88",
+        "details": []
+      }
+    },
+    {
+      "name": "coverage access",
+      "user": "team",
+      "path": "attendance/completeness?period_id=2025-03&base_id=BASE-02",
+      "status": 403,
+      "trace": "504fec19-d5ad-417b-9aa2-55200fde1e3a",
+      "ms": 7,
+      "result": {
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "504fec19-d5ad-417b-9aa2-55200fde1e3a",
+        "details": []
+      }
+    },
+    {
+      "name": "seed preview",
+      "user": "admin",
+      "path": "imports/attendance",
+      "mode": "PREVIEW",
+      "status": 201,
+      "trace": "b1aedb55-231e-426d-84b7-2a7ad4f943cc",
+      "ms": 151,
+      "hash": "5be11bc1602e898a80f49517955bad87d03f0ac909dc935fef4bbabc160b0672",
+      "result": {
+        "batch": "db2e426a-ffe0-436d-b1af-bf69c9b8929a",
+        "status": "VALIDATED",
+        "total": 2880
+      }
+    },
+    {
+      "name": "seed replay",
+      "user": "admin",
+      "path": "imports/attendance",
+      "mode": "COMMIT",
+      "status": 201,
+      "trace": "0cfee3d9-e7a4-40c9-a79c-c434eb6b5a9e",
+      "ms": 74,
+      "hash": "5be11bc1602e898a80f49517955bad87d03f0ac909dc935fef4bbabc160b0672",
+      "result": {
+        "batch": "SEED-CABIN-1.1-attendance",
+        "status": "IMPORTED",
+        "total": 2880
+      }
+    },
+    {
+      "name": "missing",
+      "user": "team",
+      "path": "attendance/completeness?period_id=2025-03",
+      "status": 422,
+      "trace": "3993aaf4-8b96-405f-ae5d-39fc906d0f59",
+      "ms": 18,
+      "result": {
+        "traceId": "3993aaf4-8b96-405f-ae5d-39fc906d0f59",
+        "ready": false,
+        "period_id": "2025-03",
+        "code": "MISSING_ATTENDANCE",
+        "message": "存在缺失考勤，禁止核算",
+        "details": [
+          {
+            "employee_id": "NEW1",
+            "display_name": "test",
+            "team_id": "TEAM-01-01"
+          }
+        ],
+        "period_days": 28
+      }
+    },
+    {
+      "name": "employee denied",
+      "user": "self",
+      "path": "imports/attendance",
+      "mode": "PREVIEW",
+      "status": 403,
+      "trace": "6bd68567-88db-448b-8741-114646136d7f",
+      "ms": 3,
+      "hash": "ce7e6e20f682a229ed8c9ff4aafbe995d0b4c9a617ce19ca298c61b8ba1440a0",
+      "input": "﻿attendance_id,employee_id,period_id,duty_days,absence_days,flight_minutes,flight_count\r\nNEW-AT,NEW1,2025-03,0,0,0,0\r\n",
+      "result": {
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "6bd68567-88db-448b-8741-114646136d7f",
+        "details": []
+      }
+    },
+    {
+      "name": "audit denied",
+      "user": "audit",
+      "path": "imports/attendance",
+      "mode": "COMMIT",
+      "status": 403,
+      "trace": "72b78d24-1dd9-46fc-9ca5-6370b59fd250",
+      "ms": 3,
+      "hash": "ce7e6e20f682a229ed8c9ff4aafbe995d0b4c9a617ce19ca298c61b8ba1440a0",
+      "input": "﻿attendance_id,employee_id,period_id,duty_days,absence_days,flight_minutes,flight_count\r\nNEW-AT,NEW1,2025-03,0,0,0,0\r\n",
+      "result": {
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "72b78d24-1dd9-46fc-9ca5-6370b59fd250",
+        "details": []
+      }
+    },
+    {
+      "name": "other team file",
+      "user": "team",
+      "path": "imports/attendance",
+      "mode": "PREVIEW",
+      "status": 403,
+      "trace": "80291073-d40d-4830-8363-3d215eeb605b",
+      "ms": 22,
+      "hash": "208cbe8c36f7c9ac471e691b2bfe4a79f09d1f6dd026f55a2e08d6eb21a7e3c2",
+      "input": "attendance_id,employee_id,period_id,duty_days,absence_days,flight_minutes,flight_count\r\nTEST,SIM-E0240,2025-03,0,0,0,0\r\n",
+      "result": {
+        "code": "FORBIDDEN",
+        "message": "无权访问该范围或执行此操作",
+        "traceId": "80291073-d40d-4830-8363-3d215eeb605b",
+        "details": []
+      }
+    },
+    {
+      "name": "bad extension",
+      "user": "admin",
+      "path": "imports/attendance",
+      "mode": "PREVIEW",
+      "status": 422,
+      "trace": "e7d279cd-7ac8-4058-849a-af0ff1d566f7",
+      "ms": 11,
+      "hash": "ce7e6e20f682a229ed8c9ff4aafbe995d0b4c9a617ce19ca298c61b8ba1440a0",
+      "input": "﻿attendance_id,employee_id,period_id,duty_days,absence_days,flight_minutes,flight_count\r\nNEW-AT,NEW1,2025-03,0,0,0,0\r\n",
+      "result": {
+        "code": "INVALID_INPUT",
+        "message": "请选择 CSV 文件",
+        "traceId": "e7d279cd-7ac8-4058-849a-af0ff1d566f7",
+        "details": []
+      }
+    },
+    {
+      "name": "invalid header",
+      "user": "admin",
+      "path": "imports/attendance",
+      "mode": "PREVIEW",
+      "status": 422,
+      "trace": "3c836faf-c73a-45a2-b536-250c56c92456",
+      "ms": 27,
+      "hash": "6c2e0c1d427770458e122db8ccbb325b16b989da76cd00cb6e6f8fba0f21e935",
+      "input": "employee_id\nNEW1",
+      "result": {
+        "errors": [
+          {
+            "row_number": 1,
+            "field": "header",
+            "code": "INVALID_HEADER",
+            "message": "表头与考勤模板不一致",
+            "stage": "VALIDATION"
+          }
+        ],
+        "code": "IMPORT_REJECTED",
+        "batch_id": "a37d33eb-c31e-4de0-9df5-e4d1386a8846",
+        "traceId": "3c836faf-c73a-45a2-b536-250c56c92456",
+        "status": "REJECTED",
+        "details": [
+          {
+            "row_number": 1,
+            "field": "header",
+            "code": "INVALID_HEADER",
+            "message": "表头与考勤模板不一致",
+            "stage": "VALIDATION"
+          }
+        ],
+        "total_rows": 0,
+        "message": "整批拒绝，未写入考勤"
+      }
+    },
+    {
+      "name": "encoding",
+      "user": "admin",
+      "path": "imports/attendance",
+      "mode": "PREVIEW",
+      "status": 422,
+      "trace": "eaacbfbe-632e-475f-b34d-77a5adef824f",
+      "ms": 23,
+      "hash": "ca2fd00fa001190744c15c317643ab092e7048ce086a243e2be9437c898de1bb",
+      "result": {
+        "errors": [
+          {
+            "row_number": 2,
+            "field": "file",
+            "code": "INVALID_ENCODING",
+            "message": "文件须为 UTF-8 或 UTF-8 BOM",
+            "stage": "VALIDATION"
+          }
+        ],
+        "code": "IMPORT_REJECTED",
+        "batch_id": "91b99375-5afc-400c-9582-8e693832441c",
+        "traceId": "eaacbfbe-632e-475f-b34d-77a5adef824f",
+        "status": "REJECTED",
+        "details": [
+          {
+            "row_number": 2,
+            "field": "file",
+            "code": "INVALID_ENCODING",
+            "message": "文件须为 UTF-8 或 UTF-8 BOM",
+            "stage": "VALIDATION"
+          }
+        ],
+        "total_rows": 0,
+        "message": "整批拒绝，未写入考勤"
+      }
+    },
+    {
+      "name": "preview required",
+      "user": "admin",
+      "path": "imports/attendance",
+      "mode": "COMMIT",
+      "status": 409,
+      "trace": "0046bd34-21b5-4a6f-b159-4ef4ded56147",
+      "ms": 48,
+      "hash": "ce7e6e20f682a229ed8c9ff4aafbe995d0b4c9a617ce19ca298c61b8ba1440a0",
+      "input": "﻿attendance_id,employee_id,period_id,duty_days,absence_days,flight_minutes,flight_count\r\nNEW-AT,NEW1,2025-03,0,0,0,0\r\n",
+      "result": {
+        "code": "PREVIEW_REQUIRED",
+        "message": "请先预览相同文件",
+        "traceId": "0046bd34-21b5-4a6f-b159-4ef4ded56147",
+        "details": []
+      }
+    },
+    {
+      "name": "atomic rejection",
+      "user": "admin",
+      "path": "imports/attendance",
+      "mode": "COMMIT",
+      "status": 422,
+      "trace": "18fad001-e694-4aeb-bbc6-2c955d4ea428",
+      "ms": 37,
+      "hash": "96fbc695f06da4ccc0f3782e84641167f18a72637ff5189909d6fb4ed79b4c92",
+      "input": "attendance_id,employee_id,period_id,duty_days,absence_days,flight_minutes,flight_count\r\nNEW-AT,NEW1,2025-03,0,0,0,0\r\nA,NEW1,2025-03,28,1,1,0\r\nB,NEW1,2025-03,-1,-1,-5,-4\r\nC,UNKNOWN,2025-03,1,0,1,0\r\nD,OFF,2025-03,1,0,1,0\r\nE,NEW1,2025-02,1,0,1,0\r\nF,NEW1,2025-03,,0,0,0\r\nG,NEW1,2025-03,1,0,0,0\r\nH,NEW1,2025-13,1,0,0,0\r\n",
+      "result": {
+        "errors": [
+          {
+            "row_number": 3,
+            "field": "duty_days",
+            "code": "DAYS_EXCEEDED",
+            "message": "工作与缺勤日数合计超过周期 28 天",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "duty_days",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "absence_days",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "flight_minutes",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "flight_count",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 8,
+            "field": "duty_days",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 9,
+            "field": "employee_id",
+            "code": "DUPLICATE_ATTENDANCE",
+            "message": "文件内考勤编号或员工月份重复",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 10,
+            "field": "period_id",
+            "code": "UNKNOWN_PERIOD",
+            "message": "考核月须在 2025-01 至 2025-12 内",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 5,
+            "field": "employee_id",
+            "code": "UNKNOWN_EMPLOYEE",
+            "message": "员工不存在",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 6,
+            "field": "employee_id",
+            "code": "INACTIVE_EMPLOYEE",
+            "message": "员工已停用",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 7,
+            "field": "period_id",
+            "code": "BEFORE_HIRE",
+            "message": "考核月早于入职日期",
+            "stage": "VALIDATION"
+          }
+        ],
+        "code": "IMPORT_REJECTED",
+        "batch_id": "9de5162b-3a19-40ad-854e-710c932447bf",
+        "traceId": "18fad001-e694-4aeb-bbc6-2c955d4ea428",
+        "status": "REJECTED",
+        "details": [
+          {
+            "row_number": 3,
+            "field": "duty_days",
+            "code": "DAYS_EXCEEDED",
+            "message": "工作与缺勤日数合计超过周期 28 天",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "duty_days",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "absence_days",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "flight_minutes",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "flight_count",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 8,
+            "field": "duty_days",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 9,
+            "field": "employee_id",
+            "code": "DUPLICATE_ATTENDANCE",
+            "message": "文件内考勤编号或员工月份重复",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 10,
+            "field": "period_id",
+            "code": "UNKNOWN_PERIOD",
+            "message": "考核月须在 2025-01 至 2025-12 内",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 5,
+            "field": "employee_id",
+            "code": "UNKNOWN_EMPLOYEE",
+            "message": "员工不存在",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 6,
+            "field": "employee_id",
+            "code": "INACTIVE_EMPLOYEE",
+            "message": "员工已停用",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 7,
+            "field": "period_id",
+            "code": "BEFORE_HIRE",
+            "message": "考核月早于入职日期",
+            "stage": "VALIDATION"
+          }
+        ],
+        "total_rows": 9,
+        "message": "整批拒绝，未写入考勤"
+      }
+    },
+    {
+      "name": "same invalid file",
+      "user": "admin",
+      "path": "imports/attendance",
+      "mode": "COMMIT",
+      "status": 422,
+      "trace": "795635df-ccb8-4458-a3a3-6277699f6aaa",
+      "ms": 24,
+      "hash": "96fbc695f06da4ccc0f3782e84641167f18a72637ff5189909d6fb4ed79b4c92",
+      "input": "attendance_id,employee_id,period_id,duty_days,absence_days,flight_minutes,flight_count\r\nNEW-AT,NEW1,2025-03,0,0,0,0\r\nA,NEW1,2025-03,28,1,1,0\r\nB,NEW1,2025-03,-1,-1,-5,-4\r\nC,UNKNOWN,2025-03,1,0,1,0\r\nD,OFF,2025-03,1,0,1,0\r\nE,NEW1,2025-02,1,0,1,0\r\nF,NEW1,2025-03,,0,0,0\r\nG,NEW1,2025-03,1,0,0,0\r\nH,NEW1,2025-13,1,0,0,0\r\n",
+      "result": {
+        "errors": [
+          {
+            "row_number": 3,
+            "field": "duty_days",
+            "code": "DAYS_EXCEEDED",
+            "message": "工作与缺勤日数合计超过周期 28 天",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "duty_days",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "absence_days",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "flight_minutes",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "flight_count",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 8,
+            "field": "duty_days",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 9,
+            "field": "employee_id",
+            "code": "DUPLICATE_ATTENDANCE",
+            "message": "文件内考勤编号或员工月份重复",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 10,
+            "field": "period_id",
+            "code": "UNKNOWN_PERIOD",
+            "message": "考核月须在 2025-01 至 2025-12 内",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 5,
+            "field": "employee_id",
+            "code": "UNKNOWN_EMPLOYEE",
+            "message": "员工不存在",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 6,
+            "field": "employee_id",
+            "code": "INACTIVE_EMPLOYEE",
+            "message": "员工已停用",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 7,
+            "field": "period_id",
+            "code": "BEFORE_HIRE",
+            "message": "考核月早于入职日期",
+            "stage": "VALIDATION"
+          }
+        ],
+        "code": "IMPORT_REJECTED",
+        "batch_id": "9de5162b-3a19-40ad-854e-710c932447bf",
+        "traceId": "795635df-ccb8-4458-a3a3-6277699f6aaa",
+        "status": "REJECTED",
+        "details": [
+          {
+            "row_number": 3,
+            "field": "duty_days",
+            "code": "DAYS_EXCEEDED",
+            "message": "工作与缺勤日数合计超过周期 28 天",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "duty_days",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "absence_days",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "flight_minutes",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 4,
+            "field": "flight_count",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 8,
+            "field": "duty_days",
+            "code": "INVALID_INTEGER",
+            "message": "必须填写非负整数",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 9,
+            "field": "employee_id",
+            "code": "DUPLICATE_ATTENDANCE",
+            "message": "文件内考勤编号或员工月份重复",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 10,
+            "field": "period_id",
+            "code": "UNKNOWN_PERIOD",
+            "message": "考核月须在 2025-01 至 2025-12 内",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 5,
+            "field": "employee_id",
+            "code": "UNKNOWN_EMPLOYEE",
+            "message": "员工不存在",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 6,
+            "field": "employee_id",
+            "code": "INACTIVE_EMPLOYEE",
+            "message": "员工已停用",
+            "stage": "VALIDATION"
+          },
+          {
+            "row_number": 7,
+            "field": "period_id",
+            "code": "BEFORE_HIRE",
+            "message": "考核月早于入职日期",
+            "stage": "VALIDATION"
+          }
+        ],
+        "total_rows": 9,
+        "message": "整批拒绝，未写入考勤"
+      }
+    },
+    {
+      "name": "team preview",
+      "user": "team",
+      "path": "imports/attendance",
+      "mode": "PREVIEW",
+      "status": 201,
+      "trace": "f1048dfe-22d0-442a-82d0-e873170e970b",
+      "ms": 28,
+      "hash": "ce7e6e20f682a229ed8c9ff4aafbe995d0b4c9a617ce19ca298c61b8ba1440a0",
+      "input": "﻿attendance_id,employee_id,period_id,duty_days,absence_days,flight_minutes,flight_count\r\nNEW-AT,NEW1,2025-03,0,0,0,0\r\n",
+      "result": {
+        "batch": "118ac241-9308-4931-b8f1-c17e6160cedb",
+        "status": "VALIDATED",
+        "total": 1
+      }
+    },
+    {
+      "name": "recheck after preview",
+      "user": "team",
+      "path": "imports/attendance",
+      "mode": "COMMIT",
+      "status": 422,
+      "trace": "9aecba76-7654-4036-903f-f88868bf93b2",
+      "ms": 30,
+      "hash": "ce7e6e20f682a229ed8c9ff4aafbe995d0b4c9a617ce19ca298c61b8ba1440a0",
+      "input": "﻿attendance_id,employee_id,period_id,duty_days,absence_days,flight_minutes,flight_count\r\nNEW-AT,NEW1,2025-03,0,0,0,0\r\n",
+      "result": {
+        "errors": [
+          {
+            "row_number": 2,
+            "field": "employee_id",
+            "code": "INACTIVE_EMPLOYEE",
+            "message": "员工已停用",
+            "stage": "VALIDATION"
+          }
+        ],
+        "code": "IMPORT_REJECTED",
+        "batch_id": "4404a770-9466-4fe9-ad65-12e84f8cd94d",
+        "traceId": "9aecba76-7654-4036-903f-f88868bf93b2",
+        "status": "REJECTED",
+        "details": [
+          {
+            "row_number": 2,
+            "field": "employee_id",
+            "code": "INACTIVE_EMPLOYEE",
+            "message": "员工已停用",
+            "stage": "VALIDATION"
+          }
+        ],
+        "total_rows": 1,
+        "message": "整批拒绝，未写入考勤"
+      }
+    },
+    {
+      "name": "publication guard",
+      "user": "team",
+      "path": "imports/attendance",
+      "mode": "COMMIT",
+      "status": 409,
+      "trace": "07f0d10b-c08b-4c20-b09c-84dd9a09d731",
+      "ms": 20,
+      "hash": "ce7e6e20f682a229ed8c9ff4aafbe995d0b4c9a617ce19ca298c61b8ba1440a0",
+      "input": "﻿attendance_id,employee_id,period_id,duty_days,absence_days,flight_minutes,flight_count\r\nNEW-AT,NEW1,2025-03,0,0,0,0\r\n",
+      "result": {
+        "code": "SOURCE_BUSY",
+        "message": "公示保护中，稍后重试",
+        "traceId": "07f0d10b-c08b-4c20-b09c-84dd9a09d731",
+        "details": []
+      }
+    },
+    {
+      "name": "team commit",
+      "user": "team",
+      "path": "imports/attendance",
+      "mode": "COMMIT",
+      "status": 201,
+      "trace": "4c572643-637a-40cb-997b-623ff04e9025",
+      "ms": 28,
+      "hash": "ce7e6e20f682a229ed8c9ff4aafbe995d0b4c9a617ce19ca298c61b8ba1440a0",
+      "input": "﻿attendance_id,employee_id,period_id,duty_days,absence_days,flight_minutes,flight_count\r\nNEW-AT,NEW1,2025-03,0,0,0,0\r\n",
+      "result": {
+        "batch": "43364d58-49a7-4a81-a75b-cc4cffcd3adc",
+        "status": "IMPORTED",
+        "total": 1
+      }
+    },
+    {
+      "name": "same file other key",
+      "user": "team",
+      "path": "imports/attendance",
+      "mode": "COMMIT",
+      "status": 201,
+      "trace": "2d028c47-739b-4d0c-9751-c90bb319917c",
+      "ms": 28,
+      "hash": "ce7e6e20f682a229ed8c9ff4aafbe995d0b4c9a617ce19ca298c61b8ba1440a0",
+      "input": "﻿attendance_id,employee_id,period_id,duty_days,absence_days,flight_minutes,flight_count\r\nNEW-AT,NEW1,2025-03,0,0,0,0\r\n",
+      "result": {
+        "batch": "43364d58-49a7-4a81-a75b-cc4cffcd3adc",
+        "status": "IMPORTED",
+        "total": 1
+      }
+    },
+    {
+      "name": "idempotency conflict",
+      "user": "team",
+      "path": "imports/attendance",
+      "mode": "COMMIT",
+      "status": 409,
+      "trace": "3b1c406a-781a-4272-9959-8a19f558e5a3",
+      "ms": 17,
+      "hash": "653c24fba4822ec0c03e6b62952ff2276ae7216cc8fa057a1a8a614079df8f4a",
+      "input": "attendance_id,employee_id,period_id,duty_days,absence_days,flight_minutes,flight_count\r\nNEW-AT,NEW1,2025-03,0,0,0,01\r\n",
+      "result": {
+        "code": "IDEMPOTENCY_CONFLICT",
+        "message": "同一幂等键不能更换文件或范围",
+        "traceId": "3b1c406a-781a-4272-9959-8a19f558e5a3",
+        "details": []
+      }
+    },
+    {
+      "name": "existing business key",
+      "user": "admin",
+      "path": "imports/attendance",
+      "mode": "PREVIEW",
+      "status": 422,
+      "trace": "0192122d-a7fe-4209-b0f2-f817f005f3b1",
+      "ms": 23,
+      "hash": "75609bf51e0b5627087e10aa9999c4164ea6eacae370973b59c8ebf6fd2ac801",
+      "input": "attendance_id,employee_id,period_id,duty_days,absence_days,flight_minutes,flight_count\r\nNEW-B,NEW1,2025-03,0,0,0,0\r\n",
+      "result": {
+        "errors": [
+          {
+            "row_number": 2,
+            "field": "employee_id",
+            "code": "DUPLICATE_ATTENDANCE",
+            "message": "考勤编号或员工月份已存在，请走更正流程",
+            "stage": "VALIDATION"
+          }
+        ],
+        "code": "IMPORT_REJECTED",
+        "batch_id": "13491238-bcbd-46b3-bbd6-df1c8ac9151f",
+        "traceId": "0192122d-a7fe-4209-b0f2-f817f005f3b1",
+        "status": "REJECTED",
+        "details": [
+          {
+            "row_number": 2,
+            "field": "employee_id",
+            "code": "DUPLICATE_ATTENDANCE",
+            "message": "考勤编号或员工月份已存在，请走更正流程",
+            "stage": "VALIDATION"
+          }
+        ],
+        "total_rows": 1,
+        "message": "整批拒绝，未写入考勤"
+      }
+    },
+    {
+      "name": "zero duty",
+      "user": "admin",
+      "path": "attendance?period_id=2025-03&employee_id=NEW1",
+      "status": 200,
+      "trace": "e2754b1a-8188-4377-8ac7-1a238f1cfe5f",
+      "ms": 8,
+      "result": {
+        "total": 1,
+        "sample": {
+          "attendance_id": "NEW-AT",
+          "employee_id": "NEW1",
+          "display_name": "test",
+          "base_id": "BASE-01",
+          "team_id": "TEAM-01-01",
+          "period_id": "2025-03",
+          "duty_days": 0,
+          "absence_days": 0,
+          "flight_minutes": 0,
+          "flight_count": 0,
+          "version": 0,
+          "attendance_revision_id": "fb4a56cf-7726-432b-a92a-c3caabf858a6",
+          "eligible": false,
+          "full_attendance": false
+        }
+      }
+    },
+    {
+      "name": "complete after repair",
+      "user": "admin",
+      "path": "attendance/completeness?period_id=2025-03",
+      "status": 200,
+      "trace": "c7791c28-40d0-4873-943a-26edbd8bcb68",
+      "ms": 9,
+      "result": {
+        "period_id": "2025-03",
+        "period_days": 28,
+        "ready": true,
+        "code": "OK",
+        "missing": []
+      }
+    },
+    {
+      "name": "restart replay",
+      "user": "team",
+      "path": "imports/attendance",
+      "mode": "COMMIT",
+      "status": 201,
+      "trace": "77b0d20a-0a83-41ed-a58f-9c1931dd408f",
+      "ms": 181,
+      "hash": "ce7e6e20f682a229ed8c9ff4aafbe995d0b4c9a617ce19ca298c61b8ba1440a0",
+      "input": "﻿attendance_id,employee_id,period_id,duty_days,absence_days,flight_minutes,flight_count\r\nNEW-AT,NEW1,2025-03,0,0,0,0\r\n",
+      "result": {
+        "batch": "43364d58-49a7-4a81-a75b-cc4cffcd3adc",
+        "status": "IMPORTED",
+        "total": 1
+      }
+    },
+    {
+      "name": "revision fixture",
+      "user": "admin",
+      "path": "attendance/NEW-AT/revisions",
+      "status": 200,
+      "trace": "4712a92d-067f-495b-8124-c8fc63970ab7",
+      "ms": 143,
+      "result": {
+        "total": 2,
+        "sample": {
+          "revision_id": "R2",
+          "revision_no": 2,
+          "duty_days": 28,
+          "absence_days": 0,
+          "flight_minutes": 100,
+          "flight_count": 3,
+          "source_kind": "ONLINE",
+          "active": true
+        }
+      }
+    },
+    {
+      "name": "full attendance",
+      "user": "admin",
+      "path": "attendance?period_id=2025-03&employee_id=NEW1",
+      "status": 200,
+      "trace": "321b17df-bff4-4bf2-8a25-47388c4e6c41",
+      "ms": 22,
+      "result": {
+        "total": 1,
+        "sample": {
+          "attendance_id": "NEW-AT",
+          "employee_id": "NEW1",
+          "display_name": "test",
+          "base_id": "BASE-01",
+          "team_id": "TEAM-01-01",
+          "period_id": "2025-03",
+          "duty_days": 28,
+          "absence_days": 0,
+          "flight_minutes": 100,
+          "flight_count": 3,
+          "version": 1,
+          "attendance_revision_id": "R2",
+          "eligible": true,
+          "full_attendance": true
+        }
+      }
+    },
+    {
+      "name": "10001 rows",
+      "user": "admin",
+      "path": "imports/attendance",
+      "mode": "PREVIEW",
+      "status": 422,
+      "trace": "738e89e1-2088-4da4-8a79-10aa299399b1",
+      "ms": 421,
+      "hash": "05535ed22f2f1c73e5fd17108af32b59270bd295eafd624e8b50bd8802a4a832",
+      "result": {
+        "status": "REJECTED",
+        "traceId": "738e89e1-2088-4da4-8a79-10aa299399b1",
+        "batch_id": "27e0323d-c78c-40be-b85b-051193a471ed",
+        "code": "IMPORT_REJECTED",
+        "errors": [
+          {
+            "row_number": 10002,
+            "field": "file",
+            "code": "ROW_LIMIT",
+            "message": "一批最多 10000 行",
+            "stage": "VALIDATION"
+          }
+        ],
+        "message": "整批拒绝，未写入考勤",
+        "total_rows": 10000,
+        "details": [
+          {
+            "row_number": 10002,
+            "field": "file",
+            "code": "ROW_LIMIT",
+            "message": "一批最多 10000 行",
+            "stage": "VALIDATION"
+          }
+        ]
+      }
+    },
+    {
+      "name": "10k preview",
+      "user": "admin",
+      "path": "imports/attendance",
+      "mode": "PREVIEW",
+      "status": 201,
+      "trace": "1da683a8-87d8-438e-83f5-8501907168bd",
+      "ms": 276,
+      "hash": "add0f4dd1921cd28538998fca3fe4e4cd34c49cac0da6911b0d252371e27e220",
+      "result": {
+        "batch": "c7ecb619-0f97-4e64-8e1c-b35e89e1efd1",
+        "status": "VALIDATED",
+        "total": 10000
+      }
+    },
+    {
+      "name": "10k commit",
+      "user": "admin",
+      "path": "imports/attendance",
+      "mode": "COMMIT",
+      "status": 201,
+      "trace": "7b5d5f3f-e829-42f4-91a6-05c590153b15",
+      "ms": 5098,
+      "hash": "add0f4dd1921cd28538998fca3fe4e4cd34c49cac0da6911b0d252371e27e220",
+      "result": {
+        "batch": "03aaafe3-7a22-4157-a553-c1a3a1875068",
+        "status": "IMPORTED",
+        "total": 10000
+      }
+    }
+  ]
+}

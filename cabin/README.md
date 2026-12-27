@@ -8,6 +8,8 @@
 
 ## 开发目录
 
+成员 B 的人员与考勤快照提供 4 个内部接口。参见[给成员 C 的接入说明](contracts/personnel-snapshots.md)和[独立核验记录](evidence/FR-15-personnel/README.md)。
+
 成员 B 的 FR-07 考勤管理已支持独立演示。参见[演示与核验](evidence/FR-07/README.md)及[接口说明](contracts/personnel-fr07.md)。
 
 - `services/personnel`：组织、员工、派驻、考勤、快照、导入导出与审计。

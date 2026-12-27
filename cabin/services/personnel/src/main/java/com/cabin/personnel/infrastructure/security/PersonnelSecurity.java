@@ -25,6 +25,7 @@ import tools.jackson.databind.ObjectMapper;
 public class PersonnelSecurity {
     @Bean
     SecurityFilterChain chain(HttpSecurity http,ObjectMapper json,
+            @Value("${CABIN_TOKEN_PERFORMANCE:}") String performanceToken,
             @Value("${PERSONNEL_IDENTITY_URL:}") String url) throws Exception {
         var factory=new JdkClientHttpRequestFactory(HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(2)).build());
@@ -38,7 +39,26 @@ public class PersonnelSecurity {
                 if (trace==null || !trace.matches("[A-Za-z0-9._-]{1,128}")) trace=UUID.randomUUID().toString();
                 req.setAttribute("traceId",trace);
                 res.setHeader("X-Trace-Id",trace);
-                if (req.getServletPath().startsWith("/api/")) {
+                if (req.getServletPath().startsWith("/internal/")) {
+                    String auth=req.getHeader("Authorization");
+                    Problem denied=null;
+                    if (performanceToken.isBlank() || auth==null || !java.security.MessageDigest.isEqual(
+                            ("Bearer "+performanceToken).getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                            auth.getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
+                        denied=new Problem(401,"UNAUTHORIZED","需要有效的服务凭据");
+                    } else if (!"performance".equals(req.getHeader("X-Service-Name"))) {
+                        denied=Problem.forbidden();
+                    }
+                    if (denied!=null) {
+                        res.setStatus(denied.status);
+                        res.setContentType("application/json;charset=UTF-8");
+                        json.writeValue(res.getOutputStream(),ApiErrors.body(denied,req));
+                        return;
+                    }
+                    SecurityContextHolder.getContext().setAuthentication(
+                        UsernamePasswordAuthenticationToken.authenticated("performance",null,
+                            List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("SNAPSHOT_READ"))));
+                } else if (req.getServletPath().startsWith("/api/")) {
                     try {
                         Actor actor=authenticate(client,url,req.getHeader("Authorization"),trace);
                         boolean importing="/api/v1/imports/attendance".equals(req.getServletPath());
@@ -60,6 +80,8 @@ public class PersonnelSecurity {
         };
         return http.csrf(c -> c.disable()).sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health","/actuator/health/**").permitAll()
+                .requestMatchers("/internal/v1/employee-references","/internal/v1/personnel-snapshots",
+                        "/internal/v1/personnel-snapshots/*","/internal/v1/input-versions").hasAuthority("SNAPSHOT_READ")
                 .requestMatchers("/api/v1/employees","/api/v1/employees/*","/api/v1/organizations",
                     "/api/v1/attendance","/api/v1/attendance/*/revisions","/api/v1/attendance/completeness",
                     "/api/v1/imports/attendance")

@@ -1,0 +1,2362 @@
+{
+  "time": "2026-12-27T10:34:17.669Z",
+  "jarSha256": "5770ae663e5743d20db55b5328f928ffe52150b7ad64140afa3459dfa2591412",
+  "counts": "14\t50\t3000",
+  "tests": [
+    {
+      "name": "wrong token",
+      "url": "employee-references",
+      "status": 401,
+      "trace": "20ce4bec-6401-423c-9a03-c445b38f1211",
+      "ms": 15,
+      "result": {
+        "message": "需要有效的服务凭据",
+        "code": "UNAUTHORIZED",
+        "details": [],
+        "traceId": "20ce4bec-6401-423c-9a03-c445b38f1211"
+      }
+    },
+    {
+      "name": "user denied",
+      "url": "employee-references",
+      "status": 401,
+      "trace": "6e609c9e-f6cb-44ba-9b3b-d77081b1cc3e",
+      "ms": 7,
+      "result": {
+        "message": "需要有效的服务凭据",
+        "code": "UNAUTHORIZED",
+        "details": [],
+        "traceId": "6e609c9e-f6cb-44ba-9b3b-d77081b1cc3e"
+      }
+    },
+    {
+      "name": "wrong peer",
+      "url": "employee-references",
+      "status": 403,
+      "trace": "a527127a-5937-477e-beb5-28140c3706e6",
+      "ms": 3,
+      "result": {
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN",
+        "details": [],
+        "traceId": "a527127a-5937-477e-beb5-28140c3706e6"
+      }
+    },
+    {
+      "name": "references",
+      "url": "employee-references",
+      "status": 200,
+      "trace": "ca5b9890-0422-4c50-8168-318a91defc7c",
+      "ms": 48,
+      "result": {
+        "rows": 240,
+        "first": {
+          "employee_id": "SIM-E0001",
+          "base_id": "BASE-01",
+          "team_id": "TEAM-01-01",
+          "qualification": "MANAGER"
+        }
+      }
+    },
+    {
+      "name": "missing key",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "TASK-01"
+      },
+      "status": 422,
+      "trace": "fdc9d654-f331-4f6c-bb80-3b6c0c0d105d",
+      "ms": 14,
+      "result": {
+        "message": "请检查必填字段、编码、日期、枚举或请求头",
+        "code": "INVALID_INPUT",
+        "details": [],
+        "traceId": "fdc9d654-f331-4f6c-bb80-3b6c0c0d105d"
+      }
+    },
+    {
+      "name": "no lease",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "TASK-01"
+      },
+      "status": 403,
+      "trace": "74cea583-b2fb-439d-a402-2adbdc7398af",
+      "ms": 149,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "74cea583-b2fb-439d-a402-2adbdc7398af"
+      },
+      "result": {
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN",
+        "details": [],
+        "traceId": "74cea583-b2fb-439d-a402-2adbdc7398af"
+      }
+    },
+    {
+      "name": "dependency unavailable",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "TASK-01"
+      },
+      "status": 503,
+      "trace": "ca503d2c-e546-47dd-a560-f6a51bf05e9f",
+      "ms": 14,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "ca503d2c-e546-47dd-a560-f6a51bf05e9f"
+      },
+      "result": {
+        "message": "无法确认绩效任务授权",
+        "code": "DEPENDENCY_UNAVAILABLE",
+        "details": [],
+        "traceId": "ca503d2c-e546-47dd-a560-f6a51bf05e9f"
+      }
+    },
+    {
+      "name": "wrong operator",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "operator_id": "other",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "TASK-01"
+      },
+      "status": 403,
+      "trace": "333447bb-8b6b-4046-9d9c-b58a3c42c22a",
+      "ms": 7,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "333447bb-8b6b-4046-9d9c-b58a3c42c22a"
+      },
+      "result": {
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN",
+        "details": [],
+        "traceId": "333447bb-8b6b-4046-9d9c-b58a3c42c22a"
+      }
+    },
+    {
+      "name": "wrong period",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-02",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "TASK-01"
+      },
+      "status": 403,
+      "trace": "9c35d450-ebc3-4a89-8720-1ab52f9fe2d8",
+      "ms": 7,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "9c35d450-ebc3-4a89-8720-1ab52f9fe2d8"
+      },
+      "result": {
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN",
+        "details": [],
+        "traceId": "9c35d450-ebc3-4a89-8720-1ab52f9fe2d8"
+      }
+    },
+    {
+      "name": "wrong base",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-02",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "TASK-01"
+      },
+      "status": 403,
+      "trace": "f2cfd13b-3f9a-45a7-8c94-e8d3a40b42fd",
+      "ms": 29,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "f2cfd13b-3f9a-45a7-8c94-e8d3a40b42fd"
+      },
+      "result": {
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN",
+        "details": [],
+        "traceId": "f2cfd13b-3f9a-45a7-8c94-e8d3a40b42fd"
+      }
+    },
+    {
+      "name": "partial ALL",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "ALL",
+        "scope_id": "CO-SIM",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "TASK-01"
+      },
+      "status": 403,
+      "trace": "3af619b9-d241-416a-a4bc-1c583e73bd22",
+      "ms": 17,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "3af619b9-d241-416a-a4bc-1c583e73bd22"
+      },
+      "result": {
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN",
+        "details": [],
+        "traceId": "3af619b9-d241-416a-a4bc-1c583e73bd22"
+      }
+    },
+    {
+      "name": "team denied",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "TEAM",
+        "scope_id": "TEAM-01-01",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "TASK-01"
+      },
+      "status": 422,
+      "trace": "bfc8f801-0ec0-4ac7-922f-159f52b2cd67",
+      "ms": 4,
+      "result": {
+        "message": "仅支持完整基地 BASE 或全公司 ALL/CO-SIM",
+        "code": "INVALID_SCOPE",
+        "details": [],
+        "traceId": "bfc8f801-0ec0-4ac7-922f-159f52b2cd67"
+      }
+    },
+    {
+      "name": "invalid month",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-13",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "TASK-01"
+      },
+      "status": 422,
+      "trace": "23b60316-9286-4daf-95ca-e5b58f62dfaa",
+      "ms": 4,
+      "result": {
+        "message": "考核月须在 2025-01 至 2025-12 内",
+        "code": "UNKNOWN_PERIOD",
+        "details": [],
+        "traceId": "23b60316-9286-4daf-95ca-e5b58f62dfaa"
+      }
+    },
+    {
+      "name": "initial version",
+      "url": "input-versions?period_id=2025-03&scope_type=BASE&scope_id=BASE-01",
+      "status": 200,
+      "trace": "006727c3-253d-4971-8fbf-4393f93cde27",
+      "ms": 13,
+      "result": {
+        "period_id": "2025-03",
+        "source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc",
+        "watermarks": {
+          "BASE-01": 1
+        }
+      }
+    },
+    {
+      "name": "concurrent 2",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "TASK-01"
+      },
+      "status": 201,
+      "trace": "9a29240b-7235-4f47-a0de-05d3932fb6aa",
+      "ms": 49,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "9a29240b-7235-4f47-a0de-05d3932fb6aa"
+      },
+      "result": {
+        "snapshot_id": "03cb6237-312b-4b05-9df6-9831fe03a2cd",
+        "source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc",
+        "count": 60,
+        "hash": "f8f7ae5e7a405105bd84e1274e98314e120be01d3d7b5b011d6cb636497e0924",
+        "watermarks": {
+          "BASE-01": 1
+        }
+      }
+    },
+    {
+      "name": "concurrent 4",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "TASK-01"
+      },
+      "status": 201,
+      "trace": "b0da244b-0785-4907-9ae8-a0e9a43fc012",
+      "ms": 56,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "b0da244b-0785-4907-9ae8-a0e9a43fc012"
+      },
+      "result": {
+        "snapshot_id": "03cb6237-312b-4b05-9df6-9831fe03a2cd",
+        "source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc",
+        "count": 60,
+        "hash": "f8f7ae5e7a405105bd84e1274e98314e120be01d3d7b5b011d6cb636497e0924",
+        "watermarks": {
+          "BASE-01": 1
+        }
+      }
+    },
+    {
+      "name": "concurrent 3",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "TASK-01"
+      },
+      "status": 201,
+      "trace": "98e39de7-75b7-4e68-99c1-fc0405988b88",
+      "ms": 56,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "98e39de7-75b7-4e68-99c1-fc0405988b88"
+      },
+      "result": {
+        "snapshot_id": "03cb6237-312b-4b05-9df6-9831fe03a2cd",
+        "source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc",
+        "count": 60,
+        "hash": "f8f7ae5e7a405105bd84e1274e98314e120be01d3d7b5b011d6cb636497e0924",
+        "watermarks": {
+          "BASE-01": 1
+        }
+      }
+    },
+    {
+      "name": "concurrent 1",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "TASK-01"
+      },
+      "status": 201,
+      "trace": "cfbeb38f-43c5-4161-a0d2-a44702456634",
+      "ms": 56,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "cfbeb38f-43c5-4161-a0d2-a44702456634"
+      },
+      "result": {
+        "snapshot_id": "03cb6237-312b-4b05-9df6-9831fe03a2cd",
+        "source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc",
+        "count": 60,
+        "hash": "f8f7ae5e7a405105bd84e1274e98314e120be01d3d7b5b011d6cb636497e0924",
+        "watermarks": {
+          "BASE-01": 1
+        }
+      }
+    },
+    {
+      "name": "concurrent 0",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "TASK-01"
+      },
+      "status": 201,
+      "trace": "eda3fceb-a79f-4e55-8616-98361d292666",
+      "ms": 58,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "eda3fceb-a79f-4e55-8616-98361d292666"
+      },
+      "result": {
+        "snapshot_id": "03cb6237-312b-4b05-9df6-9831fe03a2cd",
+        "source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc",
+        "count": 60,
+        "hash": "f8f7ae5e7a405105bd84e1274e98314e120be01d3d7b5b011d6cb636497e0924",
+        "watermarks": {
+          "BASE-01": 1
+        }
+      }
+    },
+    {
+      "name": "changed task parameters",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-02",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "TASK-01"
+      },
+      "status": 409,
+      "trace": "4614f890-7c33-4af0-85b3-7f680e602461",
+      "ms": 16,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "4614f890-7c33-4af0-85b3-7f680e602461"
+      },
+      "result": {
+        "message": "任务或请求参数冲突",
+        "code": "IDEMPOTENCY_CONFLICT",
+        "details": [],
+        "traceId": "4614f890-7c33-4af0-85b3-7f680e602461"
+      }
+    },
+    {
+      "name": "changed key payload",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "other"
+      },
+      "status": 409,
+      "trace": "0e077f80-4901-43e7-ac96-cd216f72c4fe",
+      "ms": 8,
+      "callback": {
+        "task": "other",
+        "trace": "0e077f80-4901-43e7-ac96-cd216f72c4fe"
+      },
+      "result": {
+        "message": "任务或请求参数冲突",
+        "code": "IDEMPOTENCY_CONFLICT",
+        "details": [],
+        "traceId": "0e077f80-4901-43e7-ac96-cd216f72c4fe"
+      }
+    },
+    {
+      "name": "base page",
+      "url": "personnel-snapshots/03cb6237-312b-4b05-9df6-9831fe03a2cd?page=1&page_size=100",
+      "status": 200,
+      "trace": "85b1f607-219a-4cb9-b886-c7d0ac2900f2",
+      "ms": 17,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "85b1f607-219a-4cb9-b886-c7d0ac2900f2"
+      },
+      "result": {
+        "page": 1,
+        "page_size": 100,
+        "total": 60,
+        "rows": 60,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-03-0001",
+            "duty_days": 19,
+            "employee_id": "SIM-E0001",
+            "flight_count": 10,
+            "flight_minutes": 4071,
+            "period_id": "2025-03"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "MANAGER",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "name": "invalid page",
+      "url": "personnel-snapshots/03cb6237-312b-4b05-9df6-9831fe03a2cd?page=0&page_size=100",
+      "status": 422,
+      "trace": "79005e82-3078-4a1e-a236-0de8f9568317",
+      "ms": 3,
+      "result": {
+        "message": "快照分页范围不正确",
+        "code": "INVALID_INPUT",
+        "details": [],
+        "traceId": "79005e82-3078-4a1e-a236-0de8f9568317"
+      }
+    },
+    {
+      "name": "invalid size",
+      "url": "personnel-snapshots/03cb6237-312b-4b05-9df6-9831fe03a2cd?page=1&page_size=101",
+      "status": 422,
+      "trace": "dcadcea3-878f-4e1c-8055-cd04c3feaee9",
+      "ms": 3,
+      "result": {
+        "message": "快照分页范围不正确",
+        "code": "INVALID_INPUT",
+        "details": [],
+        "traceId": "dcadcea3-878f-4e1c-8055-cd04c3feaee9"
+      }
+    },
+    {
+      "name": "unknown snapshot",
+      "url": "personnel-snapshots/missing",
+      "status": 404,
+      "trace": "fd8c6295-bab1-41a0-a3e3-2ae83138ab7e",
+      "ms": 6,
+      "result": {
+        "message": "快照不存在",
+        "code": "UNKNOWN_SNAPSHOT",
+        "details": [],
+        "traceId": "fd8c6295-bab1-41a0-a3e3-2ae83138ab7e"
+      }
+    },
+    {
+      "name": "page reauthorization",
+      "url": "personnel-snapshots/03cb6237-312b-4b05-9df6-9831fe03a2cd?page=1&page_size=100",
+      "status": 403,
+      "trace": "14024bf4-6f1c-438f-a3cd-9af12f3c29a4",
+      "ms": 7,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "14024bf4-6f1c-438f-a3cd-9af12f3c29a4"
+      },
+      "result": {
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN",
+        "details": [],
+        "traceId": "14024bf4-6f1c-438f-a3cd-9af12f3c29a4"
+      }
+    },
+    {
+      "name": "expired task",
+      "url": "personnel-snapshots/03cb6237-312b-4b05-9df6-9831fe03a2cd?page=1&page_size=100",
+      "status": 403,
+      "trace": "81a37480-6fbe-46f5-ad38-49db683fb9e2",
+      "ms": 7,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "81a37480-6fbe-46f5-ad38-49db683fb9e2"
+      },
+      "result": {
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN",
+        "details": [],
+        "traceId": "81a37480-6fbe-46f5-ad38-49db683fb9e2"
+      }
+    },
+    {
+      "name": "ALL 2025-01",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-01",
+        "scope_type": "ALL",
+        "scope_id": "CO-SIM",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "710e4343-86f8-4621-9e53-63aeba6535fb"
+      },
+      "status": 201,
+      "trace": "412548b0-c4d1-42cc-8274-4b08161ced86",
+      "ms": 94,
+      "callback": {
+        "task": "710e4343-86f8-4621-9e53-63aeba6535fb",
+        "trace": "412548b0-c4d1-42cc-8274-4b08161ced86"
+      },
+      "result": {
+        "snapshot_id": "985fa6f9-e653-4f20-85b0-6f29344bfddf",
+        "source_version": "e00f0d45e2cd8c5d1c2c7af58c939cf160ce5d3c2803caddd2c39c9fc5c13796",
+        "count": 240,
+        "hash": "3c19967d4fce7bd501b2e6d68f5fa03f5354a3db50332e4fd9385ff744c03afb",
+        "watermarks": {
+          "BASE-01": 1,
+          "BASE-02": 1,
+          "BASE-03": 1,
+          "BASE-04": 1
+        }
+      }
+    },
+    {
+      "name": "2025-01 page 1",
+      "url": "personnel-snapshots/985fa6f9-e653-4f20-85b0-6f29344bfddf?page=1&page_size=100",
+      "status": 200,
+      "trace": "88f1bcec-f47e-4230-a2c0-456fdca84276",
+      "ms": 12,
+      "callback": {
+        "task": "710e4343-86f8-4621-9e53-63aeba6535fb",
+        "trace": "88f1bcec-f47e-4230-a2c0-456fdca84276"
+      },
+      "result": {
+        "page": 1,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-01-0001",
+            "duty_days": 24,
+            "employee_id": "SIM-E0001",
+            "flight_count": 20,
+            "flight_minutes": 3241,
+            "period_id": "2025-01"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "MANAGER",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "name": "2025-01 page 2",
+      "url": "personnel-snapshots/985fa6f9-e653-4f20-85b0-6f29344bfddf?page=2&page_size=100",
+      "status": 200,
+      "trace": "665b9bce-9c30-4f49-b1fb-585f3ec02d69",
+      "ms": 12,
+      "callback": {
+        "task": "710e4343-86f8-4621-9e53-63aeba6535fb",
+        "trace": "665b9bce-9c30-4f49-b1fb-585f3ec02d69"
+      },
+      "result": {
+        "page": 2,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-01-0101",
+            "duty_days": 16,
+            "employee_id": "SIM-E0101",
+            "flight_count": 15,
+            "flight_minutes": 3490,
+            "period_id": "2025-01"
+          },
+          "base_id": "BASE-02",
+          "employee_id": "SIM-E0101",
+          "qualification": "CREW",
+          "team_id": "TEAM-02-03"
+        }
+      }
+    },
+    {
+      "name": "2025-01 page 3",
+      "url": "personnel-snapshots/985fa6f9-e653-4f20-85b0-6f29344bfddf?page=3&page_size=100",
+      "status": 200,
+      "trace": "a7ec31a7-2db6-4120-bc7a-9a59255cb7d9",
+      "ms": 11,
+      "callback": {
+        "task": "710e4343-86f8-4621-9e53-63aeba6535fb",
+        "trace": "a7ec31a7-2db6-4120-bc7a-9a59255cb7d9"
+      },
+      "result": {
+        "page": 3,
+        "page_size": 100,
+        "total": 240,
+        "rows": 40,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-01-0201",
+            "duty_days": 24,
+            "employee_id": "SIM-E0201",
+            "flight_count": 24,
+            "flight_minutes": 3791,
+            "period_id": "2025-01"
+          },
+          "base_id": "BASE-04",
+          "employee_id": "SIM-E0201",
+          "qualification": "CREW",
+          "team_id": "TEAM-04-02"
+        }
+      }
+    },
+    {
+      "name": "ALL 2025-02",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-02",
+        "scope_type": "ALL",
+        "scope_id": "CO-SIM",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "ea3a3491-a5ee-49be-a4c1-3b7ca8784a7d"
+      },
+      "status": 201,
+      "trace": "4d6e30aa-1155-4204-8f12-ac9fe3294ed3",
+      "ms": 96,
+      "callback": {
+        "task": "ea3a3491-a5ee-49be-a4c1-3b7ca8784a7d",
+        "trace": "4d6e30aa-1155-4204-8f12-ac9fe3294ed3"
+      },
+      "result": {
+        "snapshot_id": "58c8231c-ed3f-49f1-8ac2-55e74ec59938",
+        "source_version": "0d9483c726bf73b0bd459990e98e74cf963e8d605c2762a824b12268f3efb5f5",
+        "count": 240,
+        "hash": "f2237a49d7d99e911cbcef9b6795635ddc37df44bbac940a08a60897b00967a8",
+        "watermarks": {
+          "BASE-01": 1,
+          "BASE-02": 1,
+          "BASE-03": 1,
+          "BASE-04": 1
+        }
+      }
+    },
+    {
+      "name": "2025-02 page 1",
+      "url": "personnel-snapshots/58c8231c-ed3f-49f1-8ac2-55e74ec59938?page=1&page_size=100",
+      "status": 200,
+      "trace": "57899af5-8c56-4f51-8f5c-b35fab044d6b",
+      "ms": 12,
+      "callback": {
+        "task": "ea3a3491-a5ee-49be-a4c1-3b7ca8784a7d",
+        "trace": "57899af5-8c56-4f51-8f5c-b35fab044d6b"
+      },
+      "result": {
+        "page": 1,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 3,
+            "attendance_revision_id": "SEED-AT-02-0001",
+            "duty_days": 24,
+            "employee_id": "SIM-E0001",
+            "flight_count": 17,
+            "flight_minutes": 4936,
+            "period_id": "2025-02"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "MANAGER",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "name": "2025-02 page 2",
+      "url": "personnel-snapshots/58c8231c-ed3f-49f1-8ac2-55e74ec59938?page=2&page_size=100",
+      "status": 200,
+      "trace": "301487d3-2e9b-42ba-8963-24ece6de238c",
+      "ms": 11,
+      "callback": {
+        "task": "ea3a3491-a5ee-49be-a4c1-3b7ca8784a7d",
+        "trace": "301487d3-2e9b-42ba-8963-24ece6de238c"
+      },
+      "result": {
+        "page": 2,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 3,
+            "attendance_revision_id": "SEED-AT-02-0101",
+            "duty_days": 22,
+            "employee_id": "SIM-E0101",
+            "flight_count": 16,
+            "flight_minutes": 5607,
+            "period_id": "2025-02"
+          },
+          "base_id": "BASE-02",
+          "employee_id": "SIM-E0101",
+          "qualification": "CREW",
+          "team_id": "TEAM-02-03"
+        }
+      }
+    },
+    {
+      "name": "2025-02 page 3",
+      "url": "personnel-snapshots/58c8231c-ed3f-49f1-8ac2-55e74ec59938?page=3&page_size=100",
+      "status": 200,
+      "trace": "b9a1eb49-48a0-4cad-872b-83d0ae9c51c5",
+      "ms": 9,
+      "callback": {
+        "task": "ea3a3491-a5ee-49be-a4c1-3b7ca8784a7d",
+        "trace": "b9a1eb49-48a0-4cad-872b-83d0ae9c51c5"
+      },
+      "result": {
+        "page": 3,
+        "page_size": 100,
+        "total": 240,
+        "rows": 40,
+        "first": {
+          "attendance": {
+            "absence_days": 2,
+            "attendance_revision_id": "SEED-AT-02-0201",
+            "duty_days": 16,
+            "employee_id": "SIM-E0201",
+            "flight_count": 13,
+            "flight_minutes": 4216,
+            "period_id": "2025-02"
+          },
+          "base_id": "BASE-04",
+          "employee_id": "SIM-E0201",
+          "qualification": "CREW",
+          "team_id": "TEAM-04-02"
+        }
+      }
+    },
+    {
+      "name": "ALL 2025-03",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "ALL",
+        "scope_id": "CO-SIM",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "ac59944d-2935-4b4d-b866-785e975b363e"
+      },
+      "status": 201,
+      "trace": "36f055ea-9aa8-4098-94c3-06d12ca5aed9",
+      "ms": 81,
+      "callback": {
+        "task": "ac59944d-2935-4b4d-b866-785e975b363e",
+        "trace": "36f055ea-9aa8-4098-94c3-06d12ca5aed9"
+      },
+      "result": {
+        "snapshot_id": "867f3f9f-c7ca-4d53-bcc4-f26bad1fbcaa",
+        "source_version": "4c00a39613b32b7f7e38ee1b6a9ab0c65b0cc6226c48301233c44176b07b8ed3",
+        "count": 240,
+        "hash": "d295c9ef65d63f28be38e4c5173e21fcd1ff77cbfa4f09c6e0206477c2166456",
+        "watermarks": {
+          "BASE-01": 1,
+          "BASE-02": 1,
+          "BASE-03": 1,
+          "BASE-04": 1
+        }
+      }
+    },
+    {
+      "name": "2025-03 page 1",
+      "url": "personnel-snapshots/867f3f9f-c7ca-4d53-bcc4-f26bad1fbcaa?page=1&page_size=100",
+      "status": 200,
+      "trace": "63dafe85-e4dc-42f6-a714-24e8d231ec1a",
+      "ms": 10,
+      "callback": {
+        "task": "ac59944d-2935-4b4d-b866-785e975b363e",
+        "trace": "63dafe85-e4dc-42f6-a714-24e8d231ec1a"
+      },
+      "result": {
+        "page": 1,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-03-0001",
+            "duty_days": 19,
+            "employee_id": "SIM-E0001",
+            "flight_count": 10,
+            "flight_minutes": 4071,
+            "period_id": "2025-03"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "MANAGER",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "name": "2025-03 page 2",
+      "url": "personnel-snapshots/867f3f9f-c7ca-4d53-bcc4-f26bad1fbcaa?page=2&page_size=100",
+      "status": 200,
+      "trace": "cba9eb2c-2dfb-4dd7-8806-9fb72d6343ce",
+      "ms": 10,
+      "callback": {
+        "task": "ac59944d-2935-4b4d-b866-785e975b363e",
+        "trace": "cba9eb2c-2dfb-4dd7-8806-9fb72d6343ce"
+      },
+      "result": {
+        "page": 2,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-03-0101",
+            "duty_days": 21,
+            "employee_id": "SIM-E0101",
+            "flight_count": 8,
+            "flight_minutes": 3601,
+            "period_id": "2025-03"
+          },
+          "base_id": "BASE-02",
+          "employee_id": "SIM-E0101",
+          "qualification": "CREW",
+          "team_id": "TEAM-02-03"
+        }
+      }
+    },
+    {
+      "name": "2025-03 page 3",
+      "url": "personnel-snapshots/867f3f9f-c7ca-4d53-bcc4-f26bad1fbcaa?page=3&page_size=100",
+      "status": 200,
+      "trace": "52a8775f-a25b-4de0-88b5-748c4c7c7cb5",
+      "ms": 12,
+      "callback": {
+        "task": "ac59944d-2935-4b4d-b866-785e975b363e",
+        "trace": "52a8775f-a25b-4de0-88b5-748c4c7c7cb5"
+      },
+      "result": {
+        "page": 3,
+        "page_size": 100,
+        "total": 240,
+        "rows": 40,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-03-0201",
+            "duty_days": 20,
+            "employee_id": "SIM-E0201",
+            "flight_count": 10,
+            "flight_minutes": 4185,
+            "period_id": "2025-03"
+          },
+          "base_id": "BASE-04",
+          "employee_id": "SIM-E0201",
+          "qualification": "CREW",
+          "team_id": "TEAM-04-02"
+        }
+      }
+    },
+    {
+      "name": "ALL 2025-04",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-04",
+        "scope_type": "ALL",
+        "scope_id": "CO-SIM",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "ae0ae95c-a810-45b5-a2df-42328b12ddcc"
+      },
+      "status": 201,
+      "trace": "a4b3f3ae-908c-486f-863c-1ed284324309",
+      "ms": 74,
+      "callback": {
+        "task": "ae0ae95c-a810-45b5-a2df-42328b12ddcc",
+        "trace": "a4b3f3ae-908c-486f-863c-1ed284324309"
+      },
+      "result": {
+        "snapshot_id": "08d1f51c-7122-431f-a2a9-c8724f772660",
+        "source_version": "998f7f0407746f67cafaf3c93f7d6323d2c8e3756b490f6de7f5456328b09a9b",
+        "count": 240,
+        "hash": "439cb7b9b1fea6f6620a82f3d307e7e883ba4e9cc6b3c82e5da7dcf561345417",
+        "watermarks": {
+          "BASE-01": 1,
+          "BASE-02": 1,
+          "BASE-03": 1,
+          "BASE-04": 1
+        }
+      }
+    },
+    {
+      "name": "2025-04 page 1",
+      "url": "personnel-snapshots/08d1f51c-7122-431f-a2a9-c8724f772660?page=1&page_size=100",
+      "status": 200,
+      "trace": "2a13c0ca-8d93-4e64-87f1-adc0e0a9b4f5",
+      "ms": 10,
+      "callback": {
+        "task": "ae0ae95c-a810-45b5-a2df-42328b12ddcc",
+        "trace": "2a13c0ca-8d93-4e64-87f1-adc0e0a9b4f5"
+      },
+      "result": {
+        "page": 1,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-04-0001",
+            "duty_days": 17,
+            "employee_id": "SIM-E0001",
+            "flight_count": 18,
+            "flight_minutes": 3598,
+            "period_id": "2025-04"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "MANAGER",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "name": "2025-04 page 2",
+      "url": "personnel-snapshots/08d1f51c-7122-431f-a2a9-c8724f772660?page=2&page_size=100",
+      "status": 200,
+      "trace": "7fb54e50-3282-4269-9b35-58424afb3b28",
+      "ms": 11,
+      "callback": {
+        "task": "ae0ae95c-a810-45b5-a2df-42328b12ddcc",
+        "trace": "7fb54e50-3282-4269-9b35-58424afb3b28"
+      },
+      "result": {
+        "page": 2,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-04-0101",
+            "duty_days": 18,
+            "employee_id": "SIM-E0101",
+            "flight_count": 11,
+            "flight_minutes": 3526,
+            "period_id": "2025-04"
+          },
+          "base_id": "BASE-02",
+          "employee_id": "SIM-E0101",
+          "qualification": "CREW",
+          "team_id": "TEAM-02-03"
+        }
+      }
+    },
+    {
+      "name": "2025-04 page 3",
+      "url": "personnel-snapshots/08d1f51c-7122-431f-a2a9-c8724f772660?page=3&page_size=100",
+      "status": 200,
+      "trace": "345eea9c-2f18-4d96-a020-e5b8b912b37e",
+      "ms": 10,
+      "callback": {
+        "task": "ae0ae95c-a810-45b5-a2df-42328b12ddcc",
+        "trace": "345eea9c-2f18-4d96-a020-e5b8b912b37e"
+      },
+      "result": {
+        "page": 3,
+        "page_size": 100,
+        "total": 240,
+        "rows": 40,
+        "first": {
+          "attendance": {
+            "absence_days": 2,
+            "attendance_revision_id": "SEED-AT-04-0201",
+            "duty_days": 17,
+            "employee_id": "SIM-E0201",
+            "flight_count": 14,
+            "flight_minutes": 2464,
+            "period_id": "2025-04"
+          },
+          "base_id": "BASE-04",
+          "employee_id": "SIM-E0201",
+          "qualification": "CREW",
+          "team_id": "TEAM-04-02"
+        }
+      }
+    },
+    {
+      "name": "ALL 2025-05",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-05",
+        "scope_type": "ALL",
+        "scope_id": "CO-SIM",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "f93670c8-b003-4e9c-b823-0b95be42bdd8"
+      },
+      "status": 201,
+      "trace": "68c37d45-1f14-4cfc-a056-4d4c8e66a6ad",
+      "ms": 80,
+      "callback": {
+        "task": "f93670c8-b003-4e9c-b823-0b95be42bdd8",
+        "trace": "68c37d45-1f14-4cfc-a056-4d4c8e66a6ad"
+      },
+      "result": {
+        "snapshot_id": "badf5779-0df2-48f0-a517-3a4c65dc6a73",
+        "source_version": "bd7afe1031a4cf4e0af44a644e9f71bf6888441e546fd12b86316de8ae63d66c",
+        "count": 240,
+        "hash": "b9888a64581d1379cd647b373f767bf98246d2f373e07e2c784be8dd4f7fcc82",
+        "watermarks": {
+          "BASE-01": 1,
+          "BASE-02": 1,
+          "BASE-03": 1,
+          "BASE-04": 1
+        }
+      }
+    },
+    {
+      "name": "2025-05 page 1",
+      "url": "personnel-snapshots/badf5779-0df2-48f0-a517-3a4c65dc6a73?page=1&page_size=100",
+      "status": 200,
+      "trace": "0eef39ae-8bd4-40ba-b8a9-64ac1bdba926",
+      "ms": 10,
+      "callback": {
+        "task": "f93670c8-b003-4e9c-b823-0b95be42bdd8",
+        "trace": "0eef39ae-8bd4-40ba-b8a9-64ac1bdba926"
+      },
+      "result": {
+        "page": 1,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-05-0001",
+            "duty_days": 21,
+            "employee_id": "SIM-E0001",
+            "flight_count": 19,
+            "flight_minutes": 2884,
+            "period_id": "2025-05"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "MANAGER",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "name": "2025-05 page 2",
+      "url": "personnel-snapshots/badf5779-0df2-48f0-a517-3a4c65dc6a73?page=2&page_size=100",
+      "status": 200,
+      "trace": "b92213c0-4e7b-4763-bc86-98b14066977b",
+      "ms": 9,
+      "callback": {
+        "task": "f93670c8-b003-4e9c-b823-0b95be42bdd8",
+        "trace": "b92213c0-4e7b-4763-bc86-98b14066977b"
+      },
+      "result": {
+        "page": 2,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-05-0101",
+            "duty_days": 19,
+            "employee_id": "SIM-E0101",
+            "flight_count": 13,
+            "flight_minutes": 5568,
+            "period_id": "2025-05"
+          },
+          "base_id": "BASE-02",
+          "employee_id": "SIM-E0101",
+          "qualification": "CREW",
+          "team_id": "TEAM-02-03"
+        }
+      }
+    },
+    {
+      "name": "2025-05 page 3",
+      "url": "personnel-snapshots/badf5779-0df2-48f0-a517-3a4c65dc6a73?page=3&page_size=100",
+      "status": 200,
+      "trace": "0a1a03b7-5a34-4062-b273-9c6275e55bb0",
+      "ms": 11,
+      "callback": {
+        "task": "f93670c8-b003-4e9c-b823-0b95be42bdd8",
+        "trace": "0a1a03b7-5a34-4062-b273-9c6275e55bb0"
+      },
+      "result": {
+        "page": 3,
+        "page_size": 100,
+        "total": 240,
+        "rows": 40,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-05-0201",
+            "duty_days": 24,
+            "employee_id": "SIM-E0201",
+            "flight_count": 10,
+            "flight_minutes": 4583,
+            "period_id": "2025-05"
+          },
+          "base_id": "BASE-04",
+          "employee_id": "SIM-E0201",
+          "qualification": "CREW",
+          "team_id": "TEAM-04-02"
+        }
+      }
+    },
+    {
+      "name": "ALL 2025-06",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-06",
+        "scope_type": "ALL",
+        "scope_id": "CO-SIM",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "170a833a-a179-483c-a50d-027feec70575"
+      },
+      "status": 201,
+      "trace": "edeaf19e-60aa-47ec-806f-387080b60b51",
+      "ms": 83,
+      "callback": {
+        "task": "170a833a-a179-483c-a50d-027feec70575",
+        "trace": "edeaf19e-60aa-47ec-806f-387080b60b51"
+      },
+      "result": {
+        "snapshot_id": "dc37c291-f68b-41e0-a0b4-4998e95e795e",
+        "source_version": "527db3162dd6267b77d5c5d7048ac9b58b300c87113588fb607231a5c2b4ac6e",
+        "count": 240,
+        "hash": "2acdf8a96b759ff15fdd3aa1d7a5210cd19a921e3f19f604f9281870d0a0d487",
+        "watermarks": {
+          "BASE-01": 1,
+          "BASE-02": 1,
+          "BASE-03": 1,
+          "BASE-04": 1
+        }
+      }
+    },
+    {
+      "name": "2025-06 page 1",
+      "url": "personnel-snapshots/dc37c291-f68b-41e0-a0b4-4998e95e795e?page=1&page_size=100",
+      "status": 200,
+      "trace": "6f845533-e24e-4482-95db-a7fb52d3db63",
+      "ms": 16,
+      "callback": {
+        "task": "170a833a-a179-483c-a50d-027feec70575",
+        "trace": "6f845533-e24e-4482-95db-a7fb52d3db63"
+      },
+      "result": {
+        "page": 1,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-06-0001",
+            "duty_days": 23,
+            "employee_id": "SIM-E0001",
+            "flight_count": 12,
+            "flight_minutes": 4342,
+            "period_id": "2025-06"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "MANAGER",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "name": "2025-06 page 2",
+      "url": "personnel-snapshots/dc37c291-f68b-41e0-a0b4-4998e95e795e?page=2&page_size=100",
+      "status": 200,
+      "trace": "f4f6654e-dc1e-4d4c-a85e-947442ef6621",
+      "ms": 10,
+      "callback": {
+        "task": "170a833a-a179-483c-a50d-027feec70575",
+        "trace": "f4f6654e-dc1e-4d4c-a85e-947442ef6621"
+      },
+      "result": {
+        "page": 2,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 2,
+            "attendance_revision_id": "SEED-AT-06-0101",
+            "duty_days": 24,
+            "employee_id": "SIM-E0101",
+            "flight_count": 13,
+            "flight_minutes": 4335,
+            "period_id": "2025-06"
+          },
+          "base_id": "BASE-02",
+          "employee_id": "SIM-E0101",
+          "qualification": "CREW",
+          "team_id": "TEAM-02-03"
+        }
+      }
+    },
+    {
+      "name": "2025-06 page 3",
+      "url": "personnel-snapshots/dc37c291-f68b-41e0-a0b4-4998e95e795e?page=3&page_size=100",
+      "status": 200,
+      "trace": "20c9f7ec-567d-4ea7-b2be-530c80f5c936",
+      "ms": 10,
+      "callback": {
+        "task": "170a833a-a179-483c-a50d-027feec70575",
+        "trace": "20c9f7ec-567d-4ea7-b2be-530c80f5c936"
+      },
+      "result": {
+        "page": 3,
+        "page_size": 100,
+        "total": 240,
+        "rows": 40,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-06-0201",
+            "duty_days": 16,
+            "employee_id": "SIM-E0201",
+            "flight_count": 14,
+            "flight_minutes": 3711,
+            "period_id": "2025-06"
+          },
+          "base_id": "BASE-04",
+          "employee_id": "SIM-E0201",
+          "qualification": "CREW",
+          "team_id": "TEAM-04-02"
+        }
+      }
+    },
+    {
+      "name": "ALL 2025-07",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-07",
+        "scope_type": "ALL",
+        "scope_id": "CO-SIM",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "28876c0b-5510-414a-a099-824351227e8f"
+      },
+      "status": 201,
+      "trace": "5019394d-fdaa-43f7-9415-78de62072190",
+      "ms": 81,
+      "callback": {
+        "task": "28876c0b-5510-414a-a099-824351227e8f",
+        "trace": "5019394d-fdaa-43f7-9415-78de62072190"
+      },
+      "result": {
+        "snapshot_id": "86661c17-68fe-423a-8af3-78879f00696f",
+        "source_version": "973079eef2621263a5591b4e40b8609ba17ca51d52fc0ccfbc08d65be463662b",
+        "count": 240,
+        "hash": "10d45298a7dcbe5abd9c8c255abda113eb283fae1c105cdf2ea4059c7ce48b21",
+        "watermarks": {
+          "BASE-01": 1,
+          "BASE-02": 1,
+          "BASE-03": 1,
+          "BASE-04": 1
+        }
+      }
+    },
+    {
+      "name": "2025-07 page 1",
+      "url": "personnel-snapshots/86661c17-68fe-423a-8af3-78879f00696f?page=1&page_size=100",
+      "status": 200,
+      "trace": "ed0497f4-3d30-40b6-979b-6e6b3ceb644f",
+      "ms": 10,
+      "callback": {
+        "task": "28876c0b-5510-414a-a099-824351227e8f",
+        "trace": "ed0497f4-3d30-40b6-979b-6e6b3ceb644f"
+      },
+      "result": {
+        "page": 1,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-07-0001",
+            "duty_days": 20,
+            "employee_id": "SIM-E0001",
+            "flight_count": 12,
+            "flight_minutes": 4764,
+            "period_id": "2025-07"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "MANAGER",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "name": "2025-07 page 2",
+      "url": "personnel-snapshots/86661c17-68fe-423a-8af3-78879f00696f?page=2&page_size=100",
+      "status": 200,
+      "trace": "3d43664e-5049-447b-a88a-939f595969ba",
+      "ms": 10,
+      "callback": {
+        "task": "28876c0b-5510-414a-a099-824351227e8f",
+        "trace": "3d43664e-5049-447b-a88a-939f595969ba"
+      },
+      "result": {
+        "page": 2,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-07-0101",
+            "duty_days": 16,
+            "employee_id": "SIM-E0101",
+            "flight_count": 23,
+            "flight_minutes": 3411,
+            "period_id": "2025-07"
+          },
+          "base_id": "BASE-02",
+          "employee_id": "SIM-E0101",
+          "qualification": "CREW",
+          "team_id": "TEAM-02-03"
+        }
+      }
+    },
+    {
+      "name": "2025-07 page 3",
+      "url": "personnel-snapshots/86661c17-68fe-423a-8af3-78879f00696f?page=3&page_size=100",
+      "status": 200,
+      "trace": "e225f0d3-ffb8-4bda-8438-943c9f8e9c84",
+      "ms": 10,
+      "callback": {
+        "task": "28876c0b-5510-414a-a099-824351227e8f",
+        "trace": "e225f0d3-ffb8-4bda-8438-943c9f8e9c84"
+      },
+      "result": {
+        "page": 3,
+        "page_size": 100,
+        "total": 240,
+        "rows": 40,
+        "first": {
+          "attendance": {
+            "absence_days": 2,
+            "attendance_revision_id": "SEED-AT-07-0201",
+            "duty_days": 18,
+            "employee_id": "SIM-E0201",
+            "flight_count": 17,
+            "flight_minutes": 5376,
+            "period_id": "2025-07"
+          },
+          "base_id": "BASE-04",
+          "employee_id": "SIM-E0201",
+          "qualification": "CREW",
+          "team_id": "TEAM-04-02"
+        }
+      }
+    },
+    {
+      "name": "ALL 2025-08",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-08",
+        "scope_type": "ALL",
+        "scope_id": "CO-SIM",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "a47e8755-381d-41f9-84fc-be1b314dc64a"
+      },
+      "status": 201,
+      "trace": "e81a1f44-c82a-4807-878e-0960a31495aa",
+      "ms": 70,
+      "callback": {
+        "task": "a47e8755-381d-41f9-84fc-be1b314dc64a",
+        "trace": "e81a1f44-c82a-4807-878e-0960a31495aa"
+      },
+      "result": {
+        "snapshot_id": "fc53f04c-3a81-4423-8ae3-e276b7685be4",
+        "source_version": "4dc91d3d458399e4bf1ee705b32050ed6aeebbc436218e2898de70116116a08c",
+        "count": 240,
+        "hash": "3f2a9e4dd1fe4c9bda740bc7d98341ffd129ac875d9a63f19991360ff895db89",
+        "watermarks": {
+          "BASE-01": 1,
+          "BASE-02": 1,
+          "BASE-03": 1,
+          "BASE-04": 1
+        }
+      }
+    },
+    {
+      "name": "2025-08 page 1",
+      "url": "personnel-snapshots/fc53f04c-3a81-4423-8ae3-e276b7685be4?page=1&page_size=100",
+      "status": 200,
+      "trace": "0d9274e4-0ac8-4aca-9fca-2142c9bcf384",
+      "ms": 10,
+      "callback": {
+        "task": "a47e8755-381d-41f9-84fc-be1b314dc64a",
+        "trace": "0d9274e4-0ac8-4aca-9fca-2142c9bcf384"
+      },
+      "result": {
+        "page": 1,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-08-0001",
+            "duty_days": 20,
+            "employee_id": "SIM-E0001",
+            "flight_count": 11,
+            "flight_minutes": 3842,
+            "period_id": "2025-08"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "MANAGER",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "name": "2025-08 page 2",
+      "url": "personnel-snapshots/fc53f04c-3a81-4423-8ae3-e276b7685be4?page=2&page_size=100",
+      "status": 200,
+      "trace": "a431782d-1013-4293-b3dd-ffe25228a8ac",
+      "ms": 9,
+      "callback": {
+        "task": "a47e8755-381d-41f9-84fc-be1b314dc64a",
+        "trace": "a431782d-1013-4293-b3dd-ffe25228a8ac"
+      },
+      "result": {
+        "page": 2,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-08-0101",
+            "duty_days": 20,
+            "employee_id": "SIM-E0101",
+            "flight_count": 18,
+            "flight_minutes": 3392,
+            "period_id": "2025-08"
+          },
+          "base_id": "BASE-02",
+          "employee_id": "SIM-E0101",
+          "qualification": "CREW",
+          "team_id": "TEAM-02-03"
+        }
+      }
+    },
+    {
+      "name": "2025-08 page 3",
+      "url": "personnel-snapshots/fc53f04c-3a81-4423-8ae3-e276b7685be4?page=3&page_size=100",
+      "status": 200,
+      "trace": "2e1be08a-cf7c-42ea-a058-0b2dbb66378f",
+      "ms": 14,
+      "callback": {
+        "task": "a47e8755-381d-41f9-84fc-be1b314dc64a",
+        "trace": "2e1be08a-cf7c-42ea-a058-0b2dbb66378f"
+      },
+      "result": {
+        "page": 3,
+        "page_size": 100,
+        "total": 240,
+        "rows": 40,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-08-0201",
+            "duty_days": 19,
+            "employee_id": "SIM-E0201",
+            "flight_count": 17,
+            "flight_minutes": 3695,
+            "period_id": "2025-08"
+          },
+          "base_id": "BASE-04",
+          "employee_id": "SIM-E0201",
+          "qualification": "CREW",
+          "team_id": "TEAM-04-02"
+        }
+      }
+    },
+    {
+      "name": "ALL 2025-09",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-09",
+        "scope_type": "ALL",
+        "scope_id": "CO-SIM",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "961ead03-ea96-42c4-9567-b7f1d95614be"
+      },
+      "status": 201,
+      "trace": "9220336c-5110-4c19-a0c5-10a4b76cb11c",
+      "ms": 70,
+      "callback": {
+        "task": "961ead03-ea96-42c4-9567-b7f1d95614be",
+        "trace": "9220336c-5110-4c19-a0c5-10a4b76cb11c"
+      },
+      "result": {
+        "snapshot_id": "1c86f760-e948-4084-ad30-d0bada5c7ea1",
+        "source_version": "471f5c03979fa34c9c092826b17ae5b5cc7fd473c8e23dd0f3d8cc2009866847",
+        "count": 240,
+        "hash": "eb6cc09528cf60806585d32c1740c53c6a723060c45a0d7c180bf82fdb91c147",
+        "watermarks": {
+          "BASE-01": 1,
+          "BASE-02": 1,
+          "BASE-03": 1,
+          "BASE-04": 1
+        }
+      }
+    },
+    {
+      "name": "2025-09 page 1",
+      "url": "personnel-snapshots/1c86f760-e948-4084-ad30-d0bada5c7ea1?page=1&page_size=100",
+      "status": 200,
+      "trace": "7aaba7f3-c32f-4fda-a074-ae52c7f3fd70",
+      "ms": 12,
+      "callback": {
+        "task": "961ead03-ea96-42c4-9567-b7f1d95614be",
+        "trace": "7aaba7f3-c32f-4fda-a074-ae52c7f3fd70"
+      },
+      "result": {
+        "page": 1,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 2,
+            "attendance_revision_id": "SEED-AT-09-0001",
+            "duty_days": 21,
+            "employee_id": "SIM-E0001",
+            "flight_count": 19,
+            "flight_minutes": 5892,
+            "period_id": "2025-09"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "MANAGER",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "name": "2025-09 page 2",
+      "url": "personnel-snapshots/1c86f760-e948-4084-ad30-d0bada5c7ea1?page=2&page_size=100",
+      "status": 200,
+      "trace": "343fa82f-8830-46f6-a9ba-91847a97c941",
+      "ms": 15,
+      "callback": {
+        "task": "961ead03-ea96-42c4-9567-b7f1d95614be",
+        "trace": "343fa82f-8830-46f6-a9ba-91847a97c941"
+      },
+      "result": {
+        "page": 2,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-09-0101",
+            "duty_days": 24,
+            "employee_id": "SIM-E0101",
+            "flight_count": 11,
+            "flight_minutes": 3231,
+            "period_id": "2025-09"
+          },
+          "base_id": "BASE-02",
+          "employee_id": "SIM-E0101",
+          "qualification": "CREW",
+          "team_id": "TEAM-02-03"
+        }
+      }
+    },
+    {
+      "name": "2025-09 page 3",
+      "url": "personnel-snapshots/1c86f760-e948-4084-ad30-d0bada5c7ea1?page=3&page_size=100",
+      "status": 200,
+      "trace": "d116af9e-e89f-4b8b-b55b-c58dcd2b4bea",
+      "ms": 10,
+      "callback": {
+        "task": "961ead03-ea96-42c4-9567-b7f1d95614be",
+        "trace": "d116af9e-e89f-4b8b-b55b-c58dcd2b4bea"
+      },
+      "result": {
+        "page": 3,
+        "page_size": 100,
+        "total": 240,
+        "rows": 40,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-09-0201",
+            "duty_days": 16,
+            "employee_id": "SIM-E0201",
+            "flight_count": 10,
+            "flight_minutes": 2676,
+            "period_id": "2025-09"
+          },
+          "base_id": "BASE-04",
+          "employee_id": "SIM-E0201",
+          "qualification": "CREW",
+          "team_id": "TEAM-04-02"
+        }
+      }
+    },
+    {
+      "name": "ALL 2025-10",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-10",
+        "scope_type": "ALL",
+        "scope_id": "CO-SIM",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "7f9b8905-87c8-4ea1-a41a-39022984349a"
+      },
+      "status": 201,
+      "trace": "e8039a68-b0b6-46cd-a442-ceeb961e7e70",
+      "ms": 77,
+      "callback": {
+        "task": "7f9b8905-87c8-4ea1-a41a-39022984349a",
+        "trace": "e8039a68-b0b6-46cd-a442-ceeb961e7e70"
+      },
+      "result": {
+        "snapshot_id": "68b58829-fb13-45fa-a54c-36cf1c7cdbe7",
+        "source_version": "3d9512d43645e8881033b6779f61b017305b1b30cd77a985e1c4ea4f29c0ab16",
+        "count": 240,
+        "hash": "5523a6cd1bd5672eae74e7070b0281dc93e6321f594cad8774c8e31012a58543",
+        "watermarks": {
+          "BASE-01": 1,
+          "BASE-02": 1,
+          "BASE-03": 1,
+          "BASE-04": 1
+        }
+      }
+    },
+    {
+      "name": "2025-10 page 1",
+      "url": "personnel-snapshots/68b58829-fb13-45fa-a54c-36cf1c7cdbe7?page=1&page_size=100",
+      "status": 200,
+      "trace": "f02a49b4-ed21-4374-8b41-09270a9cccd7",
+      "ms": 9,
+      "callback": {
+        "task": "7f9b8905-87c8-4ea1-a41a-39022984349a",
+        "trace": "f02a49b4-ed21-4374-8b41-09270a9cccd7"
+      },
+      "result": {
+        "page": 1,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 2,
+            "attendance_revision_id": "SEED-AT-10-0001",
+            "duty_days": 18,
+            "employee_id": "SIM-E0001",
+            "flight_count": 17,
+            "flight_minutes": 4024,
+            "period_id": "2025-10"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "MANAGER",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "name": "2025-10 page 2",
+      "url": "personnel-snapshots/68b58829-fb13-45fa-a54c-36cf1c7cdbe7?page=2&page_size=100",
+      "status": 200,
+      "trace": "a901d5b5-c0b2-4d0f-acfb-e85f21d66cce",
+      "ms": 9,
+      "callback": {
+        "task": "7f9b8905-87c8-4ea1-a41a-39022984349a",
+        "trace": "a901d5b5-c0b2-4d0f-acfb-e85f21d66cce"
+      },
+      "result": {
+        "page": 2,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-10-0101",
+            "duty_days": 20,
+            "employee_id": "SIM-E0101",
+            "flight_count": 9,
+            "flight_minutes": 4770,
+            "period_id": "2025-10"
+          },
+          "base_id": "BASE-02",
+          "employee_id": "SIM-E0101",
+          "qualification": "CREW",
+          "team_id": "TEAM-02-03"
+        }
+      }
+    },
+    {
+      "name": "2025-10 page 3",
+      "url": "personnel-snapshots/68b58829-fb13-45fa-a54c-36cf1c7cdbe7?page=3&page_size=100",
+      "status": 200,
+      "trace": "23a535c6-380c-4a0d-8e15-45c2ba809963",
+      "ms": 9,
+      "callback": {
+        "task": "7f9b8905-87c8-4ea1-a41a-39022984349a",
+        "trace": "23a535c6-380c-4a0d-8e15-45c2ba809963"
+      },
+      "result": {
+        "page": 3,
+        "page_size": 100,
+        "total": 240,
+        "rows": 40,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-10-0201",
+            "duty_days": 23,
+            "employee_id": "SIM-E0201",
+            "flight_count": 9,
+            "flight_minutes": 3502,
+            "period_id": "2025-10"
+          },
+          "base_id": "BASE-04",
+          "employee_id": "SIM-E0201",
+          "qualification": "CREW",
+          "team_id": "TEAM-04-02"
+        }
+      }
+    },
+    {
+      "name": "ALL 2025-11",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-11",
+        "scope_type": "ALL",
+        "scope_id": "CO-SIM",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "b3d90a12-88c3-45e2-a4cf-5c163b2d2409"
+      },
+      "status": 201,
+      "trace": "f7797ba0-cf23-4b76-8f69-0ac790b15ad6",
+      "ms": 83,
+      "callback": {
+        "task": "b3d90a12-88c3-45e2-a4cf-5c163b2d2409",
+        "trace": "f7797ba0-cf23-4b76-8f69-0ac790b15ad6"
+      },
+      "result": {
+        "snapshot_id": "77263f17-968a-4ceb-ade5-09061b0f7a23",
+        "source_version": "08a2d68c636e0819826c4d23c20feaeb0a20878e04b9b923e91478fdd014f4a6",
+        "count": 240,
+        "hash": "95577f38b5092874042e9ccf7c0fe8f63574785b829cf330274a09decdccbfdb",
+        "watermarks": {
+          "BASE-01": 1,
+          "BASE-02": 1,
+          "BASE-03": 1,
+          "BASE-04": 1
+        }
+      }
+    },
+    {
+      "name": "2025-11 page 1",
+      "url": "personnel-snapshots/77263f17-968a-4ceb-ade5-09061b0f7a23?page=1&page_size=100",
+      "status": 200,
+      "trace": "05fbaf1f-84c1-470a-8afb-041375fc753c",
+      "ms": 9,
+      "callback": {
+        "task": "b3d90a12-88c3-45e2-a4cf-5c163b2d2409",
+        "trace": "05fbaf1f-84c1-470a-8afb-041375fc753c"
+      },
+      "result": {
+        "page": 1,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-11-0001",
+            "duty_days": 24,
+            "employee_id": "SIM-E0001",
+            "flight_count": 19,
+            "flight_minutes": 3567,
+            "period_id": "2025-11"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "MANAGER",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "name": "2025-11 page 2",
+      "url": "personnel-snapshots/77263f17-968a-4ceb-ade5-09061b0f7a23?page=2&page_size=100",
+      "status": 200,
+      "trace": "35f8617c-ec18-48de-b99e-6b0e229dc651",
+      "ms": 11,
+      "callback": {
+        "task": "b3d90a12-88c3-45e2-a4cf-5c163b2d2409",
+        "trace": "35f8617c-ec18-48de-b99e-6b0e229dc651"
+      },
+      "result": {
+        "page": 2,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-11-0101",
+            "duty_days": 24,
+            "employee_id": "SIM-E0101",
+            "flight_count": 18,
+            "flight_minutes": 4815,
+            "period_id": "2025-11"
+          },
+          "base_id": "BASE-02",
+          "employee_id": "SIM-E0101",
+          "qualification": "CREW",
+          "team_id": "TEAM-02-03"
+        }
+      }
+    },
+    {
+      "name": "2025-11 page 3",
+      "url": "personnel-snapshots/77263f17-968a-4ceb-ade5-09061b0f7a23?page=3&page_size=100",
+      "status": 200,
+      "trace": "634335a7-21a5-45cd-84d4-7dc9c4499cd4",
+      "ms": 9,
+      "callback": {
+        "task": "b3d90a12-88c3-45e2-a4cf-5c163b2d2409",
+        "trace": "634335a7-21a5-45cd-84d4-7dc9c4499cd4"
+      },
+      "result": {
+        "page": 3,
+        "page_size": 100,
+        "total": 240,
+        "rows": 40,
+        "first": {
+          "attendance": {
+            "absence_days": 3,
+            "attendance_revision_id": "SEED-AT-11-0201",
+            "duty_days": 16,
+            "employee_id": "SIM-E0201",
+            "flight_count": 19,
+            "flight_minutes": 2997,
+            "period_id": "2025-11"
+          },
+          "base_id": "BASE-04",
+          "employee_id": "SIM-E0201",
+          "qualification": "CREW",
+          "team_id": "TEAM-04-02"
+        }
+      }
+    },
+    {
+      "name": "ALL 2025-12",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-12",
+        "scope_type": "ALL",
+        "scope_id": "CO-SIM",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "e3fa9067-014f-461b-be08-269151865b81"
+      },
+      "status": 201,
+      "trace": "7de202eb-bd57-4f44-abf6-0d28113a3400",
+      "ms": 61,
+      "callback": {
+        "task": "e3fa9067-014f-461b-be08-269151865b81",
+        "trace": "7de202eb-bd57-4f44-abf6-0d28113a3400"
+      },
+      "result": {
+        "snapshot_id": "48c97240-c1a7-4ee6-af75-44ae844e55e5",
+        "source_version": "ef6fe2b83faa78547cc7a948093b8b9d58a14415ea08bb87fb37a3f6cd694afb",
+        "count": 240,
+        "hash": "dc240535ac0749ca014cb037d88ae57e0cfbd56727a0b2dfeca8b44eceaf2c9d",
+        "watermarks": {
+          "BASE-01": 1,
+          "BASE-02": 1,
+          "BASE-03": 1,
+          "BASE-04": 1
+        }
+      }
+    },
+    {
+      "name": "2025-12 page 1",
+      "url": "personnel-snapshots/48c97240-c1a7-4ee6-af75-44ae844e55e5?page=1&page_size=100",
+      "status": 200,
+      "trace": "8dd1079a-063a-4846-9762-48ffa764ca61",
+      "ms": 12,
+      "callback": {
+        "task": "e3fa9067-014f-461b-be08-269151865b81",
+        "trace": "8dd1079a-063a-4846-9762-48ffa764ca61"
+      },
+      "result": {
+        "page": 1,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-12-0001",
+            "duty_days": 24,
+            "employee_id": "SIM-E0001",
+            "flight_count": 21,
+            "flight_minutes": 4169,
+            "period_id": "2025-12"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "MANAGER",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "name": "2025-12 page 2",
+      "url": "personnel-snapshots/48c97240-c1a7-4ee6-af75-44ae844e55e5?page=2&page_size=100",
+      "status": 200,
+      "trace": "a784ae70-b7ef-4907-970b-70429646850a",
+      "ms": 11,
+      "callback": {
+        "task": "e3fa9067-014f-461b-be08-269151865b81",
+        "trace": "a784ae70-b7ef-4907-970b-70429646850a"
+      },
+      "result": {
+        "page": 2,
+        "page_size": 100,
+        "total": 240,
+        "rows": 100,
+        "first": {
+          "attendance": {
+            "absence_days": 1,
+            "attendance_revision_id": "SEED-AT-12-0101",
+            "duty_days": 22,
+            "employee_id": "SIM-E0101",
+            "flight_count": 14,
+            "flight_minutes": 4444,
+            "period_id": "2025-12"
+          },
+          "base_id": "BASE-02",
+          "employee_id": "SIM-E0101",
+          "qualification": "CREW",
+          "team_id": "TEAM-02-03"
+        }
+      }
+    },
+    {
+      "name": "2025-12 page 3",
+      "url": "personnel-snapshots/48c97240-c1a7-4ee6-af75-44ae844e55e5?page=3&page_size=100",
+      "status": 200,
+      "trace": "7349c319-9462-4ffd-9c32-a93c82699b35",
+      "ms": 9,
+      "callback": {
+        "task": "e3fa9067-014f-461b-be08-269151865b81",
+        "trace": "7349c319-9462-4ffd-9c32-a93c82699b35"
+      },
+      "result": {
+        "page": 3,
+        "page_size": 100,
+        "total": 240,
+        "rows": 40,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-12-0201",
+            "duty_days": 22,
+            "employee_id": "SIM-E0201",
+            "flight_count": 10,
+            "flight_minutes": 5221,
+            "period_id": "2025-12"
+          },
+          "base_id": "BASE-04",
+          "employee_id": "SIM-E0201",
+          "qualification": "CREW",
+          "team_id": "TEAM-04-02"
+        }
+      }
+    },
+    {
+      "name": "restart replay",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "TASK-01"
+      },
+      "status": 201,
+      "trace": "a75b5992-b137-4be9-bbd3-b64a5fef7238",
+      "ms": 188,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "a75b5992-b137-4be9-bbd3-b64a5fef7238"
+      },
+      "result": {
+        "snapshot_id": "03cb6237-312b-4b05-9df6-9831fe03a2cd",
+        "source_version": "96759b40a9334bd56b36a13b41f5e9dd468f552480b9fc1dcfb9ed848e7ca0bc",
+        "count": 60,
+        "hash": "f8f7ae5e7a405105bd84e1274e98314e120be01d3d7b5b011d6cb636497e0924",
+        "watermarks": {
+          "BASE-01": 1
+        }
+      }
+    },
+    {
+      "name": "changed version",
+      "url": "input-versions?period_id=2025-03&scope_type=BASE&scope_id=BASE-01",
+      "status": 200,
+      "trace": "ba088177-f94e-4f34-ada3-2c2f290a3cfd",
+      "ms": 10,
+      "result": {
+        "period_id": "2025-03",
+        "source_version": "eaa059c402f43748f9103f4df537831a0205b3fd3bfb848ddaae69c9de49eed0",
+        "watermarks": {
+          "BASE-01": 2
+        }
+      }
+    },
+    {
+      "name": "frozen page",
+      "url": "personnel-snapshots/03cb6237-312b-4b05-9df6-9831fe03a2cd?page=1&page_size=100",
+      "status": 200,
+      "trace": "c49f1abd-1d14-4b3f-9822-fd5b7101e8a2",
+      "ms": 22,
+      "callback": {
+        "task": "TASK-01",
+        "trace": "c49f1abd-1d14-4b3f-9822-fd5b7101e8a2"
+      },
+      "result": {
+        "page": 1,
+        "page_size": 100,
+        "total": 60,
+        "rows": 60,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "SEED-AT-03-0001",
+            "duty_days": 19,
+            "employee_id": "SIM-E0001",
+            "flight_count": 10,
+            "flight_minutes": 4071,
+            "period_id": "2025-03"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "MANAGER",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "name": "new task",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "other"
+      },
+      "status": 201,
+      "trace": "b316b35d-da2a-4380-9f32-73c6b8da38a8",
+      "ms": 46,
+      "callback": {
+        "task": "other",
+        "trace": "b316b35d-da2a-4380-9f32-73c6b8da38a8"
+      },
+      "result": {
+        "snapshot_id": "f0b39996-c8db-451e-aa32-fcda6328773b",
+        "source_version": "ca77523e7baaa423b2b3cd49c0c7a334c78ecda16c623a29a15bf2206e3bbc64",
+        "count": 60,
+        "hash": "ed2c82dabe793fa64ade56f48f6f42642d7b64b290d8520c1838126004a8911e",
+        "watermarks": {
+          "BASE-01": 3
+        }
+      }
+    },
+    {
+      "name": "revised page",
+      "url": "personnel-snapshots/f0b39996-c8db-451e-aa32-fcda6328773b?page=1&page_size=100",
+      "status": 200,
+      "trace": "be77db98-6d73-46e3-a516-7866db8906fa",
+      "ms": 11,
+      "callback": {
+        "task": "other",
+        "trace": "be77db98-6d73-46e3-a516-7866db8906fa"
+      },
+      "result": {
+        "page": 1,
+        "page_size": 100,
+        "total": 60,
+        "rows": 60,
+        "first": {
+          "attendance": {
+            "absence_days": 0,
+            "attendance_revision_id": "T-R2",
+            "duty_days": 0,
+            "employee_id": "SIM-E0001",
+            "flight_count": 0,
+            "flight_minutes": 0,
+            "period_id": "2025-03"
+          },
+          "base_id": "BASE-01",
+          "employee_id": "SIM-E0001",
+          "qualification": "CREW",
+          "team_id": "TEAM-01-01"
+        }
+      }
+    },
+    {
+      "name": "missing attendance",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-03",
+        "scope_type": "BASE",
+        "scope_id": "BASE-01",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "missing"
+      },
+      "status": 422,
+      "trace": "60463f2f-1173-433e-9743-e842e8d7d01a",
+      "ms": 25,
+      "callback": {
+        "task": "missing",
+        "trace": "60463f2f-1173-433e-9743-e842e8d7d01a"
+      },
+      "result": {
+        "code": "MISSING_ATTENDANCE",
+        "details": [
+          {
+            "employee_id": "SIM-E0001"
+          }
+        ],
+        "traceId": "60463f2f-1173-433e-9743-e842e8d7d01a",
+        "message": "缺失生效考勤，已阻断快照创建"
+      }
+    },
+    {
+      "name": "undated references",
+      "url": "employee-references",
+      "status": 200,
+      "trace": "64347340-3489-437f-9277-80ef09ab177b",
+      "ms": 11,
+      "result": {
+        "rows": 241,
+        "first": {
+          "employee_id": "NEW5",
+          "base_id": "BASE-05",
+          "team_id": "T5",
+          "qualification": "MANAGER"
+        }
+      }
+    },
+    {
+      "name": "before hire",
+      "url": "employee-references?period_id=2025-06",
+      "status": 200,
+      "trace": "38d94338-4989-4b47-83ef-7dd773f5e0fb",
+      "ms": 6,
+      "result": {
+        "rows": 240,
+        "first": {
+          "employee_id": "SIM-E0001",
+          "base_id": "BASE-01",
+          "team_id": "TEAM-01-01",
+          "qualification": "CREW"
+        }
+      }
+    },
+    {
+      "name": "after hire",
+      "url": "employee-references?period_id=2025-07",
+      "status": 200,
+      "trace": "f688c4f1-9644-4f7e-a646-c03127324765",
+      "ms": 6,
+      "result": {
+        "rows": 241,
+        "first": {
+          "employee_id": "NEW5",
+          "base_id": "BASE-05",
+          "team_id": "T5",
+          "qualification": "MANAGER"
+        }
+      }
+    },
+    {
+      "name": "new base version",
+      "url": "input-versions?period_id=2025-07&scope_type=BASE&scope_id=BASE-05",
+      "status": 200,
+      "trace": "8e7770e6-4f2d-4454-8de8-fbc2fcb8ade7",
+      "ms": 6,
+      "result": {
+        "period_id": "2025-07",
+        "source_version": "7ee7f6bd15aa09257edc28e8ba808b86e55399022b354fe0ba3cd5828ba33fa7",
+        "watermarks": {
+          "BASE-05": 1
+        }
+      }
+    },
+    {
+      "name": "new base missing",
+      "url": "personnel-snapshots",
+      "input": {
+        "period_id": "2025-07",
+        "scope_type": "BASE",
+        "scope_id": "BASE-05",
+        "operator_id": "performance-operator",
+        "rule_set_version": "CABIN-1.1",
+        "task_id": "new5"
+      },
+      "status": 422,
+      "trace": "8d4218f1-b47b-4644-b494-841d1b9cb513",
+      "ms": 15,
+      "callback": {
+        "task": "new5",
+        "trace": "8d4218f1-b47b-4644-b494-841d1b9cb513"
+      },
+      "result": {
+        "code": "MISSING_ATTENDANCE",
+        "details": [
+          {
+            "employee_id": "NEW5"
+          }
+        ],
+        "traceId": "8d4218f1-b47b-4644-b494-841d1b9cb513",
+        "message": "缺失生效考勤，已阻断快照创建"
+      }
+    }
+  ]
+}

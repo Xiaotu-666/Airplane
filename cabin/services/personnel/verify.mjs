@@ -22,7 +22,20 @@ const roles={
   self:['EMPLOYEE','SELF',null,'SIM-E0001'], audit:['AUDITOR','ALL']
 }
 const tokens=new Map(Object.keys(roles).map(k=>[k,uuid()]))
+const snapshots=process.argv.includes('--snapshots')
+const performanceToken=uuid(),personnelToken=uuid(),grants=new Map(),callbacks=[]
 const identity=createServer((req,res)=>{
+  if(snapshots && req.url.startsWith('/internal/v1/calculation-tasks/')){
+    if(req.headers.authorization!=='Bearer '+personnelToken||req.headers['x-service-name']!=='personnel'){
+      res.writeHead(401);return res.end()
+    }
+    const task=req.url.match(/^\/internal\/v1\/calculation-tasks\/([^/]+)\/authorization$/)?.[1]
+    callbacks.push({task,trace:req.headers['x-trace-id']})
+    const grant=grants.get(task)
+    if(grant==='offline'){res.writeHead(503);return res.end()}
+    res.writeHead(200,{'content-type':'application/json'})
+    return res.end(JSON.stringify(grant||{authorized:false,base_ids:[]}))
+  }
   const key=[...tokens.keys()].find(k=>req.headers.authorization==='Bearer '+tokens.get(k))
   if(!key){res.writeHead(401);return res.end()}
   const [role,scope,team_id,employee_id]=roles[key]
@@ -47,6 +60,8 @@ async function ready(proc,check){
 }
 async function stop(p){if(p&&p.exitCode===null&&p.signalCode===null){const done=once(p,'exit');p.kill();await done}}
 const env={...process.env,SERVER_ADDRESS:'127.0.0.1',SERVER_PORT:String(apiPort),
+  CABIN_TOKEN_PERFORMANCE:snapshots?performanceToken:'',CABIN_TOKEN_PERSONNEL:snapshots?personnelToken:'',
+  PERFORMANCE_URL:'http://127.0.0.1:'+idPort,
   PERSONNEL_DB_URL:'jdbc:mysql://127.0.0.1:'+dbPort+'/personnel_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true',
   PERSONNEL_DB_USER:'personnel_app',PERSONNEL_DB_PASSWORD:pass,
   PERSONNEL_MIGRATION_USER:'personnel_migration',PERSONNEL_MIGRATION_PASSWORD:migration,
@@ -87,9 +102,9 @@ try{
   if(process.argv.includes('--demo')){
     const {demo}=await import('../../frontend/demo.mjs')
     await demo(api,tokens)
-  }else if(process.argv.includes('--attendance')){
-    const {verify}=await import('./verify-attendance.mjs')
-    await verify({api,tokens,target,jar,query:q=>sql('USE personnel_db; '+q),restart:async()=>{
+  }else if(snapshots||process.argv.includes('--attendance')){
+    const {verify}=await import(snapshots?'./verify-snapshots.mjs':'./verify-attendance.mjs')
+    await verify({api,tokens,target,jar,grants,callbacks,performanceToken,query:q=>sql('USE personnel_db; '+q),restart:async()=>{
       await stop(app)
       await assert.rejects(fetch(api+'/actuator/health'))
       await start()

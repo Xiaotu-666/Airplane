@@ -7,8 +7,11 @@ import java.time.temporal.ChronoUnit;
 
 public record AttendancePolicy(LocalDate start,LocalDate end) {
     // CABIN-1.1 发布的 12 个考核月，绩效服务拥有周期主数据。
+    public static final java.util.List<String> MONTHS=java.util.stream.IntStream.rangeClosed(1,12)
+        .mapToObj(month->YearMonth.of(2025,month).toString()).toList();
+
     public static AttendancePolicy period(String id) {
-        if (id==null || !id.matches("2025-(0[1-9]|1[0-2])"))
+        if (id==null || !MONTHS.contains(id))
             throw new Problem(422,"UNKNOWN_PERIOD","考核月须在 2025-01 至 2025-12 内");
         var month=YearMonth.parse(id);
         return new AttendancePolicy(month.minusMonths(1).atDay(26),month.atDay(25));
