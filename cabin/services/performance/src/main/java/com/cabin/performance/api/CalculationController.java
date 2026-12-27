@@ -5,6 +5,7 @@ import com.cabin.performance.application.CalculationService.AggregateRequest;
 import com.cabin.performance.application.CalculationService.MonthlyRequest;
 import com.cabin.performance.application.CalculationService.Task;
 import com.cabin.performance.application.CalculationService.Version;
+import com.cabin.performance.application.VersionLifecycle;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,9 +24,11 @@ import java.util.UUID;
 @RequestMapping("/api/v1")
 public class CalculationController {
     private final CalculationService service;
+    private final VersionLifecycle versions;
 
-    public CalculationController(CalculationService service) {
+    public CalculationController(CalculationService service, VersionLifecycle versions) {
         this.service = service;
+        this.versions = versions;
     }
 
     @PostMapping("/calculations/monthly")
@@ -52,9 +55,15 @@ public class CalculationController {
         return service.version(principal.getName(), versionId);
     }
 
+    @GetMapping("/result-versions/{versionId}/employees/{employeeId}")
+    public VersionLifecycle.EmployeeResult employee(Principal principal, @PathVariable String versionId,
+                                                   @PathVariable String employeeId) {
+        return versions.employee(versionId, employeeId, principal.getName());
+    }
+
     static String traceId(HttpServletRequest request) {
         String trace = request.getHeader("X-Trace-Id");
-        if (trace == null || trace.isBlank()) {
+        if (trace == null || !trace.matches("[A-Za-z0-9._:-]{1,100}")) {
             trace = (String) request.getAttribute("traceId");
             if (trace == null) {
                 trace = UUID.randomUUID().toString();

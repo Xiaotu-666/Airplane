@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.util.List;
 import java.util.Map;
 
-@RestControllerAdvice(assignableTypes = {CalculationController.class, LocalSnapshotController.class})
+@RestControllerAdvice(basePackageClasses = CalculationController.class)
 public class CalculationErrors {
     @ExceptionHandler(CalculationException.class)
     ResponseEntity<Map<String, Object>> calculation(CalculationException error, HttpServletRequest request) {

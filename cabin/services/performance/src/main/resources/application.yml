@@ -16,12 +16,23 @@ spring:
     user:
       name: ${PERFORMANCE_OPERATOR:performance-operator}
       password: ${PERFORMANCE_OPERATOR_PASSWORD}
+      roles: USER
   jackson:
     property-naming-strategy: SNAKE_CASE
     deserialization:
       fail-on-unknown-properties: true
 
 performance:
+  operator-scope: ${PERFORMANCE_OPERATOR_SCOPE:ALL:CO-SIM}
+  sources:
+    enabled: ${PERFORMANCE_REMOTE_SOURCES:false}
+    personnel-url: ${PERSONNEL_URL:http://127.0.0.1:8082}
+    event-url: ${EVENT_URL:http://127.0.0.1:8083}
+    token: ${CABIN_TOKEN_PERFORMANCE:}
+  tokens:
+    personnel: ${CABIN_TOKEN_PERSONNEL:}
+    event: ${CABIN_TOKEN_EVENT:}
+    workflow: ${CABIN_TOKEN_WORKFLOW:}
   worker:
     enabled: true
     delay-ms: 250

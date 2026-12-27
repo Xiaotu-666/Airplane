@@ -5,6 +5,8 @@ import com.cabin.performance.application.CalculationWorker.Job;
 import com.cabin.performance.application.SnapshotStore.InputSnapshot;
 import com.cabin.performance.domain.PerformanceCalculator;
 import com.cabin.performance.domain.PerformanceCalculator.*;
+import com.cabin.performance.infrastructure.SourceClient.Input;
+import com.cabin.performance.infrastructure.SourceClient.Source;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -28,9 +30,9 @@ import static com.cabin.performance.application.CalculationService.invalid;
 @Repository
 class ResultStore {
     sealed interface Calculation permits Monthly, Aggregate {}
-    record Monthly(InputSnapshot snapshot, List<MonthlyResult> rows) implements Calculation {}
+    record Monthly(InputSnapshot snapshot, Input remote, List<MonthlyResult> rows) implements Calculation {}
     record Aggregate(Map<String, Employee> roster, Map<YearMonth, String> versions,
-                     List<AggregateResult> rows) implements Calculation {}
+                     List<AggregateResult> rows, Map<String, String> teams) implements Calculation {}
 
     private final PerformanceCalculator calculator = new PerformanceCalculator();
     private final JdbcTemplate jdbc;
@@ -45,23 +47,33 @@ class ResultStore {
         this.json = json;
     }
 
-    Calculation calculate(Job job) {
+    Calculation calculate(Job job, Input remote) {
         if ("MONTHLY".equals(job.operation())) {
-            InputSnapshot input = snapshots.load(job.snapshotId());
+            InputSnapshot input = remote == null ? snapshots.load(job.snapshotId()) : remote.snapshot();
             var rows = calculator.monthly(YearMonth.parse(job.periodKey()), input.employees(),
                     input.attendance(), input.events());
-            return new Monthly(input, rows);
+            return new Monthly(input, remote, rows);
         }
         return aggregate(job);
     }
 
     private Aggregate aggregate(Job job) {
-        AggregateRequest request = json.readValue(job.payload(), AggregateRequest.class);
-        int year = Integer.parseInt(request.cycleId().substring(0, 4));
-        Cycle cycle = Cycle.valueOf(request.cycleId().substring(5));
+        List<String> ids = job.rebuildVersionId() == null
+                ? json.readValue(job.payload(), AggregateRequest.class).monthlyVersionIds()
+                : jdbc.queryForList("""
+                        SELECT DISTINCT COALESCE(m.replacement_version_id,m.version_id)
+                        FROM aggregate_dependency d JOIN result_version m ON m.version_id=d.monthly_version_id
+                        WHERE d.aggregate_version_id=? ORDER BY 1
+                        """, String.class, job.rebuildVersionId());
+        int year = Integer.parseInt(job.periodKey().substring(0, 4));
+        Cycle cycle = Cycle.valueOf(job.periodKey().substring(5));
+        if (ids.size() != (cycle == Cycle.Y ? 12 : 6)) {
+            throw invalid("INVALID_MONTHLY_VERSION", "周期依赖月份不完整");
+        }
         int first = cycle == Cycle.H2 ? 7 : 1;
         Map<YearMonth, String> versions = new LinkedHashMap<>();
         Map<String, Employee> roster = new LinkedHashMap<>();
+        Map<String, String> teams = new HashMap<>();
         List<MonthlyResult> monthly = new ArrayList<>();
         // Read all pinned monthly details in one query. A missing, stale or foreign version blocks the cycle.
         named.query("""
@@ -69,9 +81,10 @@ class ResultStore {
                 JOIN calc_task t ON t.task_id=v.task_id
                 JOIN result_detail d ON d.version_id=v.version_id
                 WHERE v.version_id IN (:ids) AND v.scope_type=:type AND v.scope_id=:scope
-                  AND t.operator_id=:operator AND t.operation='MONTHLY' AND v.calc_status='CALCULATED'
+                  AND (t.operator_id=:operator OR t.original_version_id IS NOT NULL)
+                  AND t.operation='MONTHLY' AND v.calc_status='CALCULATED'
                 ORDER BY v.period_key,d.employee_id
-                """, Map.of("ids", request.monthlyVersionIds(), "type", job.scopeType(),
+                """, Map.of("ids", ids, "type", job.scopeType(),
                 "scope", job.scopeId(), "operator", job.operator()), rs -> {
             YearMonth period = YearMonth.parse(rs.getString("period_key"));
             String version = rs.getString("version_id");
@@ -80,6 +93,7 @@ class ResultStore {
                 throw invalid("INVALID_MONTHLY_VERSION", "同一月份不能指定多个版本");
             }
             String id = rs.getString("employee_id");
+            teams.put(id, rs.getString("team_id"));
             Employee employee = new Employee(id, rs.getString("base_id"),
                     Qualification.valueOf(rs.getString("qualification")));
             Employee prior = roster.putIfAbsent(id, employee);
@@ -93,16 +107,27 @@ class ResultStore {
                     rs.getBigDecimal("total_score"), rs.getInt("flight_minutes"), rs.getObject("rank_no", Integer.class),
                     rs.getObject("group_size", Integer.class), rs.getString("grade")));
         });
-        for (int i = 0; i < request.monthlyVersionIds().size(); i++) {
+        for (int i = 0; i < ids.size(); i++) {
             if (!versions.containsKey(YearMonth.of(year, first + i))) {
                 throw invalid("INVALID_MONTHLY_VERSION", "月度版本缺失、过期或范围不匹配");
             }
         }
-        return new Aggregate(roster, versions, calculator.aggregate(year, cycle, roster.values(), monthly));
+        return new Aggregate(roster, versions, calculator.aggregate(year, cycle, roster.values(), monthly), teams);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void save(Job job, Calculation calculation) {
+        if (calculation instanceof Aggregate aggregate) {
+            // A correction may have committed while the cycle was being calculated.
+            var ids = aggregate.versions().values();
+            var active = named.queryForList("""
+                    SELECT version_id FROM result_version WHERE version_id IN (:ids)
+                      AND calc_status='CALCULATED' ORDER BY version_id FOR SHARE
+                    """, Map.of("ids", ids), String.class);
+            if (active.size() != ids.size()) {
+                throw new CalculationException(409, "SOURCE_STALE", "月度版本已过期");
+            }
+        }
         String versionId = UUID.randomUUID().toString();
         // The counter row stays locked until the results and task terminal state commit together.
         jdbc.update("""
@@ -124,14 +149,18 @@ class ResultStore {
 
     private void saveMonthly(String versionId, Monthly monthly) {
         InputSnapshot input = monthly.snapshot();
-        String personnelHash = digest(json.writeValueAsString(List.of(input.employees(), input.attendance())));
-        String eventHash = digest(json.writeValueAsString(input.events()));
+        Input remote = monthly.remote();
+        Source people = remote != null ? remote.personnel() : new Source(input.snapshotId(), input.personnelVersion(),
+                digest(json.writeValueAsString(List.of(input.employees(), input.attendance()))), input.employees().size(), null);
+        Source eventSource = remote != null ? remote.event() : new Source(input.snapshotId(), input.eventVersion(),
+                digest(json.writeValueAsString(input.events())), input.events().size(), null);
         jdbc.update("""
                 INSERT INTO input_manifest(version_id,personnel_snapshot_id,event_snapshot_id,personnel_version,
-                    event_version,personnel_hash,event_hash,personnel_count,event_count)
-                VALUES (?,?,?,?,?,?,?,?,?)
-                """, versionId, input.snapshotId(), input.snapshotId(), input.personnelVersion(),
-                input.eventVersion(), personnelHash, eventHash, input.employees().size(), input.events().size());
+                    event_version,personnel_hash,event_hash,personnel_count,event_count,personnel_watermarks,event_watermarks)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                """, versionId, people.snapshotId(), eventSource.snapshotId(), people.sourceVersion(),
+                eventSource.sourceVersion(), people.hash(), eventSource.hash(), people.count(), eventSource.count(),
+                people.watermarks(), eventSource.watermarks());
 
         Map<String, Employee> roster = input.employees().stream()
                 .collect(Collectors.toMap(Employee::employeeId, Function.identity()));
@@ -150,14 +179,23 @@ class ResultStore {
             String id = row.employeeId();
             details.add(new Object[]{versionId, id, row.baseId(), roster.get(id).qualification().name(),
                     groupCode(row.groupCode()), row.approvedEventCount(), row.eventPoints(), row.attendancePoints(),
-                    row.rawScore(), row.totalScore(), row.flightMinutes(), row.rankNo(), row.groupSize(), row.grade()});
-            var evidence = Map.of("attendance", attendance.get(id), "events", events.getOrDefault(id, List.of()));
+                    row.rawScore(), row.totalScore(), row.flightMinutes(), row.rankNo(), row.groupSize(), row.grade(),
+                    remote == null ? null : remote.teams().get(id)});
+            List<Event> scored = events.getOrDefault(id, List.of());
+            Map<String, Object> evidence = new LinkedHashMap<>();
+            evidence.put("attendance", attendance.get(id));
+            evidence.put("events", scored);
+            if (remote != null) {
+                evidence.put("attendance_revision_id", remote.attendanceRevisions().get(id));
+                evidence.put("event_revisions", scored.stream().collect(Collectors.toMap(Event::eventId,
+                        event -> remote.eventRevisions().get(event.eventId()))));
+            }
             sources.add(new Object[]{versionId, id, json.writeValueAsString(evidence)});
         }
         jdbc.batchUpdate("""
                 INSERT INTO result_detail(version_id,employee_id,base_id,qualification,group_code,approved_event_count,
-                    event_points,attendance_points,raw_score,total_score,flight_minutes,rank_no,group_size,grade)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    event_points,attendance_points,raw_score,total_score,flight_minutes,rank_no,group_size,grade,team_id)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """, details);
         saveSources(sources);
     }
@@ -170,13 +208,13 @@ class ResultStore {
             String id = row.employeeId();
             details.add(new Object[]{versionId, id, row.baseId(), aggregate.roster().get(id).qualification().name(),
                     groupCode(row.groupCode()), row.workMonths(), row.rawSum(), row.bonus(), row.totalScore(),
-                    row.flightMinutes(), row.rankNo(), row.groupSize(), row.grade()});
+                    row.flightMinutes(), row.rankNo(), row.groupSize(), row.grade(), aggregate.teams().get(id)});
             sources.add(new Object[]{versionId, id, dependencies});
         }
         jdbc.batchUpdate("""
                 INSERT INTO result_detail(version_id,employee_id,base_id,qualification,group_code,work_months,
-                    raw_sum,bonus,total_score,flight_minutes,rank_no,group_size,grade)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    raw_sum,bonus,total_score,flight_minutes,rank_no,group_size,grade,team_id)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 """, details);
         saveSources(sources);
         List<Object[]> links = new ArrayList<>();

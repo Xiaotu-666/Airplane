@@ -2,6 +2,7 @@ package com.cabin.performance.application;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -20,21 +21,34 @@ public class CalculationWorker {
     private final TransactionTemplate transaction;
     private final CalculationService tasks;
     private final ResultStore results;
+    private final ObjectProvider<RemoteInputs> remote;
+    private final VersionLifecycle versions;
     private final boolean enabled;
 
     record Job(String taskId, String lease, String operator, String operation, String periodKey,
-               String scopeType, String scopeId, String payload, String snapshotId) {}
+               String scopeType, String scopeId, String payload, String snapshotId, boolean remoteInput,
+               String teamId, String traceId, String originalVersionId, String rebuildVersionId) {
+        Job forBase(String base) {
+            return new Job(taskId, lease, operator, operation, periodKey, "BASE", base, payload, snapshotId,
+                    remoteInput, teamId, traceId, originalVersionId, rebuildVersionId);
+        }
+    }
 
     private static final RowMapper<Job> JOB = (rs, row) -> new Job(rs.getString("task_id"),
             UUID.randomUUID().toString(), rs.getString("operator_id"), rs.getString("operation"),
             rs.getString("period_key"), rs.getString("scope_type"), rs.getString("scope_id"),
-            rs.getString("request_json"), rs.getString("input_snapshot_id"));
+            rs.getString("request_json"), rs.getString("input_snapshot_id"), rs.getBoolean("remote_input"),
+            rs.getString("requested_team_id"), rs.getString("trace_id"), rs.getString("original_version_id"),
+            rs.getString("rebuild_version_id"));
 
     public CalculationWorker(JdbcTemplate jdbc, PlatformTransactionManager manager, CalculationService tasks,
-                             ResultStore results, @Value("${performance.worker.enabled}") boolean enabled) {
+                             ResultStore results, ObjectProvider<RemoteInputs> remote, VersionLifecycle versions,
+                             @Value("${performance.worker.enabled}") boolean enabled) {
         this.jdbc = jdbc;
         this.tasks = tasks;
         this.results = results;
+        this.remote = remote;
+        this.versions = versions;
         this.enabled = enabled;
         transaction = new TransactionTemplate(manager);
         transaction.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
@@ -54,11 +68,23 @@ public class CalculationWorker {
         }
         try {
             // Source reads and scoring happen without a write transaction or a held task lock.
-            ResultStore.Calculation calculation = results.calculate(job);
+            RemoteInputs adapter = job.remoteInput() ? remote.getIfAvailable() : null;
+            if (job.remoteInput() && adapter == null) {
+                throw new CalculationException(503, "DEPENDENCY_UNAVAILABLE", "远程来源尚未启用");
+            }
+            var prepared = adapter == null ? new RemoteInputs.Prepared(job, null) : adapter.prepare(job);
+            Job resolved = prepared.job();
+            ResultStore.Calculation calculation = results.calculate(resolved, prepared.input());
+            if (prepared.input() != null) {
+                adapter.verify(resolved, prepared.input());
+            }
             transaction.executeWithoutResult(status -> {
-                if (finish(job, "SUCCEEDED", null, null)) {
-                    results.save(job, calculation);
-                    tasks.audit(job.taskId(), "SUCCEEDED");
+                if (finish(resolved, "SUCCEEDED", null, null)) {
+                    results.save(resolved, calculation);
+                    if (resolved.originalVersionId() != null) {
+                        versions.corrected(resolved);
+                    }
+                    tasks.audit(resolved.taskId(), "SUCCEEDED");
                 }
             });
         } catch (CalculationException error) {
