@@ -1,6 +1,7 @@
 # 绩效核算服务
 
 Java 21 微服务，使用团队父工程管理的 Spring Boot 4.1.2、Spring Cloud 2025.1.2、Spring Security、Spring JDBC 和 MySQL 8.4。Spring Cloud LoadBalancer 从站点配置的实例中选择人员与事件服务。外部请求采用站点配置的操作员及 HTTP Basic，内部接口使用各服务独立的凭据。
+
 ## Docker 部署
 
 以下命令在 `cabin` 目录运行。Dockerfile 只复制绩效源码、页面及构建配置，多阶段构建的运行镜像使用 Java 21 JRE 和非 root 用户。配置文件中的密码和令牌应通过运行环境注入。
@@ -31,7 +32,6 @@ docker compose --env-file .env -f compose.performance.yaml up -d --build --wait
 
 [GitHub Actions](../../../.github/workflows/performance-docker.yml) 使用独立的 Compose 项目和临时凭据运行[冒烟测试](../../tests/performance_smoke.py)，验证页面、鉴权、快照、幂等核算、看板及候选导出限制。工作流只构建并测试镜像，不发布镜像或部署站点。
 
-## JAR 构建与数据库配置
 ## 乘务员积分口径
 
 执行 [CABIN-1.1 项目规则](../../../航空客舱项目_最终发放版/03_技术与验收/业务来源映射与脱敏说明.md)。本服务计算乘务员积分、名次和等级，管理干部的薪酬二次分配不在本次范围。
@@ -49,7 +49,7 @@ docker compose --env-file .env -f compose.performance.yaml up -d --build --wait
 
 发放版统一使用累计上限处理小样本。当前输入按工作天数和缺勤天数判定全勤，未引入按假种、节假日或特殊人员分别计算的企业扩展规则。对应测试见 [边界用例](src/test/java/com/cabin/performance/domain/PerformanceBoundaryTest.java) 和 [全量比对](src/test/java/com/cabin/performance/domain/FullBaselineTest.java)。
 
-## 独立构建和站点部署
+## JAR 构建与数据库配置
 
 在 `cabin` 目录使用 JDK 21 或更高版本及 Maven 3.9 构建。构建包含 [页面](../../frontend/src/views/performance/) 和 [接口客户端](../../frontend/src/api/performance/)，无需额外启动前端服务。
 
