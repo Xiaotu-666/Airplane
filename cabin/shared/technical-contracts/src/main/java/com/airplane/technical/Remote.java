@@ -80,7 +80,15 @@ public class Remote {
     }
 
     public List<Map<String,Object>> employees(String trace) {
-        return items(get("personnel","/internal/v1/employee-references",trace));
+        return employees(trace,"");
+    }
+
+    public List<Map<String,Object>> employees(String trace,String period) {
+        String query=period.isEmpty()?"":"?period_id="+encode(period);
+        List<Map<String,Object>> roster=items(get("personnel","/internal/v1/employee-references"+query,trace));
+        // The personnel reference endpoint returns active staff when status is omitted.
+        roster.forEach(person->person.putIfAbsent("status","ACTIVE"));
+        return roster;
     }
 
     public Map<String,Object> employee(String id,String trace) {

@@ -266,7 +266,8 @@ public class EventService {
             Map<String,Object> old=revision(text(root,"active_revision"));
             a.check(person(people,text(old,"employee_id")));
             if(!text(root,"source_no").equals(identifier(replacement,"source_no"))) throw ApiError.invalid("SOURCE_IMMUTABLE","修订须保留原来源号");
-            if(!appeal.isBlank()&&(!text(context,"employee_id").equals(text(old,"employee_id"))||!text(context,"period_id").equals(text(old,"period_id"))))
+            if(!appeal.isBlank()&&(!text(context,"employee_id").equals(text(old,"employee_id"))||!text(context,"period_id").equals(text(old,"period_id"))
+                ||("BASE".equals(text(context,"scope_type"))&&!text(context,"scope_id").equals(text(old,"base_id")))))
                 throw ApiError.denied();
             if(store.optional("SELECT revision_id FROM event_revisions WHERE event_id=? AND reason IS NOT NULL AND status IN ('DRAFT','SUBMITTED')",event)!=null)
                 throw ApiError.conflict("CORRECTION_PENDING","该来源已有待处理更正");
@@ -321,8 +322,14 @@ public class EventService {
                 String decision=choice(input,"decision","APPROVE","REJECT"),comment=required(input,"comment");
                 if(decision.equals("APPROVE")) {
                     validateEvent(object(text(r,"record_json")),p);
-                    affect(old,operson);
-                    if(!text(old,"period_id").equals(text(r,"period_id"))||!text(operson,"base_id").equals(text(p,"base_id"))) affect(r,p);
+                    // Recorded and current bases can differ after a permanent employee transfer.
+                    Set<List<String>> domains=new LinkedHashSet<>();
+                    for(var source:List.of(old,r)) {
+                        String month=text(source,"period_id");
+                        domains.add(List.of(month,text(source,"base_id")));
+                        domains.add(List.of(month,text(person(people,text(source,"employee_id")),"base_id")));
+                    }
+                    for(var domain:domains) advanceWatermark(domain.get(0),domain.get(1));
                     store.db.update("UPDATE events SET active_revision=?,current_revision=?,version=version+1 WHERE event_id=?",rev,rev,event);
                 }
                 store.db.update("UPDATE event_revisions SET status=?,reviewer_id=?,review_comment=?,reviewed_at=?,version=version+1 WHERE revision_id=?",
@@ -358,7 +365,10 @@ public class EventService {
     }
 
     void affect(Map<String,Object> rev,Map<String,Object> p) {
-        String period=text(rev,"period_id"),base=text(p,"base_id");
+        advanceWatermark(text(rev,"period_id"),text(p,"base_id"));
+    }
+
+    private void advanceWatermark(String period,String base) {
         for(Map<String,Object> guard:store.rows("SELECT waters_json FROM source_guards WHERE period_id=? AND state='HELD'",period))
             if(object(text(guard,"waters_json")).containsKey(base)) throw ApiError.conflict("SOURCE_BUSY","该期间基地正在发布，请稍后重试");
         store.db.update("INSERT INTO source_watermarks VALUES(?,?,1) ON DUPLICATE KEY UPDATE watermark=watermark+1",period,base);

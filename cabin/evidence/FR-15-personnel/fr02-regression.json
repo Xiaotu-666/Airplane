@@ -1,0 +1,584 @@
+{
+  "time": "2026-12-27T10:35:25.210Z",
+  "jarSha256": "5770ae663e5743d20db55b5328f928ffe52150b7ad64140afa3459dfa2591412",
+  "before": "personnel_db.employees\t1384299576\r\npersonnel_db.organizations\t2491989026\r\npersonnel_db.audit_log\t0\r\npersonnel_db.idempotency_record\t0\r\npersonnel_db.scope_guard\t2567694188",
+  "after": "personnel_db.employees\t1384299576\r\npersonnel_db.organizations\t2491989026\r\npersonnel_db.audit_log\t0\r\npersonnel_db.idempotency_record\t0\r\npersonnel_db.scope_guard\t2567694188",
+  "audit": "CREATE_EMPLOYEE\t19c958ac-b4dc-4a2c-9c2b-3a54d68041a7\tNULL\t{\"status\": \"ACTIVE\", \"base_id\": \"BASE-01\", \"team_id\": \"TEAM-01-01\", \"version\": 0, \"hire_date\": \"2025-01-01\", \"employee_id\": \"TEST-1\", \"display_name\": \"测试人员\", \"qualification\": \"CABIN\"}\r\nUPDATE_EMPLOYEE\t2788eab6-2546-45bb-8fa6-9dbcc5f77eeb\t{\"status\": \"ACTIVE\", \"base_id\": \"BASE-01\", \"team_id\": \"TEAM-01-01\", \"version\": 0, \"hire_date\": \"2025-01-01\", \"employee_id\": \"TEST-1\", \"display_name\": \"测试人员\", \"qualification\": \"CABIN\"}\t{\"status\": \"INACTIVE\", \"base_id\": \"BASE-01\", \"team_id\": \"TEST-T\", \"version\": 1, \"hire_date\": \"2025-01-01\", \"employee_id\": \"TEST-1\", \"display_name\": \"测试人员\", \"qualification\": \"CREW\"}",
+  "evidence": [
+    {
+      "name": "AC01",
+      "path": "employees",
+      "method": "GET",
+      "user": null,
+      "key": "7e5d972b-05d6-4242-bc9d-8766e61794ad",
+      "status": 401,
+      "trace": "4ceb0ead-04a3-4541-8721-68b726c27fe2",
+      "response": {
+        "code": "UNAUTHORIZED",
+        "details": [],
+        "traceId": "4ceb0ead-04a3-4541-8721-68b726c27fe2",
+        "message": "请先登录或更新令牌"
+      }
+    },
+    {
+      "name": "invalid bearer",
+      "path": "employees",
+      "method": "GET",
+      "user": "bad",
+      "key": "92b06fda-1be2-4376-8738-17be3e4ef225",
+      "status": 401,
+      "trace": "d5482e14-2a97-48ec-8f59-934570830fb5",
+      "response": {
+        "code": "UNAUTHORIZED",
+        "details": [],
+        "traceId": "d5482e14-2a97-48ec-8f59-934570830fb5",
+        "message": "请先登录或更新令牌"
+      }
+    },
+    {
+      "name": "seed",
+      "path": "employees",
+      "method": "GET",
+      "user": "admin",
+      "key": "60bc4d0d-7fe3-47e4-b9f3-e47236cb42c7",
+      "status": 200,
+      "trace": "e0f09282-5789-415a-9a51-fb6dc2eb1296",
+      "response": {
+        "total": 240,
+        "count": 20
+      }
+    },
+    {
+      "name": "tree",
+      "path": "organizations",
+      "method": "GET",
+      "user": "admin",
+      "key": "ebf20a39-6e7c-4b21-b2f1-9afed1645ada",
+      "status": 200,
+      "trace": "e50466b7-0a95-4f0a-9b97-544c70e55d80",
+      "response": {
+        "total": 17,
+        "count": 17
+      }
+    },
+    {
+      "name": "team tree",
+      "path": "organizations",
+      "method": "GET",
+      "user": "team",
+      "key": "50cc697d-4da6-4d43-bef3-5a691c2e1620",
+      "status": 200,
+      "trace": "821734a6-a993-45ef-8397-fdefcf80e34f",
+      "response": {
+        "total": 3,
+        "count": 3
+      }
+    },
+    {
+      "name": "self",
+      "path": "employees",
+      "method": "GET",
+      "user": "self",
+      "key": "3a335f54-0f0d-449a-b205-ea2ad9d92505",
+      "status": 200,
+      "trace": "277a3655-2abd-4a66-8c84-ab93503327f6",
+      "response": {
+        "total": 1,
+        "count": 1
+      }
+    },
+    {
+      "name": "team",
+      "path": "employees",
+      "method": "GET",
+      "user": "team",
+      "key": "8f87c6d9-fe96-468e-812c-b5d9f3648fc6",
+      "status": 200,
+      "trace": "838c3120-9f1e-4106-986c-930fb622cee1",
+      "response": {
+        "total": 20,
+        "count": 20
+      }
+    },
+    {
+      "name": "AC02 team",
+      "path": "employees?team_id=TEAM-02-01",
+      "method": "GET",
+      "user": "team",
+      "key": "2b436818-3ddd-4280-b217-73e5db790e08",
+      "status": 403,
+      "trace": "11f20c63-a573-4781-9eec-a902338fb0d9",
+      "response": {
+        "code": "FORBIDDEN",
+        "details": [],
+        "traceId": "11f20c63-a573-4781-9eec-a902338fb0d9",
+        "message": "无权访问该范围或执行此操作"
+      }
+    },
+    {
+      "name": "AC02 self",
+      "path": "employees?employee_id=SIM-E0002",
+      "method": "GET",
+      "user": "self",
+      "key": "d0638037-b01e-437d-bdeb-c5833aae5f8f",
+      "status": 403,
+      "trace": "cfc78e31-5570-451c-b1e5-68c9d60f4f57",
+      "response": {
+        "code": "FORBIDDEN",
+        "details": [],
+        "traceId": "cfc78e31-5570-451c-b1e5-68c9d60f4f57",
+        "message": "无权访问该范围或执行此操作"
+      }
+    },
+    {
+      "name": "page limit",
+      "path": "employees?page_size=101",
+      "method": "GET",
+      "user": "admin",
+      "key": "87ac334b-6217-4532-b2d8-d4883cccb5d1",
+      "status": 422,
+      "trace": "543bd3ce-9b56-47a7-b971-b0f3d35efbc1",
+      "response": {
+        "code": "INVALID_INPUT",
+        "details": [],
+        "traceId": "543bd3ce-9b56-47a7-b971-b0f3d35efbc1",
+        "message": "页码或每页数量不符合要求"
+      }
+    },
+    {
+      "name": "filters",
+      "path": "employees?base_id=BASE-01&team_id=TEAM-01-01&qualification=MANAGER&status=ACTIVE",
+      "method": "GET",
+      "user": "admin",
+      "key": "240fc521-01e0-46a3-ad64-9651ec0c1c1f",
+      "status": 200,
+      "trace": "b57b42eb-5b56-40a2-ab09-e6d377b6bc68",
+      "response": {
+        "total": 8,
+        "count": 8
+      }
+    },
+    {
+      "name": "readonly",
+      "path": "employees",
+      "method": "POST",
+      "user": "audit",
+      "body": {
+        "employee_id": "TEST-1",
+        "display_name": "测试人员",
+        "base_id": "BASE-01",
+        "team_id": "TEAM-01-01",
+        "qualification": "CABIN",
+        "status": "ACTIVE",
+        "hire_date": "2025-01-01"
+      },
+      "key": "1b1e67ee-ac47-438d-b17d-7e8e7f8601e6",
+      "status": 403,
+      "trace": "ef356669-d4e5-472c-8642-faaa1b0019dc",
+      "response": {
+        "code": "FORBIDDEN",
+        "details": [],
+        "traceId": "ef356669-d4e5-472c-8642-faaa1b0019dc",
+        "message": "无权访问该范围或执行此操作"
+      }
+    },
+    {
+      "name": "missing key",
+      "path": "employees",
+      "method": "POST",
+      "user": "admin",
+      "body": {
+        "employee_id": "TEST-1",
+        "display_name": "测试人员",
+        "base_id": "BASE-01",
+        "team_id": "TEAM-01-01",
+        "qualification": "CABIN",
+        "status": "ACTIVE",
+        "hire_date": "2025-01-01"
+      },
+      "key": null,
+      "status": 422,
+      "trace": "086ca42c-7d12-4acb-82b0-ee7958e87573",
+      "response": {
+        "code": "INVALID_INPUT",
+        "details": [],
+        "traceId": "086ca42c-7d12-4acb-82b0-ee7958e87573",
+        "message": "请检查必填字段、编码、日期、枚举或请求头"
+      }
+    },
+    {
+      "name": "AC04 duplicate",
+      "path": "employees",
+      "method": "POST",
+      "user": "admin",
+      "body": {
+        "employee_id": "SIM-E0001",
+        "display_name": "测试人员",
+        "base_id": "BASE-01",
+        "team_id": "TEAM-01-01",
+        "qualification": "CABIN",
+        "status": "ACTIVE",
+        "hire_date": "2025-01-01"
+      },
+      "key": "f6f3e68d-b166-4dbf-a9b4-35815d201050",
+      "status": 409,
+      "trace": "38ff792e-27ac-41f7-8cfe-503379c38eae",
+      "response": {
+        "code": "DUPLICATE_EMPLOYEE",
+        "details": [],
+        "traceId": "38ff792e-27ac-41f7-8cfe-503379c38eae",
+        "message": "员工编号已使用"
+      }
+    },
+    {
+      "name": "AC04 unknown",
+      "path": "employees",
+      "method": "POST",
+      "user": "admin",
+      "body": {
+        "employee_id": "TEST-1",
+        "display_name": "测试人员",
+        "base_id": "BASE-X",
+        "team_id": "TEAM-01-01",
+        "qualification": "CABIN",
+        "status": "ACTIVE",
+        "hire_date": "2025-01-01"
+      },
+      "key": "8134dac1-2f20-4b6e-9431-88750e5e5496",
+      "status": 422,
+      "trace": "5d5e9c66-a330-4f44-ae8e-64fc44b1ec22",
+      "response": {
+        "code": "INVALID_INPUT",
+        "details": [],
+        "traceId": "5d5e9c66-a330-4f44-ae8e-64fc44b1ec22",
+        "message": "组织不存在或类型不匹配"
+      }
+    },
+    {
+      "name": "AC04 cross base",
+      "path": "employees",
+      "method": "POST",
+      "user": "admin",
+      "body": {
+        "employee_id": "TEST-1",
+        "display_name": "测试人员",
+        "base_id": "BASE-01",
+        "team_id": "TEAM-02-01",
+        "qualification": "CABIN",
+        "status": "ACTIVE",
+        "hire_date": "2025-01-01"
+      },
+      "key": "7073a2f0-e47a-41e6-8159-c70c6538d1dd",
+      "status": 422,
+      "trace": "16f77740-b2be-4a8c-aa80-c850aa5084bf",
+      "response": {
+        "code": "INVALID_INPUT",
+        "details": [],
+        "traceId": "16f77740-b2be-4a8c-aa80-c850aa5084bf",
+        "message": "乘务队不属于所选基地"
+      }
+    },
+    {
+      "name": "qualification",
+      "path": "employees",
+      "method": "POST",
+      "user": "admin",
+      "body": {
+        "employee_id": "TEST-1",
+        "display_name": "测试人员",
+        "base_id": "BASE-01",
+        "team_id": "TEAM-01-01",
+        "qualification": "INVALID",
+        "status": "ACTIVE",
+        "hire_date": "2025-01-01"
+      },
+      "key": "64460306-ce46-4e95-956b-7a389ccc1ff2",
+      "status": 422,
+      "trace": "fe400773-fc8e-4e68-91f1-59482c031516",
+      "response": {
+        "code": "INVALID_INPUT",
+        "details": [],
+        "traceId": "fe400773-fc8e-4e68-91f1-59482c031516",
+        "message": "请检查必填字段、编码、日期、枚举或请求头"
+      }
+    },
+    {
+      "name": "hierarchy",
+      "path": "organizations",
+      "method": "POST",
+      "user": "admin",
+      "body": {
+        "org_id": "TEST-T",
+        "org_name": "测试队",
+        "parent_id": "CO-SIM",
+        "org_type": "TEAM"
+      },
+      "key": "21c1d744-4061-4a66-bbd4-3b7f94767547",
+      "status": 422,
+      "trace": "a2317048-aa53-481c-a670-324b6ad8bcbd",
+      "response": {
+        "code": "INVALID_INPUT",
+        "details": [],
+        "traceId": "a2317048-aa53-481c-a670-324b6ad8bcbd",
+        "message": "组织不存在或类型不匹配"
+      }
+    },
+    {
+      "name": "org",
+      "path": "organizations",
+      "method": "POST",
+      "user": "admin",
+      "body": {
+        "org_id": "TEST-T",
+        "org_name": "测试队",
+        "parent_id": "BASE-01",
+        "org_type": "TEAM"
+      },
+      "key": "0d437f1f-32d1-49f4-b2ab-f0029b180420",
+      "status": 201,
+      "trace": "3a095342-4ae9-415b-8a66-62432f7f0606",
+      "response": {
+        "org_id": "TEST-T",
+        "parent_id": "BASE-01",
+        "org_type": "TEAM",
+        "org_name": "测试队"
+      }
+    },
+    {
+      "name": "create",
+      "path": "employees",
+      "method": "POST",
+      "user": "admin",
+      "body": {
+        "employee_id": "TEST-1",
+        "display_name": "测试人员",
+        "base_id": "BASE-01",
+        "team_id": "TEAM-01-01",
+        "qualification": "CABIN",
+        "status": "ACTIVE",
+        "hire_date": "2025-01-01"
+      },
+      "key": "5515b75d-62b3-4c22-808e-73f519d5c6b9",
+      "status": 201,
+      "trace": "19c958ac-b4dc-4a2c-9c2b-3a54d68041a7",
+      "response": {
+        "employee_id": "TEST-1",
+        "display_name": "测试人员",
+        "base_id": "BASE-01",
+        "team_id": "TEAM-01-01",
+        "qualification": "CABIN",
+        "hire_date": "2025-01-01",
+        "status": "ACTIVE",
+        "version": 0
+      }
+    },
+    {
+      "name": "key conflict",
+      "path": "employees",
+      "method": "POST",
+      "user": "admin",
+      "body": {
+        "employee_id": "TEST-1",
+        "display_name": "测试人员",
+        "base_id": "BASE-01",
+        "team_id": "TEAM-01-01",
+        "qualification": "CABIN",
+        "status": "INACTIVE",
+        "hire_date": "2025-01-01"
+      },
+      "key": "5515b75d-62b3-4c22-808e-73f519d5c6b9",
+      "status": 409,
+      "trace": "f2e740aa-1eb5-48d8-8b92-f84f9800d029",
+      "response": {
+        "code": "IDEMPOTENCY_CONFLICT",
+        "details": [],
+        "traceId": "f2e740aa-1eb5-48d8-8b92-f84f9800d029",
+        "message": "本次请求内容与原请求不同，请更换幂等键"
+      }
+    },
+    {
+      "name": "immutable",
+      "path": "employees/TEST-1",
+      "method": "PUT",
+      "user": "admin",
+      "body": {
+        "employee_id": "TEST-2",
+        "display_name": "测试人员",
+        "base_id": "BASE-01",
+        "team_id": "TEST-T",
+        "qualification": "CREW",
+        "status": "INACTIVE",
+        "hire_date": "2025-01-01",
+        "expected_version": 0
+      },
+      "key": "07286c3d-70c7-441f-9c57-515926df03ed",
+      "status": 422,
+      "trace": "fbb5b61b-95af-4468-8f57-621962dc3509",
+      "response": {
+        "code": "INVALID_INPUT",
+        "details": [],
+        "traceId": "fbb5b61b-95af-4468-8f57-621962dc3509",
+        "message": "员工编号不可修改"
+      }
+    },
+    {
+      "name": "guard",
+      "path": "employees/TEST-1",
+      "method": "PUT",
+      "user": "admin",
+      "body": {
+        "employee_id": "TEST-1",
+        "display_name": "测试人员",
+        "base_id": "BASE-01",
+        "team_id": "TEST-T",
+        "qualification": "CREW",
+        "status": "INACTIVE",
+        "hire_date": "2025-01-01",
+        "expected_version": 0
+      },
+      "key": "8ea0ac7d-fcd3-49dd-9a62-ffa61e7a7628",
+      "status": 409,
+      "trace": "827de3da-8714-40a8-8d39-70172cef9728",
+      "response": {
+        "code": "PUBLICATION_LOCKED",
+        "details": [],
+        "traceId": "827de3da-8714-40a8-8d39-70172cef9728",
+        "message": "相关基地正在公示处理，请稍后重试"
+      }
+    },
+    {
+      "name": "update",
+      "path": "employees/TEST-1",
+      "method": "PUT",
+      "user": "admin",
+      "body": {
+        "employee_id": "TEST-1",
+        "display_name": "测试人员",
+        "base_id": "BASE-01",
+        "team_id": "TEST-T",
+        "qualification": "CREW",
+        "status": "INACTIVE",
+        "hire_date": "2025-01-01",
+        "expected_version": 0
+      },
+      "key": "e5387497-098a-42ee-a4f7-af853c0e311e",
+      "status": 200,
+      "trace": "2788eab6-2546-45bb-8fa6-9dbcc5f77eeb",
+      "response": {
+        "employee_id": "TEST-1",
+        "display_name": "测试人员",
+        "base_id": "BASE-01",
+        "team_id": "TEST-T",
+        "qualification": "CREW",
+        "hire_date": "2025-01-01",
+        "status": "INACTIVE",
+        "version": 1
+      }
+    },
+    {
+      "name": "stale",
+      "path": "employees/TEST-1",
+      "method": "PUT",
+      "user": "admin",
+      "body": {
+        "employee_id": "TEST-1",
+        "display_name": "测试人员",
+        "base_id": "BASE-01",
+        "team_id": "TEST-T",
+        "qualification": "CREW",
+        "status": "INACTIVE",
+        "hire_date": "2025-01-01",
+        "expected_version": 0
+      },
+      "key": "1a3fb7d7-56c8-4877-a961-a45a229b33a1",
+      "status": 409,
+      "trace": "3cdf7b4b-5992-4dc1-a260-0bc74460dec8",
+      "response": {
+        "code": "VERSION_CONFLICT",
+        "details": [],
+        "traceId": "3cdf7b4b-5992-4dc1-a260-0bc74460dec8",
+        "message": "档案已更新，请刷新后重试"
+      }
+    },
+    {
+      "name": "reuse",
+      "path": "employees",
+      "method": "POST",
+      "user": "admin",
+      "body": {
+        "employee_id": "TEST-1",
+        "display_name": "测试人员",
+        "base_id": "BASE-01",
+        "team_id": "TEAM-01-01",
+        "qualification": "CABIN",
+        "status": "ACTIVE",
+        "hire_date": "2025-01-01"
+      },
+      "key": "a643a307-cded-4a5f-92be-ee8d3adb2182",
+      "status": 409,
+      "trace": "fe2acf5a-0698-4a95-a949-b04a48b5bd8a",
+      "response": {
+        "code": "DUPLICATE_EMPLOYEE",
+        "details": [],
+        "traceId": "fe2acf5a-0698-4a95-a949-b04a48b5bd8a",
+        "message": "员工编号已使用"
+      }
+    },
+    {
+      "name": "replay after restart",
+      "path": "employees",
+      "method": "POST",
+      "user": "admin",
+      "body": {
+        "employee_id": "TEST-1",
+        "display_name": "测试人员",
+        "base_id": "BASE-01",
+        "team_id": "TEAM-01-01",
+        "qualification": "CABIN",
+        "status": "ACTIVE",
+        "hire_date": "2025-01-01"
+      },
+      "key": "5515b75d-62b3-4c22-808e-73f519d5c6b9",
+      "status": 201,
+      "trace": "50ff0e3d-ac5a-4a07-8e50-2380a6742b10",
+      "response": {
+        "employee_id": "TEST-1",
+        "display_name": "测试人员",
+        "base_id": "BASE-01",
+        "team_id": "TEAM-01-01",
+        "qualification": "CABIN",
+        "hire_date": "2025-01-01",
+        "status": "ACTIVE",
+        "version": 0
+      }
+    },
+    {
+      "name": "history",
+      "path": "employees?employee_id=TEST-1",
+      "method": "GET",
+      "user": "admin",
+      "key": "ea740599-2538-4cdb-8eef-4e48a42c8d95",
+      "status": 200,
+      "trace": "099a030f-dd38-4f54-93d3-3f79b639ad99",
+      "response": {
+        "total": 1,
+        "count": 1
+      }
+    },
+    {
+      "name": "identity offline",
+      "path": "employees",
+      "method": "GET",
+      "user": "admin",
+      "key": "e058d30e-2241-4f95-9c10-67857b519b2d",
+      "status": 503,
+      "trace": "3f0b26bb-888c-43d6-8b6a-dc0a7d4edd63",
+      "response": {
+        "code": "DEPENDENCY_UNAVAILABLE",
+        "details": [],
+        "traceId": "3f0b26bb-888c-43d6-8b6a-dc0a7d4edd63",
+        "message": "身份服务未配置或暂时不可用"
+      }
+    }
+  ]
+}

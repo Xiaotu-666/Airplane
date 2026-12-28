@@ -1241,7 +1241,8 @@
           {
             "url": "http://localhost:8083"
           }
-        ]
+        ],
+        "description": "仅 performance 可调用。按考核月读取在职且期末前入职的员工名册。新建、同键重放均核对当前任务授权。"
       }
     },
     "/api/v1/audits": {
@@ -1463,7 +1464,7 @@
             }
           },
           "422": {
-            "description": "数据校验失败",
+            "description": "请求参数错误，或整批校验拒绝；后者额外包含 batch_id、status、total_rows、errors，与 details 中的错误列表一致。",
             "content": {
               "application/json": {
                 "schema": {
@@ -1488,7 +1489,7 @@
             "BearerAuth": []
           }
         ],
-        "description": "仅事件数据，普通导入只生成草稿。",
+        "description": "成功预览或整批提交返回 201；行校验失败返回 422、批次号、traceId 和逐行错误。相同请求键重放原批次，修正规则或员工状态后可用新键重新校验被拒批次。",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -1789,7 +1790,8 @@
           {
             "url": "http://localhost:8083"
           }
-        ]
+        ],
+        "description": "按固定快照分页，每页校验创建任务仍具备快照所属基地的读取授权；授权失效返回 403。"
       }
     },
     "/api/v1/rules": {

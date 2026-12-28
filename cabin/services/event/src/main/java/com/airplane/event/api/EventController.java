@@ -68,9 +68,18 @@ public class EventController {
         return service.correctionStep(actor,key,event,revision,body,true);
     }
     @PostMapping(path="/imports/events",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Map<String,Object> imports(@RequestAttribute Actor actor,@RequestHeader("Idempotency-Key") String key,
+    public ResponseEntity<Map<String,Object>> imports(@RequestAttribute Actor actor,@RequestHeader("Idempotency-Key") String key,
         @RequestParam MultipartFile file,@RequestParam String mode) throws IOException {
-        return files.importCsv(actor,key,mode,file.getBytes());
+        var result=files.importCsv(actor,key,mode,file.getBytes());
+        if("REJECTED".equals(result.get("status"))) {
+            var failure=new java.util.LinkedHashMap<>(result);
+            failure.put("code","IMPORT_REJECTED");
+            failure.put("message","整批拒绝，请核对错误行");
+            failure.put("traceId",actor.traceId());
+            failure.put("details",result.get("errors"));
+            return ResponseEntity.unprocessableEntity().body(failure);
+        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
     @PostMapping("/exports/events") @ResponseStatus(HttpStatus.ACCEPTED)
     public Map<String,Object> export(@RequestAttribute Actor actor,@RequestHeader("Idempotency-Key") String key,@RequestBody Map<String,Object> body) {

@@ -1,0 +1,1230 @@
+{
+  "time": "2026-12-27T10:58:13.242Z",
+  "jarSha256": "396510efc1a7fb825b3a73ca475afc71756b43f634c5d4716d0980b687b49c84",
+  "matched": 48,
+  "cases": [
+    {
+      "case_id": "AS-BOUND-01",
+      "existing_start_at": "2025-05-05T00:00:00+08:00",
+      "existing_end_at": "2025-05-09T23:59:59+08:00",
+      "new_start_at": "2025-05-09T23:59:59+08:00",
+      "new_end_at": "2025-05-12T10:00:00+08:00",
+      "expected_status": "OVERLAP"
+    },
+    {
+      "case_id": "AS-BOUND-02",
+      "existing_start_at": "2025-05-05T00:00:00+08:00",
+      "existing_end_at": "2025-05-09T23:59:59+08:00",
+      "new_start_at": "2025-05-10T00:00:00+08:00",
+      "new_end_at": "2025-05-12T10:00:00+08:00",
+      "expected_status": "VALID"
+    },
+    {
+      "case_id": "AS-BOUND-03",
+      "existing_start_at": "2025-05-05T00:00:00+08:00",
+      "existing_end_at": "2025-05-09T23:59:59+08:00",
+      "new_start_at": "2025-05-10T00:00:00+08:00",
+      "new_end_at": "2025-05-09T00:00:00+08:00",
+      "expected_status": "INVALID_RANGE"
+    }
+  ],
+  "performance": {
+    "trace": "9f360b13-3c2b-4856-95b6-ad9ffc4bae79",
+    "meta": {
+      "snapshot_id": "249f8b76-e8d1-4706-9e18-c0647c7fdd4f",
+      "source_version": "0b051eb262184e198a5fa738cf4ec71d4945061b8c14eb2ca0b59cb7c9cb31e5",
+      "count": 60,
+      "hash": "1a608e7fcb36c16848f7dd91204f2eec0e815f3bc9824875e19e514b3105510b",
+      "watermarks": {
+        "BASE-01": 1
+      }
+    },
+    "person": {
+      "attendance": {
+        "absence_days": 0,
+        "attendance_revision_id": "SEED-AT-05-0001",
+        "duty_days": 21,
+        "employee_id": "SIM-E0001",
+        "flight_count": 19,
+        "flight_minutes": 2884,
+        "period_id": "2025-05"
+      },
+      "base_id": "BASE-01",
+      "employee_id": "SIM-E0001",
+      "qualification": "MANAGER",
+      "team_id": "TEAM-01-01"
+    },
+    "before": "personnel_db.employees\t1384299576\r\npersonnel_db.scope_guard\t2567694188\r\npersonnel_db.attendance\t2752570600",
+    "after": "personnel_db.employees\t1384299576\r\npersonnel_db.scope_guard\t2567694188\r\npersonnel_db.attendance\t2752570600"
+  },
+  "tests": [
+    {
+      "name": "AC01",
+      "user": null,
+      "path": "",
+      "status": 401,
+      "trace": "7af5b08f-da59-4a99-a87a-2c79b3a7c5f4",
+      "result": {
+        "details": [],
+        "traceId": "7af5b08f-da59-4a99-a87a-2c79b3a7c5f4",
+        "message": "请先登录或更新令牌",
+        "code": "UNAUTHORIZED"
+      }
+    },
+    {
+      "name": "seed",
+      "user": "audit",
+      "path": "?page_size=100",
+      "status": 200,
+      "trace": "8a0df7d4-6304-452b-b55f-6a2a403794f8",
+      "result": {
+        "total": 48
+      }
+    },
+    {
+      "name": "self",
+      "user": "self",
+      "path": "",
+      "status": 200,
+      "trace": "f50b2386-5041-47b0-b8ce-ff63e83a5893",
+      "result": {
+        "items": [
+          {
+            "assignment_id": "AS-0001",
+            "employee_id": "SIM-E0001",
+            "home_base_id": "BASE-01",
+            "destination_base_id": "BASE-02",
+            "position_code": "MANAGER",
+            "start_at": "2025-03-05T00:00:00+08:00",
+            "end_at": "2025-03-09T23:59:59+08:00",
+            "status": "APPROVED",
+            "version": 0,
+            "submitter_id": null,
+            "source_kind": "SEED"
+          }
+        ],
+        "page": 1,
+        "page_size": 20,
+        "total": 1,
+        "actions": {
+          "AS-0001": []
+        },
+        "can_create": false,
+        "bases": [
+          {
+            "base_id": "BASE-01",
+            "name": "模拟基地01"
+          },
+          {
+            "base_id": "BASE-02",
+            "name": "模拟基地02"
+          },
+          {
+            "base_id": "BASE-03",
+            "name": "模拟基地03"
+          },
+          {
+            "base_id": "BASE-04",
+            "name": "模拟基地04"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cross team",
+      "user": "otherTeam",
+      "path": "?employee_id=SIM-E0001",
+      "status": 403,
+      "trace": "3c051a81-ec70-4190-b991-2782adc4e0c6",
+      "result": {
+        "details": [],
+        "traceId": "3c051a81-ec70-4190-b991-2782adc4e0c6",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "name": "other employee",
+      "user": "self",
+      "path": "/timeline?employee_id=SIM-E0002",
+      "status": 403,
+      "trace": "669bcba7-b301-4e39-a791-61d8145f6eb5",
+      "result": {
+        "details": [],
+        "traceId": "669bcba7-b301-4e39-a791-61d8145f6eb5",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "name": "history denied",
+      "user": "otherLeader",
+      "path": "/AS-0001/reviews",
+      "status": 403,
+      "trace": "98bd6871-c97b-48c4-b187-93180ce9d366",
+      "result": {
+        "details": [],
+        "traceId": "98bd6871-c97b-48c4-b187-93180ce9d366",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "name": "date intersection",
+      "user": "team",
+      "path": "?employee_id=SIM-E0003&start_on=2025-05-09&end_on=2025-05-09&destination_base_id=BASE-02",
+      "status": 200,
+      "trace": "d575e1bb-8259-4068-b4a2-23a5125cba32",
+      "result": {
+        "items": [
+          {
+            "assignment_id": "AS-0003",
+            "employee_id": "SIM-E0003",
+            "home_base_id": "BASE-01",
+            "destination_base_id": "BASE-02",
+            "position_code": "MANAGER",
+            "start_at": "2025-05-05T00:00:00+08:00",
+            "end_at": "2025-05-09T23:59:59+08:00",
+            "status": "APPROVED",
+            "version": 0,
+            "submitter_id": null,
+            "source_kind": "SEED"
+          }
+        ],
+        "page": 1,
+        "page_size": 20,
+        "total": 1,
+        "actions": {
+          "AS-0003": []
+        },
+        "can_create": true,
+        "bases": [
+          {
+            "base_id": "BASE-01",
+            "name": "模拟基地01"
+          },
+          {
+            "base_id": "BASE-02",
+            "name": "模拟基地02"
+          },
+          {
+            "base_id": "BASE-03",
+            "name": "模拟基地03"
+          },
+          {
+            "base_id": "BASE-04",
+            "name": "模拟基地04"
+          }
+        ]
+      }
+    },
+    {
+      "name": "next day",
+      "user": "team",
+      "path": "?employee_id=SIM-E0003&start_on=2025-05-10",
+      "status": 200,
+      "trace": "32a22bbc-ab5c-44e9-a0c9-cafd2e5b0d2d",
+      "result": {
+        "items": [],
+        "page": 1,
+        "page_size": 20,
+        "total": 0,
+        "actions": {},
+        "can_create": true,
+        "bases": [
+          {
+            "base_id": "BASE-01",
+            "name": "模拟基地01"
+          },
+          {
+            "base_id": "BASE-02",
+            "name": "模拟基地02"
+          },
+          {
+            "base_id": "BASE-03",
+            "name": "模拟基地03"
+          },
+          {
+            "base_id": "BASE-04",
+            "name": "模拟基地04"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AS-BOUND-01",
+      "user": "team",
+      "input": {
+        "employee_id": "SIM-E0003",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "assignment_id": "AS-BOUND-01",
+        "start_at": "2025-05-09T23:59:59+08:00",
+        "end_at": "2025-05-12T10:00:00+08:00"
+      },
+      "path": "",
+      "status": 409,
+      "trace": "b8d96835-7bbd-475d-9d52-d3834aadbe33",
+      "result": {
+        "details": [
+          {
+            "assignment_id": "AS-0003",
+            "employee_id": "SIM-E0003",
+            "home_base_id": "BASE-01",
+            "destination_base_id": "BASE-02",
+            "position_code": "MANAGER",
+            "start_at": "2025-05-05T00:00:00+08:00",
+            "end_at": "2025-05-09T23:59:59+08:00",
+            "status": "APPROVED",
+            "version": 0,
+            "submitter_id": null,
+            "source_kind": "SEED"
+          }
+        ],
+        "traceId": "b8d96835-7bbd-475d-9d52-d3834aadbe33",
+        "message": "与已生效派驻时间重叠",
+        "code": "OVERLAP"
+      }
+    },
+    {
+      "name": "AS-BOUND-02",
+      "user": "team",
+      "input": {
+        "employee_id": "SIM-E0003",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "assignment_id": "AS-BOUND-02",
+        "start_at": "2025-05-10T00:00:00+08:00",
+        "end_at": "2025-05-12T10:00:00+08:00"
+      },
+      "path": "",
+      "status": 201,
+      "trace": "5a0da0e1-8bf2-4f3c-9cdf-a34c504da0bc",
+      "result": {
+        "assignment_id": "AS-BOUND-02",
+        "employee_id": "SIM-E0003",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-10T00:00:00+08:00",
+        "end_at": "2025-05-12T10:00:00+08:00",
+        "status": "DRAFT",
+        "version": 0,
+        "submitter_id": "team",
+        "source_kind": "ONLINE"
+      }
+    },
+    {
+      "name": "AS-BOUND-03",
+      "user": "team",
+      "input": {
+        "employee_id": "SIM-E0003",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "assignment_id": "AS-BOUND-03",
+        "start_at": "2025-05-10T00:00:00+08:00",
+        "end_at": "2025-05-09T00:00:00+08:00"
+      },
+      "path": "",
+      "status": 422,
+      "trace": "afd1d415-dde2-491a-8705-04382e943396",
+      "result": {
+        "details": [],
+        "traceId": "afd1d415-dde2-491a-8705-04382e943396",
+        "message": "派驻开始时间不能晚于结束时间",
+        "code": "INVALID_RANGE"
+      }
+    },
+    {
+      "name": "same base",
+      "user": "team",
+      "input": {
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-01",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00"
+      },
+      "path": "",
+      "status": 422,
+      "trace": "377a6aa5-1a0f-4609-ba19-50db0c5e8988",
+      "result": {
+        "details": [],
+        "traceId": "377a6aa5-1a0f-4609-ba19-50db0c5e8988",
+        "message": "原属基地须与档案相同，目的基地须与原属基地不同",
+        "code": "INVALID_INPUT"
+      }
+    },
+    {
+      "name": "wrong home",
+      "user": "team",
+      "input": {
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-03",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00"
+      },
+      "path": "",
+      "status": 422,
+      "trace": "bab1b143-53b1-42f9-8c78-dee1cf85dad8",
+      "result": {
+        "details": [],
+        "traceId": "bab1b143-53b1-42f9-8c78-dee1cf85dad8",
+        "message": "原属基地须与档案相同，目的基地须与原属基地不同",
+        "code": "INVALID_INPUT"
+      }
+    },
+    {
+      "name": "not a base",
+      "user": "team",
+      "input": {
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "TEAM-02-01",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00"
+      },
+      "path": "",
+      "status": 422,
+      "trace": "bfd72061-f860-4c51-9261-6d54dd086dc7",
+      "result": {
+        "details": [],
+        "traceId": "bfd72061-f860-4c51-9261-6d54dd086dc7",
+        "message": "目的基地不存在",
+        "code": "INVALID_INPUT"
+      }
+    },
+    {
+      "name": "invalid date",
+      "user": "team",
+      "input": {
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-02-30",
+        "end_at": "2025-05-15T23:59:59+08:00"
+      },
+      "path": "",
+      "status": 422,
+      "trace": "853c820c-cdc7-433e-b5f6-431204830d50",
+      "result": {
+        "details": [],
+        "traceId": "853c820c-cdc7-433e-b5f6-431204830d50",
+        "message": "请输入带时区的 ISO 日期时间",
+        "code": "INVALID_DATE"
+      }
+    },
+    {
+      "name": "bad position",
+      "user": "team",
+      "input": {
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "BAD",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00"
+      },
+      "path": "",
+      "status": 422,
+      "trace": "8dcdb3d6-8b06-4935-a5a7-be46be794066",
+      "result": {
+        "details": [],
+        "traceId": "8dcdb3d6-8b06-4935-a5a7-be46be794066",
+        "message": "请检查必填字段、编码、日期、枚举或请求头",
+        "code": "INVALID_INPUT"
+      }
+    },
+    {
+      "name": "missing key",
+      "user": "team",
+      "input": {
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00"
+      },
+      "path": "",
+      "status": 422,
+      "trace": "b6596a35-cf01-473a-8f79-aa38ea2e4c16",
+      "result": {
+        "details": [],
+        "traceId": "b6596a35-cf01-473a-8f79-aa38ea2e4c16",
+        "message": "请检查必填字段、编码、日期、枚举或请求头",
+        "code": "INVALID_INPUT"
+      }
+    },
+    {
+      "name": "readonly",
+      "user": "self",
+      "input": {
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00"
+      },
+      "path": "",
+      "status": 403,
+      "trace": "4944919c-6977-4a6a-bcc2-030b9720a561",
+      "result": {
+        "details": [],
+        "traceId": "4944919c-6977-4a6a-bcc2-030b9720a561",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "name": "out of scope",
+      "user": "otherTeam",
+      "input": {
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00"
+      },
+      "path": "",
+      "status": 403,
+      "trace": "90336cfe-3b58-485b-9cf6-87f058542d70",
+      "result": {
+        "details": [],
+        "traceId": "90336cfe-3b58-485b-9cf6-87f058542d70",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "name": "draft",
+      "user": "team",
+      "input": {
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00"
+      },
+      "path": "",
+      "status": 201,
+      "trace": "3b120596-7f4b-4e1e-a6be-7a617aca56ef",
+      "result": {
+        "assignment_id": "386d1096-8413-47c6-8f79-1303ca1afdde",
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00",
+        "status": "DRAFT",
+        "version": 0,
+        "submitter_id": "team",
+        "source_kind": "ONLINE"
+      }
+    },
+    {
+      "name": "changed payload",
+      "user": "team",
+      "input": {
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CABIN",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00"
+      },
+      "path": "",
+      "status": 409,
+      "trace": "bf248be3-6c7b-4e0e-a212-a031d04babab",
+      "result": {
+        "details": [],
+        "traceId": "bf248be3-6c7b-4e0e-a212-a031d04babab",
+        "message": "幂等键与原操作不匹配",
+        "code": "IDEMPOTENCY_CONFLICT"
+      }
+    },
+    {
+      "name": "second draft",
+      "user": "team",
+      "input": {
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-03",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00"
+      },
+      "path": "",
+      "status": 201,
+      "trace": "a0413dc3-30e4-45a1-83bd-b64fa2ea5f03",
+      "result": {
+        "assignment_id": "254d934a-c29f-49b2-8acb-2a21c5a4b64c",
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-03",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00",
+        "status": "DRAFT",
+        "version": 0,
+        "submitter_id": "team",
+        "source_kind": "ONLINE"
+      }
+    },
+    {
+      "name": "submit",
+      "user": "team",
+      "input": {
+        "expected_version": 0
+      },
+      "path": "/386d1096-8413-47c6-8f79-1303ca1afdde/submit",
+      "status": 200,
+      "trace": "e796b56b-4558-4992-b339-37f4b79b2b77",
+      "result": {
+        "assignment_id": "386d1096-8413-47c6-8f79-1303ca1afdde",
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00",
+        "status": "SUBMITTED",
+        "version": 1,
+        "submitter_id": "team",
+        "source_kind": "ONLINE"
+      }
+    },
+    {
+      "name": "submit",
+      "user": "team",
+      "input": {
+        "expected_version": 0
+      },
+      "path": "/254d934a-c29f-49b2-8acb-2a21c5a4b64c/submit",
+      "status": 200,
+      "trace": "cb57159c-57ec-4c56-9405-1de42eaab142",
+      "result": {
+        "assignment_id": "254d934a-c29f-49b2-8acb-2a21c5a4b64c",
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-03",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00",
+        "status": "SUBMITTED",
+        "version": 1,
+        "submitter_id": "team",
+        "source_kind": "ONLINE"
+      }
+    },
+    {
+      "name": "same person",
+      "user": "sameSubject",
+      "input": {
+        "decision": "APPROVE",
+        "expected_version": 1,
+        "comment": "核对通过"
+      },
+      "path": "/386d1096-8413-47c6-8f79-1303ca1afdde/review",
+      "status": 403,
+      "trace": "b371118d-ee9c-4a5b-a0e7-166ea0069a69",
+      "result": {
+        "details": [],
+        "traceId": "b371118d-ee9c-4a5b-a0e7-166ea0069a69",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "name": "wrong team review",
+      "user": "otherLeader",
+      "input": {
+        "decision": "APPROVE",
+        "expected_version": 1,
+        "comment": "核对通过"
+      },
+      "path": "/386d1096-8413-47c6-8f79-1303ca1afdde/review",
+      "status": 403,
+      "trace": "3645f898-ab29-49f9-b4e8-5ddc96403f61",
+      "result": {
+        "details": [],
+        "traceId": "3645f898-ab29-49f9-b4e8-5ddc96403f61",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "name": "admin cannot approve",
+      "user": "admin",
+      "input": {
+        "decision": "APPROVE",
+        "expected_version": 1,
+        "comment": "核对通过"
+      },
+      "path": "/386d1096-8413-47c6-8f79-1303ca1afdde/review",
+      "status": 403,
+      "trace": "a7814093-b85a-4622-9f10-9533a4afa6c4",
+      "result": {
+        "details": [],
+        "traceId": "a7814093-b85a-4622-9f10-9533a4afa6c4",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "name": "stale version",
+      "user": "leader",
+      "input": {
+        "decision": "APPROVE",
+        "expected_version": 0,
+        "comment": "核对通过"
+      },
+      "path": "/386d1096-8413-47c6-8f79-1303ca1afdde/review",
+      "status": 409,
+      "trace": "b8c0a518-f914-43ba-acf6-5983f15aab91",
+      "result": {
+        "details": [],
+        "traceId": "b8c0a518-f914-43ba-acf6-5983f15aab91",
+        "message": "派驻已变更，请刷新",
+        "code": "VERSION_CONFLICT"
+      }
+    },
+    {
+      "name": "race 254d934a-c29f-49b2-8acb-2a21c5a4b64c",
+      "user": "leader",
+      "input": {
+        "decision": "APPROVE",
+        "expected_version": 1,
+        "comment": "核对通过"
+      },
+      "path": "/254d934a-c29f-49b2-8acb-2a21c5a4b64c/review",
+      "status": 200,
+      "trace": "ae277808-f60e-47f6-a806-370e94aafeef",
+      "result": {
+        "resource_id": "254d934a-c29f-49b2-8acb-2a21c5a4b64c",
+        "status": "APPROVED",
+        "version": 2
+      }
+    },
+    {
+      "name": "race 386d1096-8413-47c6-8f79-1303ca1afdde",
+      "user": "leader",
+      "input": {
+        "decision": "APPROVE",
+        "expected_version": 1,
+        "comment": "核对通过"
+      },
+      "path": "/386d1096-8413-47c6-8f79-1303ca1afdde/review",
+      "status": 409,
+      "trace": "4b90f406-7848-47da-8654-ad3435cf5a59",
+      "result": {
+        "details": [
+          {
+            "assignment_id": "254d934a-c29f-49b2-8acb-2a21c5a4b64c",
+            "employee_id": "SIM-E0001",
+            "home_base_id": "BASE-01",
+            "destination_base_id": "BASE-03",
+            "position_code": "CREW",
+            "start_at": "2025-05-11T00:00:00+08:00",
+            "end_at": "2025-05-15T23:59:59+08:00",
+            "status": "APPROVED",
+            "version": 2,
+            "submitter_id": "team",
+            "source_kind": "ONLINE"
+          }
+        ],
+        "traceId": "4b90f406-7848-47da-8654-ad3435cf5a59",
+        "message": "与已生效派驻时间重叠",
+        "code": "OVERLAP"
+      }
+    },
+    {
+      "name": "conflicts",
+      "user": "team",
+      "path": "/conflicts?employee_id=SIM-E0001&start_at=2025-05-15T23%3A59%3A59%2B08%3A00&end_at=2025-05-15T23%3A59%3A59%2B08%3A00",
+      "status": 200,
+      "trace": "9f144f85-add3-4945-806d-24fa0f774715",
+      "result": {
+        "items": [
+          {
+            "assignment_id": "254d934a-c29f-49b2-8acb-2a21c5a4b64c",
+            "employee_id": "SIM-E0001",
+            "home_base_id": "BASE-01",
+            "destination_base_id": "BASE-03",
+            "position_code": "CREW",
+            "start_at": "2025-05-11T00:00:00+08:00",
+            "end_at": "2025-05-15T23:59:59+08:00",
+            "status": "APPROVED",
+            "version": 2,
+            "submitter_id": "team",
+            "source_kind": "ONLINE"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reject",
+      "user": "leader",
+      "input": {
+        "decision": "REJECT",
+        "expected_version": 1,
+        "comment": "时间重叠"
+      },
+      "path": "/386d1096-8413-47c6-8f79-1303ca1afdde/review",
+      "status": 200,
+      "trace": "7d253d84-07d2-4d53-b6ac-398d63b55109",
+      "result": {
+        "resource_id": "386d1096-8413-47c6-8f79-1303ca1afdde",
+        "status": "REJECTED",
+        "version": 2
+      }
+    },
+    {
+      "name": "timeline",
+      "user": "self",
+      "path": "/timeline?employee_id=SIM-E0001",
+      "status": 200,
+      "trace": "f3cc118d-c973-4105-8e74-26efea58dbd8",
+      "result": {
+        "items": [
+          {
+            "assignment_id": "AS-0001",
+            "employee_id": "SIM-E0001",
+            "home_base_id": "BASE-01",
+            "destination_base_id": "BASE-02",
+            "position_code": "MANAGER",
+            "start_at": "2025-03-05T00:00:00+08:00",
+            "end_at": "2025-03-09T23:59:59+08:00",
+            "status": "APPROVED",
+            "version": 0,
+            "submitter_id": null,
+            "source_kind": "SEED"
+          },
+          {
+            "assignment_id": "254d934a-c29f-49b2-8acb-2a21c5a4b64c",
+            "employee_id": "SIM-E0001",
+            "home_base_id": "BASE-01",
+            "destination_base_id": "BASE-03",
+            "position_code": "CREW",
+            "start_at": "2025-05-11T00:00:00+08:00",
+            "end_at": "2025-05-15T23:59:59+08:00",
+            "status": "APPROVED",
+            "version": 2,
+            "submitter_id": "team",
+            "source_kind": "ONLINE"
+          },
+          {
+            "assignment_id": "386d1096-8413-47c6-8f79-1303ca1afdde",
+            "employee_id": "SIM-E0001",
+            "home_base_id": "BASE-01",
+            "destination_base_id": "BASE-02",
+            "position_code": "CREW",
+            "start_at": "2025-05-11T00:00:00+08:00",
+            "end_at": "2025-05-15T23:59:59+08:00",
+            "status": "REJECTED",
+            "version": 2,
+            "submitter_id": "team",
+            "source_kind": "ONLINE"
+          }
+        ],
+        "page": 1,
+        "page_size": 20,
+        "total": 3,
+        "actions": {
+          "AS-0001": [],
+          "254d934a-c29f-49b2-8acb-2a21c5a4b64c": [],
+          "386d1096-8413-47c6-8f79-1303ca1afdde": []
+        },
+        "can_create": false,
+        "bases": [
+          {
+            "base_id": "BASE-01",
+            "name": "模拟基地01"
+          },
+          {
+            "base_id": "BASE-02",
+            "name": "模拟基地02"
+          },
+          {
+            "base_id": "BASE-03",
+            "name": "模拟基地03"
+          },
+          {
+            "base_id": "BASE-04",
+            "name": "模拟基地04"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cannot cancel approved",
+      "user": "team",
+      "input": {
+        "expected_version": 2
+      },
+      "path": "/254d934a-c29f-49b2-8acb-2a21c5a4b64c/cancel",
+      "status": 403,
+      "trace": "55e0814d-c535-4766-be04-6c8e3634656f",
+      "result": {
+        "details": [],
+        "traceId": "55e0814d-c535-4766-be04-6c8e3634656f",
+        "message": "无权访问该范围或执行此操作",
+        "code": "FORBIDDEN"
+      }
+    },
+    {
+      "name": "cancel approved",
+      "user": "leader",
+      "input": {
+        "expected_version": 2,
+        "comment": "计划变更"
+      },
+      "path": "/254d934a-c29f-49b2-8acb-2a21c5a4b64c/cancel",
+      "status": 200,
+      "trace": "95a1b261-7223-4583-a823-98ceb3fc6196",
+      "result": {
+        "assignment_id": "254d934a-c29f-49b2-8acb-2a21c5a4b64c",
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-03",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00",
+        "status": "CANCELLED",
+        "version": 3,
+        "submitter_id": "team",
+        "source_kind": "ONLINE"
+      }
+    },
+    {
+      "name": "released",
+      "user": "team",
+      "path": "/conflicts?employee_id=SIM-E0001&start_at=2025-05-15T23%3A59%3A59%2B08%3A00&end_at=2025-05-15T23%3A59%3A59%2B08%3A00",
+      "status": 200,
+      "trace": "9d000d02-bf54-4612-a903-983075572ee9",
+      "result": {
+        "items": []
+      }
+    },
+    {
+      "name": "history",
+      "user": "audit",
+      "path": "/254d934a-c29f-49b2-8acb-2a21c5a4b64c/reviews",
+      "status": 200,
+      "trace": "a1e3318e-cc05-49cf-a11e-185e7e6cac88",
+      "result": {
+        "items": [
+          {
+            "action": "SUBMIT",
+            "actor_id": "team",
+            "from_status": "DRAFT",
+            "to_status": "SUBMITTED",
+            "comment": null,
+            "expected_version": 0,
+            "reviewed_at": "2026-12-27T18:58:02.953505+08:00",
+            "trace_id": "cb57159c-57ec-4c56-9405-1de42eaab142"
+          },
+          {
+            "action": "APPROVE",
+            "actor_id": "leader",
+            "from_status": "SUBMITTED",
+            "to_status": "APPROVED",
+            "comment": "核对通过",
+            "expected_version": 1,
+            "reviewed_at": "2026-12-27T18:58:03.01714+08:00",
+            "trace_id": "ae277808-f60e-47f6-a806-370e94aafeef"
+          },
+          {
+            "action": "CANCEL",
+            "actor_id": "leader",
+            "from_status": "APPROVED",
+            "to_status": "CANCELLED",
+            "comment": "计划变更",
+            "expected_version": 2,
+            "reviewed_at": "2026-12-27T18:58:03.309352+08:00",
+            "trace_id": "95a1b261-7223-4583-a823-98ceb3fc6196"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cancel draft",
+      "user": "team",
+      "input": {
+        "expected_version": 0
+      },
+      "path": "/AS-BOUND-02/cancel",
+      "status": 200,
+      "trace": "d74334f6-29db-41e4-b06b-b52b2eda79ac",
+      "result": {
+        "assignment_id": "AS-BOUND-02",
+        "employee_id": "SIM-E0003",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-10T00:00:00+08:00",
+        "end_at": "2025-05-12T10:00:00+08:00",
+        "status": "CANCELLED",
+        "version": 1,
+        "submitter_id": "team",
+        "source_kind": "ONLINE"
+      }
+    },
+    {
+      "name": "terminal",
+      "user": "team",
+      "input": {
+        "expected_version": 1
+      },
+      "path": "/AS-BOUND-02/submit",
+      "status": 409,
+      "trace": "1a8f6a6f-39ea-4434-a937-d3a90cf0322d",
+      "result": {
+        "details": [],
+        "traceId": "1a8f6a6f-39ea-4434-a937-d3a90cf0322d",
+        "message": "当前状态不允许此操作",
+        "code": "INVALID_STATE"
+      }
+    },
+    {
+      "name": "instant interval",
+      "user": "team",
+      "input": {
+        "employee_id": "SIM-E0004",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-11T00:00:00+08:00"
+      },
+      "path": "",
+      "status": 201,
+      "trace": "a31ac19c-bf58-48ba-baf7-c115b69fc84c",
+      "result": {
+        "assignment_id": "4c32bbaf-352c-418e-bc4f-2d70519194bd",
+        "employee_id": "SIM-E0004",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-11T00:00:00+08:00",
+        "status": "DRAFT",
+        "version": 0,
+        "submitter_id": "team",
+        "source_kind": "ONLINE"
+      }
+    },
+    {
+      "name": "submit instant",
+      "user": "team",
+      "input": {
+        "expected_version": 0
+      },
+      "path": "/4c32bbaf-352c-418e-bc4f-2d70519194bd/submit",
+      "status": 200,
+      "trace": "1c7ae5b8-41b8-4eed-a384-1086fceb6b96",
+      "result": {
+        "assignment_id": "4c32bbaf-352c-418e-bc4f-2d70519194bd",
+        "employee_id": "SIM-E0004",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-11T00:00:00+08:00",
+        "status": "SUBMITTED",
+        "version": 1,
+        "submitter_id": "team",
+        "source_kind": "ONLINE"
+      }
+    },
+    {
+      "name": "same row REJECT",
+      "user": "leader",
+      "input": {
+        "decision": "REJECT",
+        "expected_version": 1,
+        "comment": "核对通过"
+      },
+      "path": "/4c32bbaf-352c-418e-bc4f-2d70519194bd/review",
+      "status": 409,
+      "trace": "93452c03-0093-414c-9509-5641a81cc224",
+      "result": {
+        "details": [],
+        "traceId": "93452c03-0093-414c-9509-5641a81cc224",
+        "message": "派驻已变更，请刷新",
+        "code": "VERSION_CONFLICT"
+      }
+    },
+    {
+      "name": "same row APPROVE",
+      "user": "leader",
+      "input": {
+        "decision": "APPROVE",
+        "expected_version": 1,
+        "comment": "核对通过"
+      },
+      "path": "/4c32bbaf-352c-418e-bc4f-2d70519194bd/review",
+      "status": 200,
+      "trace": "232f514b-5c5e-4cb8-a3c2-7ceb5acb552e",
+      "result": {
+        "resource_id": "4c32bbaf-352c-418e-bc4f-2d70519194bd",
+        "status": "APPROVED",
+        "version": 2
+      }
+    },
+    {
+      "name": "before deactivation",
+      "user": "team",
+      "input": {
+        "employee_id": "SIM-E0005",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00"
+      },
+      "path": "",
+      "status": 201,
+      "trace": "4e464f3a-57a4-4c93-927b-a7eaee7cc0d4",
+      "result": {
+        "assignment_id": "9c0f8387-012e-4776-8393-a728f7b01ad6",
+        "employee_id": "SIM-E0005",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00",
+        "status": "DRAFT",
+        "version": 0,
+        "submitter_id": "team",
+        "source_kind": "ONLINE"
+      }
+    },
+    {
+      "name": "submit before deactivation",
+      "user": "team",
+      "input": {
+        "expected_version": 0
+      },
+      "path": "/9c0f8387-012e-4776-8393-a728f7b01ad6/submit",
+      "status": 200,
+      "trace": "bd87e594-4d29-4a75-abe8-dbcc957d7198",
+      "result": {
+        "assignment_id": "9c0f8387-012e-4776-8393-a728f7b01ad6",
+        "employee_id": "SIM-E0005",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00",
+        "status": "SUBMITTED",
+        "version": 1,
+        "submitter_id": "team",
+        "source_kind": "ONLINE"
+      }
+    },
+    {
+      "name": "inactive approval",
+      "user": "leader",
+      "input": {
+        "decision": "APPROVE",
+        "expected_version": 1,
+        "comment": "核对通过"
+      },
+      "path": "/9c0f8387-012e-4776-8393-a728f7b01ad6/review",
+      "status": 422,
+      "trace": "f2d9a176-67f9-4a1d-9b47-b1d214f2ab73",
+      "result": {
+        "details": [],
+        "traceId": "f2d9a176-67f9-4a1d-9b47-b1d214f2ab73",
+        "message": "停用员工不能办理派驻",
+        "code": "INACTIVE_EMPLOYEE"
+      }
+    },
+    {
+      "name": "inactive draft",
+      "user": "team",
+      "input": {
+        "employee_id": "SIM-E0005",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00"
+      },
+      "path": "",
+      "status": 422,
+      "trace": "0b4b570d-2848-4727-a249-7e8da4b293d4",
+      "result": {
+        "details": [],
+        "traceId": "0b4b570d-2848-4727-a249-7e8da4b293d4",
+        "message": "停用员工不能办理派驻",
+        "code": "INACTIVE_EMPLOYEE"
+      }
+    },
+    {
+      "name": "withdraw pending",
+      "user": "team",
+      "input": {
+        "expected_version": 1,
+        "comment": "员工停用"
+      },
+      "path": "/9c0f8387-012e-4776-8393-a728f7b01ad6/cancel",
+      "status": 200,
+      "trace": "baa823d7-09ff-4fe4-b297-3c7a8dd0dbe6",
+      "result": {
+        "assignment_id": "9c0f8387-012e-4776-8393-a728f7b01ad6",
+        "employee_id": "SIM-E0005",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00",
+        "status": "CANCELLED",
+        "version": 2,
+        "submitter_id": "team",
+        "source_kind": "ONLINE"
+      }
+    },
+    {
+      "name": "replay",
+      "user": "team",
+      "input": {
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00"
+      },
+      "path": "",
+      "status": 201,
+      "trace": "1a0194db-d97b-45ee-a8fb-8c9c91f28a17",
+      "result": {
+        "assignment_id": "386d1096-8413-47c6-8f79-1303ca1afdde",
+        "employee_id": "SIM-E0001",
+        "home_base_id": "BASE-01",
+        "destination_base_id": "BASE-02",
+        "position_code": "CREW",
+        "start_at": "2025-05-11T00:00:00+08:00",
+        "end_at": "2025-05-15T23:59:59+08:00",
+        "status": "DRAFT",
+        "version": 0,
+        "submitter_id": "team",
+        "source_kind": "ONLINE"
+      }
+    }
+  ]
+}

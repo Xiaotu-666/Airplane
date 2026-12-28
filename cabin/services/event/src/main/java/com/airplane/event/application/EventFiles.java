@@ -23,8 +23,11 @@ public class EventFiles {
         List<CsvFiles.Row> rows=CsvFiles.parse(content,10000);
         return store.write(a,op,key,payload,()->{
             if(mode.equals("COMMIT")) {
-                Map<String,Object> old=store.optional("SELECT report_json FROM import_batches WHERE owner_id=? AND file_hash=? AND mode='COMMIT' ORDER BY created_at LIMIT 1",a.id(),fileHash);
-                if(old!=null)return object(text(old,"report_json"));
+                Map<String,Object> old=store.optional("SELECT report_json FROM import_batches WHERE owner_id=? AND file_hash=? AND mode='COMMIT' AND status='IMPORTED' ORDER BY created_at LIMIT 1",a.id(),fileHash);
+                if(old!=null) {
+                    for(var row:rows) a.check(EventService.person(people,identifier(row.fields(),"employee_id")));
+                    return object(text(old,"report_json"));
+                }
             }
             List<Map<String,Object>> errors=new ArrayList<>(), valid=new ArrayList<>();
             Set<String> sources=new HashSet<>();

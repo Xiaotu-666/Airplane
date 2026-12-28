@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { download, request, setToken, type Row } from './api'
+import { download, request, RequestError, setToken, type Row } from './api'
 
 const user = ref<Row | null>(null)
 const username = ref(''), password = ref(''), tab = ref('events'), error = ref(''), message = ref(''), busy=ref(false)
@@ -25,11 +25,13 @@ const navigation=computed(()=>isEmployee.value?['appeals']:role.value==='TEAM_AS
 const scopeLabel=computed(()=>user.value?.scope_type==='ALL'?'全司':user.value?.scope_id)
 const currentPublication=computed(()=>publications.value.find(p=>p.publication_id===appealForm.publication_id))
 
+let actionSequence=0, loadSequence=0
 async function perform(action:()=>Promise<void>, success='') {
+  const sequence=++actionSequence
   busy.value=true; error.value=''; message.value=''
-  try { await action(); if(success)message.value=success }
-  catch(e) { error.value=e instanceof Error?e.message:String(e) }
-  finally { busy.value=false }
+  try { await action(); if(sequence===actionSequence && success)message.value=success }
+  catch(e) { if(sequence===actionSequence)error.value=e instanceof Error?e.message:String(e) }
+  finally { if(sequence===actionSequence)busy.value=false }
 }
 
 async function login() {
@@ -42,26 +44,46 @@ async function login() {
   })
 }
 async function logout() {
-  await perform(async()=>{ await request('/auth/logout','POST'); setToken('');user.value=null;drawer.value='' })
+  await perform(async()=>{
+    await request('/auth/logout','POST')
+    ++loadSequence
+    setToken(''); user.value=null; drawer.value=''; selected.value=null
+    rows.value=[]; rules.value=[]; publications.value=[]; history.value=[]; corrections.value=[]
+    total.value=0; page.value=1; file.value=null; importMode.value=null
+    Object.assign(filters,{employee_id:'',period_id:'',status:''})
+    Object.assign(appealForm,{publication_id:'',reason:''})
+    Object.assign(eventForm,emptyEvent())
+  })
 }
 async function navigate(name:string) {
+  rows.value=[]; total.value=0
   tab.value=name; page.value=1; filters.employee_id='';filters.period_id='';filters.status='';drawer.value='';selected.value=null
   await perform(load)
 }
 async function load() {
+  const sequence=++loadSequence
   if(tab.value==='imports') return
   const params=new URLSearchParams({page:String(page.value),page_size:'20'})
   if(tab.value==='events') Object.entries(filters).forEach(([k,v])=>{if(v)params.set(k,v)})
   if(tab.value==='appeals'&&filters.status)params.set('status',filters.status)
   const result=await request('/'+tab.value+'?'+params)
+  if(sequence!==loadSequence) return
   rows.value=result.items||[]; total.value=result.total||0
   if(tab.value==='appeals'&&isEmployee.value) {
-    const pubs=await request('/publications?page=1&page_size=100')
-    publications.value=(pubs.items||[]).filter((p:Row)=>p.status==='PUBLICIZED')
+    const visible=(await allRows('/publications')).filter(p=>p.status==='PUBLICIZED')
+    if(sequence===loadSequence) publications.value=visible
+  }
+}
+async function allRows(path:string) {
+  const items:Row[]=[]
+  for(let pageNumber=1; ; pageNumber++) {
+    const result=await request(path+'?page='+pageNumber+'&page_size=100')
+    items.push(...result.items)
+    if(result.items.length<100 || items.length>=result.total) return items
   }
 }
 async function getRules() {
-  const result=await request('/rules?page=1&page_size=100');rules.value=result.items
+  rules.value=await allRows('/rules')
 }
 function selectRule(e:Event) {
   const value=(e.target as HTMLSelectElement).value
@@ -108,7 +130,11 @@ async function importFile(mode:string) {
   await perform(async()=>{
     if(!file.value)throw new Error('请选择 CSV 文件')
     const form=new FormData();form.append('file',file.value);form.append('mode',mode)
-    importMode.value=await request('/imports/events','POST',form)
+    try { importMode.value=await request('/imports/events','POST',form) }
+    catch(e) {
+      if(e instanceof RequestError && e.data.code==='IMPORT_REJECTED') importMode.value=e.data
+      throw e
+    }
   },mode==='PREVIEW'?'校验完成':'批次处理完成')
 }
 async function exportEvents() {

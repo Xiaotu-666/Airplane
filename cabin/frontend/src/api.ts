@@ -3,6 +3,12 @@ let token = ''
 
 export function setToken(value: string) { token = value }
 
+export class RequestError extends Error {
+  constructor(readonly data:Row, readonly status:number) {
+    super([data.message || '请求失败', data.code || status, data.traceId].filter(Boolean).join(' · '))
+  }
+}
+
 export async function request<T = Row>(path: string, method = 'GET', body?: object, key?: string): Promise<T> {
   const headers: Record<string, string> = {}
   if (token) headers.Authorization = 'Bearer ' + token
@@ -13,7 +19,7 @@ export async function request<T = Row>(path: string, method = 'GET', body?: obje
   })
   if (response.status === 204) return undefined as T
   const data = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error([data.message || '请求失败', data.code || response.status, data.traceId].filter(Boolean).join(' · '))
+  if (!response.ok) throw new RequestError(data,response.status)
   return data as T
 }
 

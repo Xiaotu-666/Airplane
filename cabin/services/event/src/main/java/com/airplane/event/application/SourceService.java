@@ -12,6 +12,24 @@ public class SourceService {
     private final EventService events;
     public SourceService(SqlStore store,Remote remote,EventService events) { this.store=store;this.remote=remote;this.events=events; }
 
+    private Map<String,Map<String,Object>> roster(String period,Actor actor) {
+        Map<String,Map<String,Object>> result=new TreeMap<>();
+        var end=period(period).atDay(25);
+        for(var person:remote.employees(actor.traceId(),period)) {
+            if(!"ACTIVE".equals(text(person,"status"))) continue;
+            if(!text(person,"hire_date").isBlank() && date(person,"hire_date").isAfter(end)) continue;
+            result.put(identifier(person,"employee_id"),person);
+        }
+        return result;
+    }
+
+    private Map<String,Object> taskAuthorization(String task,Set<String> bases,Actor actor) {
+        var auth=remote.get("performance","/internal/v1/calculation-tasks/"+Remote.encode(task)+"/authorization",actor.traceId());
+        if(!Boolean.TRUE.equals(auth.get("authorized")) || !(auth.get("base_ids") instanceof List<?> ids)
+                || !new HashSet<>(ids).equals(bases)) throw ApiError.denied();
+        return auth;
+    }
+
     Map<String,Object> waters(String period,Set<String> bases) {
         Map<String,Object> result=new TreeMap<>();
         for(String base:bases) {
@@ -37,13 +55,10 @@ public class SourceService {
         a.requireService("performance");
         String period=period(required(request,"period_id")).toString(), task=identifier(request,"task_id"),operator=identifier(request,"operator_id");
         if(!"CABIN-1.1".equals(required(request,"rule_set_version"))) throw ApiError.invalid("UNKNOWN_RULE_SET","规则集必须为CABIN-1.1");
-        Map<String,Object> previous=store.replay(a,"snapshot-create",key,request);
-        if(previous!=null) return previous;
-        Map<String,Map<String,Object>> people=events.people(a);
+        Map<String,Map<String,Object>> people=roster(period,a);
         Set<String> bases=bases(request,people);
-        Map<String,Object> auth=remote.get("performance","/internal/v1/calculation-tasks/"+Remote.encode(task)+"/authorization",a.traceId());
-        if(!Boolean.TRUE.equals(auth.get("authorized"))||!operator.equals(text(auth,"operator_id"))
-            ||!period.equals(text(auth,"period_id"))||!(auth.get("base_ids") instanceof List<?> ids)||!new HashSet<>(ids).equals(bases))
+        Map<String,Object> auth=taskAuthorization(task,bases,a);
+        if(!operator.equals(text(auth,"operator_id"))||!period.equals(text(auth,"period_id")))
             throw ApiError.denied();
         return store.write(a,"snapshot-create",key,request,()->{
             Map<String,Object> existing=store.optional("SELECT * FROM event_snapshots WHERE task_id=?",task);
@@ -57,8 +72,7 @@ public class SourceService {
                  WHERE r.period_id=? AND r.status='APPROVED' ORDER BY r.event_id
                 """,period)) {
                 Map<String,Object> p=people.get(text(rev,"employee_id"));
-                if(p==null) throw new ApiError(503,"DEPENDENCY_UNAVAILABLE","人员快照缺少已审事件所属人员");
-                if(bases.contains(text(p,"base_id"))) {
+                if(p!=null && bases.contains(text(p,"base_id"))) {
                     Map<String,Object> event=events.view(rev,map("version",rev.get("event_version")),false);
                     effective.computeIfAbsent(text(rev,"employee_id"),x->new ArrayList<>()).add(event);
                 }
@@ -82,14 +96,17 @@ public class SourceService {
 
     public Map<String,Object> pageSnapshot(Actor a,String snapshot,int page,int size) {
         a.requireService("performance");
-        Map<String,Object> row=store.one("SELECT items_json FROM event_snapshots WHERE snapshot_id=?",snapshot);
+        checkPage(page,size);
+        var owner=store.one("SELECT task_id,watermarks_json FROM event_snapshots WHERE snapshot_id=?",snapshot);
+        taskAuthorization(text(owner,"task_id"),object(text(owner,"watermarks_json")).keySet(),a);
+        var row=store.one("SELECT items_json FROM event_snapshots WHERE snapshot_id=?",snapshot);
         return page(objects(text(row,"items_json")),page,size);
     }
 
     public Map<String,Object> versions(Actor a,String period,String scope,String scopeId) {
         a.requireService("performance","workflow");
         period(period);
-        Set<String> b=bases(map("scope_type",scope,"scope_id",scopeId),events.people(a));
+        Set<String> b=bases(map("scope_type",scope,"scope_id",scopeId),roster(period,a));
         Map<String,Object> waters=store.atomic(()->waters(period,b));
         return map("period_id",period,"watermarks",waters,"source_version",hash(waters));
     }
@@ -103,7 +120,7 @@ public class SourceService {
         a.requireService("workflow");
         Map<String,Object> replay=store.replay(a,"guard-create",key,request);if(replay!=null)return replay;
         String command=identifier(request,"command_id"),period=period(required(request,"period_id")).toString();
-        Set<String> bases=bases(request,events.people(a));
+        Set<String> bases=bases(request,roster(period,a));
         Map<String,Object> expected=nested(request,"expected_watermarks");
         Map<String,Object> commandState=remote.get("workflow","/internal/v1/publication-commands/"+Remote.encode(command),a.traceId());
         if(!"PREPARING".equals(text(commandState,"status"))) throw ApiError.conflict("INVALID_STATE","发布命令尚未准备");
@@ -111,7 +128,8 @@ public class SourceService {
             Map<String,Object> existing=store.optional("SELECT * FROM source_guards WHERE command_id=?",command);
             Map<String,Object> actual=waters(period,bases);
             if(existing!=null) {
-                if(!period.equals(text(existing,"period_id"))||!hash(expected).equals(hash(object(text(existing,"waters_json")))))
+                if(!period.equals(text(existing,"period_id"))||!expected.keySet().equals(bases)
+                    ||!hash(expected).equals(hash(object(text(existing,"waters_json")))))
                     throw ApiError.conflict("IDEMPOTENCY_CONFLICT","发布命令的保护范围已确定");
                 return guardResult(existing);
             }

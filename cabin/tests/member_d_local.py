@@ -147,7 +147,7 @@ class Fixture:
         if path == "/internal/v1/correction-calculations":
             if not self.authorized(h, "workflow"):
                 return unauthorized
-            if self.fail_calculation:
+            if self.fail_calculation==body["period_id"]:
                 return 503, {"code": "DEPENDENCY_UNAVAILABLE"}
             key = h.headers["Idempotency-Key"]
             if key in self.request_keys:
@@ -192,7 +192,7 @@ class Fixture:
         dist = CABIN / "frontend" / "dist"
         file = (dist / path.lstrip("/")).resolve()
         if not file.is_relative_to(dist.resolve()) or not file.is_file():
-            file = dist / "index.html"
+            file = dist / "member-d.html"
         if file.is_file():
             return 200, (file.read_bytes(), mimetypes.guess_type(file)[0] or "application/octet-stream")
         return 503, {"message": "请先构建前端"}
@@ -367,6 +367,22 @@ def run_tests(runner, perf=False):
     assert compared==2880
     print("PASS 2880 monthly event counts and net points from actual service snapshots",flush=True)
 
+    # One new hire after the 25th and one inactive employee are absent from this month's roster.
+    person=f.employees["SIM-E0001"].copy()
+    f.employees["SIM-NEW"]=dict(person,employee_id="SIM-NEW",hire_date="2025-12-26")
+    f.employees["SIM-OFF"]=dict(person,employee_id="SIM-OFF",status="INACTIVE")
+    test_task="TEST-LEASE"
+    f.task_auth[test_task]={"authorized":True,"operator_id":"test","period_id":"2025-12","base_ids":[person["base_id"]]}
+    payload={"task_id":test_task,"operator_id":"test","period_id":"2025-12","scope_type":"BASE",
+             "scope_id":person["base_id"],"rule_set_version":"CABIN-1.1"}
+    guarded=internal("event","/event-snapshots","performance","POST",payload,"same-lease",201)
+    assert not {"SIM-NEW","SIM-OFF"}.intersection(row["employee_id"] for row in snapshot_rows(guarded))
+    f.task_auth[test_task]["authorized"]=False
+    internal("event","/event-snapshots","performance","POST",payload,"same-lease",403)
+    internal("event","/event-snapshots/"+guarded["snapshot_id"],"performance",status=403)
+    del f.employees["SIM-NEW"],f.employees["SIM-OFF"]
+    print("PASS monthly roster eligibility and expired snapshot authorization on retry/read",flush=True)
+
     api("event","/rules",department,"POST",{"rule_id":"RULE-02","rule_version":"2.0","category":"SERVICE","rule_name":"模拟新版本",
         "points":"3.00","effective_from":"2025-12-26","effective_to":"2026-12-25"},status=201)
     api("event","/rules",department,"POST",{"rule_id":"RULE-02","rule_version":"3.0","category":"SERVICE","rule_name":"重叠",
@@ -409,12 +425,13 @@ def run_tests(runner, perf=False):
     assert after_snapshot["source_version"]!=baseline_snapshot["source_version"]
     print("PASS rule history, 25/26 boundary, idempotency,异人审核, guard and immutable snapshots",flush=True)
 
-    def csv_upload(data,mode,key):
+    def csv_upload(data,mode,key,status=201):
         boundary="----"+uuid.uuid4().hex
         body=(f"--{boundary}\r\nContent-Disposition: form-data; name=\"mode\"\r\n\r\n{mode}\r\n--{boundary}\r\n"
               'Content-Disposition: form-data; name="file"; filename="events.csv"\r\nContent-Type: text/csv\r\n\r\n').encode()+data+f"\r\n--{boundary}--\r\n".encode()
-        return call("event","/api/v1/imports/events",assistant,"POST",body,key,200,kind="multipart/form-data; boundary="+boundary)
-    invalid=csv_upload((BOUNDARY/"invalid_events.csv").read_bytes(),"COMMIT","invalid-seed")
+        return call("event","/api/v1/imports/events",assistant,"POST",body,key,status,kind="multipart/form-data; boundary="+boundary)
+    invalid=csv_upload((BOUNDARY/"invalid_events.csv").read_bytes(),"COMMIT","invalid-seed",422)
+    assert invalid["code"]=="IMPORT_REJECTED" and invalid["traceId"] and invalid["details"]==invalid["errors"]
     assert invalid["status"]=="REJECTED" and [e["code"] for e in invalid["errors"]]==[r["expected_error"] for r in records(BOUNDARY/"invalid_events_expected.csv")]
     output=io.StringIO()
     data=draft("SIM-D-CSV")
@@ -423,6 +440,13 @@ def run_tests(runner, perf=False):
     assert csv_upload(csvdata,"PREVIEW","preview")["status"]=="VALIDATED"
     imported=csv_upload(csvdata,"COMMIT","commit")
     assert imported["status"]=="IMPORTED" and csv_upload(csvdata,"COMMIT","commit-2")==imported
+    temporary=csvdata.replace(b"SIM-D-CSV",b"SIM-D-RETRY").replace(b"RULE-02",b"TEMP-RULE")
+    rejected=csv_upload(temporary,"COMMIT","missing-rule",422)
+    assert rejected["status"]=="REJECTED"
+    api("event","/rules",department,"POST",{"rule_id":"TEMP-RULE","rule_version":"1.0","category":"SERVICE",
+        "rule_name":"补录规则","points":"2.00","effective_from":"2025-01-01","effective_to":"2025-12-25"},status=201)
+    assert csv_upload(temporary,"COMMIT","missing-rule",422)["batch_id"]==rejected["batch_id"]
+    assert csv_upload(temporary,"COMMIT","fixed-rule")["status"]=="IMPORTED"
     print("PASS six error rows, atomic rejected batch and repeat file commit",flush=True)
 
     signed=api("event","/events",assistant,"POST",draft("SIM-D-FORMULA",rule="RULE-08")|{"description":"=SUM(1,2)"},status=201)
@@ -436,6 +460,17 @@ def run_tests(runner, perf=False):
     assert len(aud["items"])>=3 and all(r["traceId"] for r in aud["items"])
     print("PASS CSV text injection protection, negative decimal and authenticated download/audit",flush=True)
 
+    declined=api("workflow","/appeals",employee,"POST",{"publication_id":"PUB-12","reason":"核实原始记录","expected_version":1},status=201)
+    declined_id=declined["appeal_id"]
+    reviewed=api("workflow",f"/appeals/{declined_id}/investigate",leader,"POST",{"expected_version":1,"comment":"核对无误"})
+    result=api("workflow",f"/appeals/{declined_id}/decision",department,"POST",{"expected_version":reviewed["version"],"decision":"REJECT","reason":"已核对原始事件与公示"})
+    assert result["status"]=="REJECTED" and result["resolution"]=="已核对原始事件与公示" and not result["commands"]
+    assert f.recalc_calls==0
+    audits=api("workflow","/appeal-audits?object_id="+declined_id,department)["items"]
+    assert {row["action_name"] for row in audits}=={"SUBMIT","INVESTIGATE","REJECT"}
+    assert all(row["traceId"] for row in audits)
+    print("PASS rejected appeal retains decision and audit trail without recalculation",flush=True)
+
     appeal=api("workflow","/appeals",employee,"POST",{"publication_id":"PUB-12","reason":"模拟核对事件","expected_version":1},"a1",201)
     aid=appeal["appeal_id"]
     duplicate=api("workflow","/appeals",employee,"POST",{"publication_id":"PUB-12","reason":"重复","expected_version":1},"a2",201)
@@ -445,34 +480,48 @@ def run_tests(runner, perf=False):
     accepted=api("workflow",f"/appeals/{aid}/decision",department,"POST",{"expected_version":investigated["version"],"decision":"ACCEPT","reason":"需修订来源"})
     assert accepted["status"]=="CORRECTION_PENDING"
     assert f.recalc_calls==0
-    replacement=draft("SIM-D-NEW",rule="RULE-10")
+    replacement=draft("SIM-D-NEW",date="2025-11-25",rule="RULE-10")|{"occurred_on":"2025-11-24"}
     rev=api("event",f"/events/{event_id}/corrections",assistant,"POST",
         {"expected_version":approved["version"],"reason":"更正来源规则","appeal_id":aid,"replacement":replacement},status=201)
     rid=rev["revision_id"]
     subcor=api("event",f"/events/{event_id}/corrections/{rid}/submit",assistant,"POST",{"expected_version":rev["version"]})
-    f.fail_calculation=True
+    f.fail_calculation="2025-11"
     api("event",f"/events/{event_id}/corrections/{rid}/review",department,"POST",
         {"expected_version":subcor["version"],"decision":"APPROVE","comment":"来源更正生效"})
     failed=wait(lambda: (x if x["status"]=="RECALC_PENDING" and x["last_error"] else None)
         if (x:=api("workflow",f"/appeals/{aid}",employee)) else None,"dependency failure retained")
     assert failed["publication_id"]=="PUB-12"
+    wait(lambda: any(c["period_id"]=="2025-12" and c["state"]=="CALCULATED" for c in
+                     api("workflow",f"/appeals/{aid}",employee)["commands"]),"unaffected month makes progress")
     f.fail_calculation=False
-    calculated=wait(lambda: (x if x.get("commands") and x["commands"][0]["state"]=="CALCULATED" else None)
+    calculated=wait(lambda: (x if len(x["commands"])==2 and all(c["state"]=="CALCULATED" for c in x["commands"]) else None)
         if (x:=api("workflow",f"/appeals/{aid}",employee)) else None,"recalculation result")
     assert calculated["status"]=="RECALC_PENDING" and calculated["commands"][0]["scope_type"]=="ALL"
-    assert f.recalc_calls==1
+    assert f.recalc_calls==2
     assert points(snapshot_rows(after_snapshot),"SIM-E0001")== (before[0]+1,before[1]+Decimal("2"))
     new_snap=snapshot("2025-12")
-    assert points(snapshot_rows(new_snap),"SIM-E0001")== (before[0]+1,before[1]+Decimal("1"))
+    assert points(snapshot_rows(new_snap),"SIM-E0001")==before
+    november=points(snapshot_rows(snapshots["2025-11"]),"SIM-E0001")
+    assert points(snapshot_rows(snapshot("2025-11")),"SIM-E0001")== (november[0]+1,november[1]+Decimal("1"))
     print("PASS accepted appeal, approved correction, dependency recovery, ALL scope and immutable earlier result",flush=True)
 
     # Publication is owned by a different member. Install a test publication
     # through the stopped service's isolated database to simulate its successful handoff.
     runner.stop("workflow")
-    vid=calculated["commands"][0]["version_id"]
+    versions={c["period_id"]:c["version_id"] for c in calculated["commands"]}
+    vid=versions["2025-12"]
     runner.sql("workflow",f"""
         UPDATE publications SET status='SUPERSEDED' WHERE publication_id='PUB-12';
         INSERT INTO publications VALUES('TEST-PUB-V2','2025-12','ALL','CO-SIM',2,'{vid}','PUBLICIZED',
+          '2025-12-30T12:00:00+08:00','2026-01-01T12:00:00+08:00','U-REVIEW',1);
+        """)
+    runner.start("workflow")
+    pending=wait(lambda: (x if any(c["state"]=="PUBLICIZED" for c in x["commands"]) else None)
+        if (x:=api("workflow",f"/appeals/{aid}",employee)) else None,"first affected month republished")
+    assert pending["status"]=="RECALC_PENDING"
+    runner.stop("workflow")
+    runner.sql("workflow",f"""
+        INSERT INTO publications VALUES('TEST-PUB-NOV-V2','2025-11','ALL','CO-SIM',2,'{versions["2025-11"]}','PUBLICIZED',
           '2025-12-30T12:00:00+08:00','2026-01-01T12:00:00+08:00','U-REVIEW',1);
         """)
     runner.start("workflow")
@@ -481,6 +530,40 @@ def run_tests(runner, perf=False):
     assert closed["target_version_id"]=="TEST-V1-2025-12"
     blockers=internal("workflow","/publications/PUB-12/appeal-blockers","workflow")
     assert blockers["count"]==1 and blockers["items"][0]["appeal_id"]=="AP-0012"
+
+    moved_event=next_month["event_id"]
+    submitted=api("event",f"/events/{moved_event}/submit",assistant,"POST",{"expected_version":next_month["version"]})
+    current=api("event",f"/events/{moved_event}/review",leader,"POST",
+                {"expected_version":submitted["version"],"decision":"APPROVE","comment":"核对调动前记录"})
+    def marks():
+        return internal("event","/input-versions?period_id=2026-01&scope_type=ALL&scope_id=CO-SIM","workflow")["watermarks"]
+    original=marks()
+    guard=internal("event","/source-guards","workflow","POST",
+        {"command_id":"TEST-OLD-BASE","period_id":"2026-01","scope_type":"BASE","scope_id":"BASE-01",
+         "expected_watermarks":{"BASE-01":original["BASE-01"]}},status=201)
+    f.employees["SIM-E0001"]=dict(person,base_id="BASE-02",team_id="TEAM-02-01")
+    try:
+        moved=api("event",f"/events/{moved_event}/corrections",other,"POST",
+                  {"expected_version":current["version"],"reason":"更正调动前来源",
+                   "replacement":draft("SIM-D-NEXT","2025-12-26","2.0")},status=201)
+        endpoint=f"/events/{moved_event}/corrections/{moved['revision_id']}"
+        submitted=api("event",endpoint+"/submit",other,"POST",{"expected_version":moved["version"]})
+        review_body={"expected_version":submitted["version"],"decision":"APPROVE","comment":"核对两个基地"}
+        api("event",endpoint+"/review",department,"POST",review_body,status=409)
+        assert marks()==original
+        f.publication_commands["TEST-OLD-BASE"]="COMMITTED"
+        internal("event",f"/source-guards/{guard['guard_id']}/release","workflow","POST",{})
+        api("event",endpoint+"/review",department,"POST",review_body)
+        assert marks()=={b:v+int(b in ("BASE-01","BASE-02")) for b,v in original.items()}
+    finally:
+        f.employees["SIM-E0001"]=person
+    print("PASS old-base publication guard, rollback and both watermarks on permanent transfer",flush=True)
+    evidence={"compared_employee_months":compared,"invalid_row_codes":[e["code"] for e in invalid["errors"]],
+              "snapshot_id":guarded["snapshot_id"],"rejected_appeal":declined_id,"audit_trace_ids":[r["traceId"] for r in audits],
+              "accepted_appeal":aid,"revision_id":rid,"original_version":closed["target_version_id"],
+              "recalculated_versions":versions,"after_first_publication":pending["status"],
+              "after_all_publications":closed["status"],"unresolved_appeals":blockers["items"]}
+    (runner.folder/"member-d-evidence.json").write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding="utf-8")
     print("PASS persistent commands survived restart; old unresolved appeal remains and blocks archive",flush=True)
     if perf:
         # Isolated load probe in the same H2 fixture environment, after correctness checks.
@@ -525,7 +608,7 @@ def main():
             run_tests(runner,args.perf)
             print("ALL MEMBER D CONTRACT TESTS PASSED",flush=True)
         else:
-            print("Member D isolated review:",runner.fixture.url,flush=True)
+            print("Member D isolated review:",runner.fixture.url+"/member-d.html",flush=True)
             print("Use sim_team_assistant_01_01 / sim_team_leader_01_01 / sim_dept_reviewer / sim_emp_0001, password demo",flush=True)
             print("Test-double peers; fixed clock 2025-12-30 12:00 +08:00. Ctrl+C to stop.",flush=True)
             while True:

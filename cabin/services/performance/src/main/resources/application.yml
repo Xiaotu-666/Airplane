@@ -1,0 +1,38 @@
+server:
+  address: ${PERFORMANCE_BIND_ADDRESS:127.0.0.1}
+  port: 8084
+
+spring:
+  application:
+    name: performance
+  datasource:
+    url: ${PERFORMANCE_DB_URL:jdbc:mysql://localhost:3306/performance_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true}
+    username: ${PERFORMANCE_DB_USER:performance_app}
+    password: ${PERFORMANCE_DB_PASSWORD}
+  flyway:
+    user: ${PERFORMANCE_MIGRATION_USER:performance_migration}
+    password: ${PERFORMANCE_MIGRATION_PASSWORD}
+  security:
+    user:
+      name: ${PERFORMANCE_OPERATOR:performance-operator}
+      password: ${PERFORMANCE_OPERATOR_PASSWORD}
+      roles: USER
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    deserialization:
+      fail-on-unknown-properties: true
+
+performance:
+  operator-scope: ${PERFORMANCE_OPERATOR_SCOPE:ALL:CO-SIM}
+  sources:
+    enabled: ${PERFORMANCE_REMOTE_SOURCES:false}
+    personnel-url: ${PERSONNEL_URL:http://127.0.0.1:8082}
+    event-url: ${EVENT_URL:http://127.0.0.1:8083}
+    token: ${CABIN_TOKEN_PERFORMANCE:}
+  tokens:
+    personnel: ${CABIN_TOKEN_PERSONNEL:}
+    event: ${CABIN_TOKEN_EVENT:}
+    workflow: ${CABIN_TOKEN_WORKFLOW:}
+  worker:
+    enabled: true
+    delay-ms: 250
