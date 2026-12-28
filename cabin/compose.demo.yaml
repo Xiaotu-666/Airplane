@@ -1,0 +1,19 @@
+# 仅用于本机隔离演示。正式身份服务交付后，停用此文件并换用独立项目及数据卷。
+name: cabin-demo
+services:
+  identity-demo:
+    image: ${CABIN_NGINX_IMAGE:-nginx:alpine}
+    restart: unless-stopped
+    environment:
+      DEMO_TEAM: ${DEMO_TEAM:?}
+      DEMO_LEADER: ${DEMO_LEADER:?}
+      DEMO_ADMIN: ${DEMO_ADMIN:?}
+      DEMO_SELF: ${DEMO_SELF:?}
+      DEMO_DEPT: ${DEMO_DEPT:?}
+    volumes:
+      - ./deploy/demo-identity.conf.template:/etc/nginx/templates/default.conf.template:ro
+  personnel:
+    environment:
+      PERSONNEL_IDENTITY_URL: http://identity-demo:8081/internal/v1/session
+    depends_on:
+      identity-demo: {condition: service_started}

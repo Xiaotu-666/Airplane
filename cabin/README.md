@@ -1,5 +1,7 @@
 # 航空客舱人员绩效与协同管理系统
 
+本机容器演示采用 Spring Cloud Gateway 和 Docker Compose。参见[部署、启动及自检](deploy/README.md)。
+
 工程采用 Maven 父子模块结构。成员 B 的人员服务使用 JDK 21、Spring Boot 4.1.2、Spring Cloud 2025.1.2、Spring Data JPA 和 MySQL 8.4。
 
 ## IntelliJ IDEA 导入

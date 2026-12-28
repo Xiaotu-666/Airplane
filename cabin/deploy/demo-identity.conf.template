@@ -1,0 +1,19 @@
+# 仅用于独立合成数据演示。未命中令牌时默认拒绝。
+map $http_authorization $actor {
+    default "";
+    "~^Bearer[ ]${DEMO_TEAM}$" '{"subject_id":"demo-team","role":"TEAM_ASSISTANT","scope":"TEAM","team_id":"TEAM-01-01"}';
+    "~^Bearer[ ]${DEMO_LEADER}$" '{"subject_id":"demo-leader","role":"TEAM_LEADER","scope":"TEAM","team_id":"TEAM-01-01"}';
+    "~^Bearer[ ]${DEMO_DEPT}$" '{"subject_id":"demo-dept","role":"DEPT_REVIEWER","scope":"ALL"}';
+    "~^Bearer[ ]${DEMO_SELF}$" '{"subject_id":"demo-self","role":"EMPLOYEE","scope":"SELF","employee_id":"SIM-E0001"}';
+    "~^Bearer[ ]${DEMO_ADMIN}$" '{"subject_id":"demo-admin","role":"SYSTEM_ADMIN","scope":"ALL"}';
+}
+server {
+    listen 8081;
+    access_log off;
+    location = /internal/v1/session {
+        default_type application/json;
+        if ($actor = "") { return 401; }
+        return 200 $actor;
+    }
+    location / { return 404; }
+}

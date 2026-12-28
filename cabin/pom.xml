@@ -20,6 +20,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
     <modules>
+        <module>gateway</module>
         <module>services/personnel</module>
         <module>services/performance</module>
     </modules>
