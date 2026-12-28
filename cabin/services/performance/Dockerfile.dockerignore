@@ -1,0 +1,8 @@
+**
+!pom.xml
+!services/performance/pom.xml
+!services/performance/src/main/**
+!frontend/src/views/performance/**
+!frontend/src/api/performance/**
+**/.env*
+**/*.log

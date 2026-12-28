@@ -1,7 +1,37 @@
 # 绩效核算服务
 
-独立 Java 21 微服务，使用 Spring Cloud Commons、Spring Cloud LoadBalancer、Spring MVC、Spring Security、Spring JDBC 和 MySQL 8.4。由外部 Servlet 容器启动，部署包为 `performance.war`。绩效模块的 Maven 构建、运行和测试均不依赖 Spring Boot，未嵌入 Web 容器。外部请求采用站点配置的操作员及 HTTP Basic，内部接口使用按服务分配的凭据。
+Java 21 微服务，使用团队父工程管理的 Spring Boot 4.1.2、Spring Cloud 2025.1.2、Spring Security、Spring JDBC 和 MySQL 8.4。Spring Cloud LoadBalancer 从站点配置的实例中选择人员与事件服务。外部请求采用站点配置的操作员及 HTTP Basic，内部接口使用各服务独立的凭据。
+## Docker 部署
 
+以下命令在 `cabin` 目录运行。Dockerfile 只复制绩效源码、页面及构建配置，多阶段构建的运行镜像使用 Java 21 JRE 和非 root 用户。配置文件中的密码和令牌应通过运行环境注入。
+
+### 本地联调
+
+将 [本地模板](../../deploy/performance-local.env.example) 复制为 `.env.local`，填写两个不同的随机密码。使用 Docker Compose v2 启动应用及独立的 MySQL 8.4 容器。
+
+```shell
+docker compose --env-file .env.local -f compose.performance.yaml -f compose.performance.local.yaml up -d --build --wait
+```
+
+打开 [绩效页面](http://127.0.0.1:8084/performance/index.html)，默认用户为 `performance-operator`。本地配置启用 `local`、关闭远程快照、允许导入模拟数据，应用账号兼作该测试库的迁移账号。MySQL 不映射宿主机端口。停止服务时保留数据卷。
+
+```shell
+docker compose --env-file .env.local -f compose.performance.yaml -f compose.performance.local.yaml down
+```
+
+### 站点部署
+
+从[站点模板](../../deploy/performance-site.env.example)创建私有环境文件 `.env`，配置托管 MySQL、应用与迁移账号、操作员密码、人员与事件服务实例和服务间凭据。站点只使用主配置。
+
+```shell
+docker compose --env-file .env -f compose.performance.yaml up -d --build --wait
+```
+
+默认对宿主机监听 `127.0.0.1:8084`，由反向代理终止 TLS。同一 Docker 网络内的来源服务可将 `PERFORMANCE_URL` 配为 `http://performance:8084`。跨主机时使用可达的内网地址。存活和就绪探针分别为 `/actuator/health/liveness`、`/actuator/health/readiness`。就绪探针包含数据库连通性。
+
+[GitHub Actions](../../../.github/workflows/performance-docker.yml) 使用独立的 Compose 项目和临时凭据运行[冒烟测试](../../tests/performance_smoke.py)，验证页面、鉴权、快照、幂等核算、看板及候选导出限制。工作流只构建并测试镜像，不发布镜像或部署站点。
+
+## JAR 构建与数据库配置
 ## 乘务员积分口径
 
 执行 [CABIN-1.1 项目规则](../../../航空客舱项目_最终发放版/03_技术与验收/业务来源映射与脱敏说明.md)。本服务计算乘务员积分、名次和等级，管理干部的薪酬二次分配不在本次范围。
@@ -28,8 +58,8 @@ mvn -f services/performance/pom.xml package
 ```
 
 1. 准备独立绩效库和最小权限应用账号。使用同机 MySQL 时可参考 [建库脚本](../../deploy/performance_bootstrap.sql)。远程数据库的账号应授权给后端的实际内网来源，按托管平台要求设置网络访问和证书信任。
-2. 参考 [站点配置模板](../../deploy/performance-site.env.example)，在站点管理界面设置 Tomcat 进程环境变量。模板不会被程序自动读取。数据库地址、应用密码、操作员密码均由环境提供。启用 `PERFORMANCE_MIGRATE=true` 时还需提供迁移账号和密码，Flyway 执行 V1 至 V8。完成迁移后可改为 `false` 并移除迁移凭据。升级时先迁移，再开放流量。
-3. 将 `services/performance/target/performance.war` 部署到外部 Tomcat 11。端口、监听地址、TLS 和上下文路径由站点管理。专用容器部署为 `ROOT.war` 时，页面入口为 `/performance/index.html`。若部署为 `cabin.war`，入口为 `/cabin/performance/index.html`，API 前缀为 `/cabin/api/v1`。页面和下载自动跟随上下文路径。外部网关只转发授权页面和公开 API，`/internal/` 仅在服务间开放。
+2. 按站点配置模板设置 Spring Boot 进程环境变量。启用 `PERFORMANCE_MIGRATE=true` 时提供独立迁移账号和密码，Flyway 执行 V1 至 V8。完成迁移后可改为 `false` 并移除迁移凭据。升级时先迁移，再开放流量。
+3. 使用 `java -jar services/performance/target/performance.jar` 启动，默认监听 `127.0.0.1:8084`。通过 `PERFORMANCE_BIND_ADDRESS` 和 `PERFORMANCE_PORT` 调整进程监听地址。网关只转发授权页面和公开 API，`/internal/` 仅在服务网络开放。
 4. 通过 `GET /api/v1/performance/context` 核对当前操作员范围、来源模式和考核周期。外部访问使用 HTTPS。只有在本地隔离开发时才设置 JVM 参数 `-Dspring.profiles.active=local` 并关闭远程来源。
 
 集成测试写入任务、版本和审计记录。仅当 `PERFORMANCE_DB_URL` 的主机为 `localhost` 或 `127.0.0.1` 且库名匹配 `performance_[a-z0-9_]*test` 时，Maven 才运行数据库集成测试。其他情况下自动跳过该组测试，核算边界和全量比对照常执行。测试使用独立账号和测试库，例如 `jdbc:mysql://localhost:3306/performance_test?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true`。
@@ -142,7 +172,7 @@ CSV 保留原有列，末尾追加 `publication_id` 和 `publication_status`，�
 
 ## 跨服务联调
 
-设置 `CATALINA_HOME` 指向外部 Tomcat 11，按上面的独立命令生成 WAR。测试脚本新建临时 `CATALINA_BASE` 并仅绑定本机回环地址。事件与流程服务使用 `member-d/event-appeal` 的 `c3ea1e9`，在该版本的独立 `cabin` 目录执行 `mvn -pl services/event,services/workflow -am -DskipTests package`，将 `PERFORMANCE_PEER_ROOT` 设为该目录的绝对路径。若三者处于同一工程，可省去此变量。
+先生成 `services/performance/target/performance.jar`。测试脚本使用回环地址和随机端口直接启动 JAR。事件与流程服务使用 `member-d/event-appeal` 的 `c3ea1e9`，在该版本的独立 `cabin` 目录执行 `mvn -pl services/event,services/workflow -am -DskipTests package`，将 `PERFORMANCE_PEER_ROOT` 设为该目录的绝对路径。若三者处于同一工程，可省去此变量。
 
 设置 `PERFORMANCE_MEASURE=true` 可同时执行 3 轮、每轮 50 并发的 HTTP 分页查询。原始耗时、错误数、核算版本和 trace ID 写入 `services/performance/target/performance-timings.json`。计时包括认证、远程快照、排队、持久化及查询确认。性能数据仅代表测试环境。
 
@@ -152,7 +182,7 @@ CSV 保留原有列，末尾追加 `publication_id` 和 `publication_status`，�
 
 ### 真实人员服务联调
 
-1. 使用 `mvn -f services/personnel/pom.xml -DskipTests package` 生成独立的 `personnel-service.jar`。人员工程在其他目录时，将 `PERFORMANCE_PERSONNEL_ROOT` 设为它的 `cabin` 目录。绩效服务保持独立 WAR，两个服务分别启动。
+1. 使用 `mvn -f services/personnel/pom.xml -DskipTests package` 生成独立的 `personnel-service.jar`。人员工程在其他目录时，将 `PERFORMANCE_PERSONNEL_ROOT` 设为它的 `cabin` 目录。两个服务使用各自的可执行 JAR 和独立数据库。
 2. 为人员服务另建本机空库 `personnel_e2e_test`，按[人员服务说明](../personnel/README.md)配置 `PERSONNEL_DB_URL`、应用与迁移账号。设置 `PERFORMANCE_REAL_PERSONNEL=true` 后运行同一脚本。本模式核对两个库的快照清单、人员考勤修订、失效租约、全量基准、队别核算及跨月更正。身份认证和公示通知仍使用测试数据。
 3. 在 `dadd7d7` 与事件服务 `c3ea1e9` 的组合中，人员服务的名册接口只接受绩效服务身份。事件服务以自己的身份读取名册时被拒，直连核算返回 `DEPENDENCY_FORBIDDEN`。双方需约定事件服务对 `GET /internal/v1/employee-references` 的只读授权和考核月口径。
 4. 当前组合可在测试脚本中另设 `PERFORMANCE_EVENT_ROSTER_FIXTURE=true`，仅为事件服务提供 CSV 名册。脚本先比较真实名册与样本的员工编号、基地、队别和资格。绩效服务仍直连真实人员、考勤、事件和流程接口。该选项只用于隔离联调，双方完成接口对接后应关闭并重新验证直连。

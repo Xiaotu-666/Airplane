@@ -1,0 +1,36 @@
+name: cabin-performance
+services:
+  performance:
+    image: cabin/performance:${PERFORMANCE_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/performance/Dockerfile
+    ports:
+      - "${PERFORMANCE_HOST_IP:-127.0.0.1}:${PERFORMANCE_HOST_PORT:-8084}:8084"
+    environment:
+      PERFORMANCE_DB_URL: "${PERFORMANCE_DB_URL:-jdbc:mysql://performance-db:3306/performance_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&sslMode=REQUIRED}"
+      PERFORMANCE_DB_USER: "${PERFORMANCE_DB_USER:-performance_app}"
+      PERFORMANCE_DB_PASSWORD: "${PERFORMANCE_DB_PASSWORD:?Set PERFORMANCE_DB_PASSWORD}"
+      PERFORMANCE_MIGRATE: "${PERFORMANCE_MIGRATE:-true}"
+      PERFORMANCE_MIGRATION_USER: "${PERFORMANCE_MIGRATION_USER:-performance_migration}"
+      PERFORMANCE_MIGRATION_PASSWORD: "${PERFORMANCE_MIGRATION_PASSWORD:-}"
+      PERFORMANCE_OPERATOR: "${PERFORMANCE_OPERATOR:-performance-operator}"
+      PERFORMANCE_OPERATOR_PASSWORD: "${PERFORMANCE_OPERATOR_PASSWORD:?Set PERFORMANCE_OPERATOR_PASSWORD}"
+      PERFORMANCE_OPERATOR_SCOPE: "${PERFORMANCE_OPERATOR_SCOPE:-ALL:CO-SIM}"
+      PERFORMANCE_REMOTE_SOURCES: "${PERFORMANCE_REMOTE_SOURCES:-true}"
+      PERSONNEL_INSTANCES: "${PERSONNEL_INSTANCES:-http://personnel:8082}"
+      EVENT_INSTANCES: "${EVENT_INSTANCES:-http://event:8083}"
+      CABIN_TOKEN_PERSONNEL: "${CABIN_TOKEN_PERSONNEL:-}"
+      CABIN_TOKEN_EVENT: "${CABIN_TOKEN_EVENT:-}"
+      CABIN_TOKEN_PERFORMANCE: "${CABIN_TOKEN_PERFORMANCE:-}"
+      CABIN_TOKEN_WORKFLOW: "${CABIN_TOKEN_WORKFLOW:-}"
+      PERFORMANCE_WORKER_ENABLED: "${PERFORMANCE_WORKER_ENABLED:-true}"
+      PERFORMANCE_WORKER_DELAY_MS: "${PERFORMANCE_WORKER_DELAY_MS:-250}"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    restart: unless-stopped
+    stop_grace_period: 40s

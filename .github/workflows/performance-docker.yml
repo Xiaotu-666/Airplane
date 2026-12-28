@@ -1,0 +1,51 @@
+name: Performance Docker
+on:
+  push:
+    branches: [feature/performance, master]
+    paths:
+      - '.github/workflows/performance-docker.yml'
+      - 'cabin/pom.xml'
+      - 'cabin/services/performance/**'
+      - 'cabin/frontend/src/**/performance/**'
+      - 'cabin/compose.performance*.yaml'
+      - 'cabin/tests/performance_smoke.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: cabin
+    env:
+      COMPOSE_PROJECT_NAME: perf-${{ github.run_id }}-${{ github.run_attempt }}
+      COMPOSE_FILE: compose.performance.yaml:compose.performance.local.yaml
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Generate temporary database and operator passwords
+        run: |
+          for key in PERFORMANCE_DB_PASSWORD PERFORMANCE_OPERATOR_PASSWORD; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$key=$value" >> "$GITHUB_ENV"
+          done
+      - name: Validate configuration and start Spring Boot with MySQL
+        run: |
+          docker compose config --quiet
+          docker compose up -d --build --wait --wait-timeout 180
+      - name: Verify UI, authorization and a monthly calculation
+        run: python3 tests/performance_smoke.py
+      - name: Diagnose startup
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail=100 performance
+      - name: Remove the isolated test stack
+        if: always()
+        run: docker compose down --volumes --remove-orphans

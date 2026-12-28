@@ -2,7 +2,7 @@
 
 工程包含人员服务和绩效服务。成员 B 的人员服务采用 Maven 父子模块结构，使用 JDK 21、Spring Boot 4.1.2、Spring Cloud 2025.1.2、Spring Data JPA 和 MySQL 8.4。
 
-绩效服务使用独立 Maven 配置、Java 21、Spring MVC、Spring Cloud Commons 和 LoadBalancer、MySQL 8.4。它不继承父工程，也不依赖 Spring Boot。在本目录执行 `mvn -f services/performance/pom.xml package`，将生成的 `services/performance/target/performance.war` 部署到外部 Tomcat 11。参见[绩效服务说明](services/performance/README.md)和[站点配置模板](deploy/performance-site.env.example)。
+绩效服务采用 Java 21、Spring Boot 4.1.2、Spring Cloud 2025.1.2、MySQL 8.4。支持可执行 JAR 和 Docker Compose，前端页面随服务打包。参见[绩效服务与部署说明](services/performance/README.md)、[站点配置模板](deploy/performance-site.env.example)和[本地 Docker 配置](compose.performance.local.yaml)。
 
 ## IntelliJ IDEA 导入
 

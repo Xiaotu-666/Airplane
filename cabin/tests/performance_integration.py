@@ -26,7 +26,6 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import ProxyHandler, Request, build_opener
-from performance_container import tomcat_command
 
 CABIN = Path(__file__).resolve().parents[1]
 DATA = next(CABIN.parent.glob("*最终发放版")) / "02_数据包"
@@ -195,10 +194,12 @@ def start(service, stack, port, scope="ALL:CO-SIM", operator="tester"):
         BASIC = "Basic " + base64.b64encode((operator + ":" + PASSWORD).encode()).decode()
     root = CABIN if service == "performance" else PEERS
     jar = root / f"services/{service}/target/{service}-0.1.0-SNAPSHOT.jar"
-    if service == "personnel":
+    if service == "performance":
+        jar = TARGET / "performance.jar"
+    elif service == "personnel":
         root = Path(os.getenv("PERFORMANCE_PERSONNEL_ROOT", CABIN)).resolve()
         jar = root / "services/personnel/target/personnel-service.jar"
-    if service != "performance" and not jar.is_file():
+    if not jar.is_file():
         raise FileNotFoundError(jar)
     env = dict(os.environ, CABIN_BIND="127.0.0.1",
                PERFORMANCE_REMOTE_SOURCES="true", PERFORMANCE_OPERATOR=operator, PERFORMANCE_OPERATOR_PASSWORD=PASSWORD,
@@ -215,14 +216,14 @@ def start(service, stack, port, scope="ALL:CO-SIM", operator="tester"):
                 or (service != "performance" and name.startswith(("PERFORMANCE_DB_", "PERFORMANCE_MIGRATION_", "PERFORMANCE_OPERATOR")))
                 or (service != "personnel" and name.startswith(("PERSONNEL_DB_", "PERSONNEL_MIGRATION_")))):
             del env[name]
-    if service == "personnel":
+    if service in ("performance", "personnel"):
         env.update(SERVER_ADDRESS="127.0.0.1", SERVER_PORT=str(port))
-    elif service != "performance":
+    else:
         env.update({service.upper() + "_" + k: v for k, v in dict(
             PORT=str(port), SEED_DIR=str(SEED), DB_USER="sa", DB_PASSWORD="",
             DB_URL=f"jdbc:h2:mem:{service};MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1").items()})
     java = str(Path(env["JAVA_HOME"]) / "bin/java") if "JAVA_HOME" in env else "java"
-    command = tomcat_command(java, TARGET, port, stack, env) if service == "performance" else [java, "-jar", str(jar)]
+    command = [java, "-jar", str(jar)]
     log = TARGET / f"integration-{service}.log"
     with log.open("wb") as out:
         process = subprocess.Popen(command, env=env, cwd=root, stdout=out,
@@ -238,13 +239,12 @@ def start(service, stack, port, scope="ALL:CO-SIM", operator="tester"):
         if process.poll() is not None:
             raise RuntimeError(f"{service} exited, see {log}")
         try:
+            call("/actuator/health/readiness", service=service)
             if service == "performance":
                 context = call("/api/v1/performance/context")
                 assert context["scope_id"] == scope.split(":")[1] and context["operator"] == operator
-            else:
-                call("/actuator/health/readiness", service=service)
             return True
-        # Tomcat may open the connector before the WAR has finished initializing.
+        # Wait for migrations and the HTTP connector before submitting work.
         except (URLError, TimeoutError, AssertionError):
             return False
     wait_for(ready, 90)

@@ -4,9 +4,9 @@
 
 ## 1. 分支和微服务边界
 
-`cabin/services/performance` 以独立 Maven 工程构建，不继承团队父 POM。绩效服务使用 Java 21、Spring MVC、Spring Security 和 Spring JDBC，直接装配 Spring Cloud Commons 与 LoadBalancer 5.0.2，禁用 Spring Boot 依赖及内嵌容器。外部 Tomcat 11 加载 WAR，站点管理端口、上下文路径、来源服务地址和数据库连接。MySQL 8.4 使用独立 `performance_db`、应用账号和 Flyway 迁移账号。核算、查询、统计共用同一份版本化结果。
+`cabin/services/performance` 继承团队 Maven 父工程，使用 Java 21、Spring Boot 4.1.2、Spring Cloud 2025.1.2、Spring MVC、Spring Security 和 Spring JDBC。可执行 JAR 独立启动，Docker Compose 支持站点外部 MySQL 和本地独立 MySQL 8.4。绩效服务使用 `performance_db`，站点分别配置应用和 Flyway 迁移账号。核算、查询、统计共用同一份版本化结果。
 
-绩效分支已同步 `master` 的 `dadd7d7`，接入成员 B 的人员与考勤快照。事件和流程服务采用成员 D 的 `c3ea1e9`。事件服务读取人员名册的授权待双方对接，隔离联调用 CSV 为事件服务提供名册。身份校验、公示及外部指标通知由脚本模拟。绩效页面放在 `frontend/src/views/performance`，接口调用放在 `frontend/src/api/performance`，随同 WAR 部署。
+绩效分支已同步 `master` 的 `dadd7d7`，接入成员 B 的人员与考勤快照。事件和流程服务采用成员 D 的 `c3ea1e9`。事件服务读取人员名册的授权待双方对接，隔离联调用 CSV 为事件服务提供名册。身份校验、公示及外部指标通知由脚本模拟。绩效页面放在 `frontend/src/views/performance`，接口调用放在 `frontend/src/api/performance`，随同 JAR 部署。
 
 | 协作方 | 绩效服务的职责 |
 | --- | --- |
