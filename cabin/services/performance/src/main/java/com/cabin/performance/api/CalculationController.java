@@ -5,6 +5,7 @@ import com.cabin.performance.application.CalculationService.AggregateRequest;
 import com.cabin.performance.application.CalculationService.MonthlyRequest;
 import com.cabin.performance.application.CalculationService.Task;
 import com.cabin.performance.application.CalculationService.Version;
+import com.cabin.performance.application.ResultAccess;
 import com.cabin.performance.application.VersionLifecycle;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -14,10 +15,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.security.Principal;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -36,6 +39,13 @@ public class CalculationController {
     public Task monthly(Principal principal, @RequestHeader("Idempotency-Key") String key,
                         @RequestBody MonthlyRequest body, HttpServletRequest request) {
         return service.submitMonthly(principal.getName(), key, traceId(request), body);
+    }
+
+    @GetMapping("/calculations/aggregate-inputs")
+    public List<ResultAccess.Version> aggregateInputs(Principal principal, @RequestParam("cycle_id") String cycle,
+                                                      @RequestParam("scope_type") String type,
+                                                      @RequestParam("scope_id") String scope) {
+        return service.aggregateInputs(principal.getName(), cycle, type, scope);
     }
 
     @PostMapping("/calculations/aggregate")

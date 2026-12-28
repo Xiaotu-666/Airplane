@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#12223c">
+  <title>客舱绩效管理</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <aside>
+    <div class="brand">
+      <svg viewBox="0 0 40 38" aria-hidden="true"><path fill="#91caff" d="M1 6h13l7 10-5 7z"/><path fill="#fff" d="m8 27 10-3L29 6h10L22 33H12z"/><path fill="#449aff" d="m8 27 10-3 4 9H12z"/></svg>
+      <div>客舱绩效<small>CABIN PERFORMANCE</small></div>
+    </div>
+    <div class="nav-label">工作空间</div>
+    <nav aria-label="绩效管理"></nav>
+    <div id="profile"></div>
+  </aside>
+  <main>
+    <header><span>绩效管理</span><b>/</b><strong id="crumb">工作空间</strong><div id="refresh"></div></header>
+    <section id="content" aria-live="polite"><p class="loading">正在读取核算版本…</p></section>
+  </main>
+  <dialog id="modal"></dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

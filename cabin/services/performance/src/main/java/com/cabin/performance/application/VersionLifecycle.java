@@ -7,13 +7,16 @@ import com.cabin.performance.infrastructure.SourceClient;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -23,13 +26,15 @@ public class VersionLifecycle {
             rs.getString("scope_type"), rs.getString("scope_id"), rs.getString("task_id"));
 
     private final JdbcTemplate jdbc;
+    private final NamedParameterJdbcTemplate named;
     private final CalculationService tasks;
     private final ObjectProvider<SourceClient> clients;
     private final TransactionTemplate transaction;
 
-    public VersionLifecycle(JdbcTemplate jdbc, CalculationService tasks, ObjectProvider<SourceClient> clients,
-                            TransactionTemplate transaction) {
+    public VersionLifecycle(JdbcTemplate jdbc, NamedParameterJdbcTemplate named, CalculationService tasks,
+                            ObjectProvider<SourceClient> clients, TransactionTemplate transaction) {
         this.jdbc = jdbc;
+        this.named = named;
         this.tasks = tasks;
         this.clients = clients;
         this.transaction = transaction;
@@ -68,41 +73,14 @@ public class VersionLifecycle {
                 .stream().findFirst().orElseThrow(VersionLifecycle::missing);
     }
 
-    private record Manifest(String id, String period, String type, String scope, String personnel, String event) {}
+    private record Manifest(String period, String type, String scope, String personnel, String event) {}
 
     /** Recheck every pinned month before review/publication. A network failure alone does not invalidate data. */
     public Version verify(String versionId, String trace) {
-        SourceClient client = clients.getIfAvailable();
-        if (client == null) {
-            throw new CalculationException(503, "DEPENDENCY_UNAVAILABLE", "来源服务尚未启用");
-        }
-        List<Manifest> inputs = jdbc.query("""
-                SELECT v.*,m.personnel_version,m.event_version FROM result_version v
-                JOIN input_manifest m ON m.version_id=v.version_id JOIN calc_task t ON t.task_id=v.task_id
-                WHERE t.remote_input AND (v.version_id=? OR v.version_id IN
-                    (SELECT monthly_version_id FROM aggregate_dependency WHERE aggregate_version_id=?))
-                """, (rs, row) -> new Manifest(rs.getString("version_id"), rs.getString("period_key"),
-                rs.getString("scope_type"), rs.getString("scope_id"), rs.getString("personnel_version"),
-                rs.getString("event_version")), versionId, versionId);
-        if (inputs.isEmpty()) {
-            throw missing();
-        }
-        for (Manifest input : inputs) {
-            try {
-                client.verify(input.period(), input.type(), input.scope(), input.personnel(), input.event(), trace);
-            } catch (CalculationException ex) {
-                if ("SOURCE_STALE".equals(ex.code())) {
-                    transaction.executeWithoutResult(status -> {
-                        jdbc.update("UPDATE result_version SET calc_status='STALE' WHERE version_id=?", input.id());
-                        jdbc.update("""
-                                UPDATE result_version SET calc_status='STALE' WHERE version_id IN
-                                    (SELECT aggregate_version_id FROM aggregate_dependency WHERE monthly_version_id=?)
-                                """, input.id());
-                    });
-                }
-                throw ex;
-            }
-        }
+        var months = jdbc.queryForList("""
+                SELECT DISTINCT monthly_version_id FROM aggregate_dependency WHERE aggregate_version_id=?
+                """, String.class, versionId);
+        verifyMonths(months.isEmpty() ? List.of(versionId) : months, trace);
         Version version = jdbc.query("SELECT * FROM result_version WHERE version_id=?", VERSION, versionId)
                 .stream().findFirst().orElseThrow(VersionLifecycle::missing);
         if (!"CALCULATED".equals(version.calcStatus())) {
@@ -111,12 +89,91 @@ public class VersionLifecycle {
         return version;
     }
 
+    // Called outside the result transaction. The source may have changed even without a new monthly task.
+    void verifyMonths(Collection<String> ids, String trace) {
+        SourceClient client = clients.getIfAvailable();
+        if (client == null) {
+            throw new CalculationException(503, "DEPENDENCY_UNAVAILABLE", "来源服务尚未启用");
+        }
+        List<Manifest> inputs = named.query("""
+                SELECT v.period_key,v.scope_type,v.scope_id,m.personnel_version,m.event_version FROM result_version v
+                JOIN input_manifest m ON m.version_id=v.version_id JOIN calc_task t ON t.task_id=v.task_id
+                WHERE t.remote_input AND v.version_id IN (:ids) ORDER BY v.period_key
+                """, Map.of("ids", ids), (rs, row) -> new Manifest(rs.getString("period_key"),
+                rs.getString("scope_type"), rs.getString("scope_id"), rs.getString("personnel_version"),
+                rs.getString("event_version")));
+        if (inputs.size() != ids.size()) {
+            throw missing();
+        }
+        for (Manifest input : inputs) {
+            try {
+                client.verify(input.period(), input.type(), input.scope(), input.personnel(), input.event(), trace);
+            } catch (CalculationException ex) {
+                if ("SOURCE_STALE".equals(ex.code())) {
+                    // Expire every copy of the rejected input, never a newer revision saved during the HTTP call.
+                    transaction.executeWithoutResult(status -> expire(jdbc.queryForList("""
+                            SELECT v.version_id FROM result_version v JOIN input_manifest m USING(version_id)
+                            JOIN calc_task t ON t.task_id=v.task_id
+                            WHERE t.remote_input AND v.period_key=? AND v.scope_type=? AND v.scope_id=?
+                              AND m.personnel_version=? AND m.event_version=? AND v.calc_status='CALCULATED'
+                            """, String.class, input.period(), input.type(), input.scope(), input.personnel(), input.event())));
+                }
+                throw ex;
+            }
+        }
+    }
+
+    private void expire(List<String> monthIds) {
+        if (monthIds.isEmpty()) return;
+        var args = Map.of("ids", monthIds);
+        // Lock the months before finding dependents. Aggregate saves take shared locks in the same order.
+        named.update("UPDATE result_version SET calc_status='STALE' WHERE version_id IN (:ids) ORDER BY version_id", args);
+        named.update("""
+                UPDATE result_version SET calc_status='STALE' WHERE version_id IN
+                    (SELECT aggregate_version_id FROM aggregate_dependency WHERE monthly_version_id IN (:ids))
+                """, args);
+    }
+
+    int lastNumber(Job job) {
+        return jdbc.queryForObject("""
+                SELECT COALESCE(MAX(last_no),0) FROM version_counter
+                WHERE period_key=? AND scope_type=? AND scope_id=?
+                """, Integer.class, job.periodKey(), job.scopeType(), job.scopeId());
+    }
+
+    private record Revision(String personnel, String event, String personnelHash, String eventHash) {}
+    private record Month(String id, int number, Revision revision) {}
+
+    /** The counter lock held by ResultStore serializes commits for this month and resolved scope. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void monthlySaved(Job job, int observedVersion) {
+        // Local snapshots have an ingestion order. A delayed task must not make an old snapshot current again.
+        // Remote inputs are checked immediately before saving and have opaque, non-sortable source versions.
+        var active = jdbc.query("""
+                SELECT v.version_id,v.business_version,m.personnel_version,m.event_version,m.personnel_hash,m.event_hash
+                FROM result_version v JOIN input_manifest m USING(version_id) JOIN calc_task t ON t.task_id=v.task_id
+                LEFT JOIN input_snapshot s ON s.snapshot_id=t.input_snapshot_id
+                WHERE v.period_key=? AND v.scope_type=? AND v.scope_id=? AND t.remote_input=?
+                  AND v.calc_status='CALCULATED'
+                ORDER BY s.created_at DESC,s.snapshot_id DESC,v.business_version DESC
+                """, (rs, n) -> new Month(rs.getString(1), rs.getInt(2),
+                new Revision(rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6))),
+                job.periodKey(), job.scopeType(), job.scopeId(), job.remoteInput());
+        Month current = active.getFirst();
+        var changed = active.stream().filter(m -> !m.revision().equals(current.revision())).toList();
+        if (job.remoteInput() && changed.stream().anyMatch(m -> m.number() > observedVersion)) {
+            throw new CalculationException(409, "SOURCE_STALE", "核验期间已有其他来源版本提交，请重新核算");
+        }
+        if (job.originalVersionId() == null) {
+            expire(changed.stream().map(Month::id).toList());
+        } else {
+            corrected(job, current.id());
+        }
+    }
+
     private record CycleTarget(String versionId, String period, String operator, String team) {}
 
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void corrected(Job job) {
-        String replacement = jdbc.queryForObject("SELECT version_id FROM result_version WHERE task_id=?",
-                String.class, job.taskId());
+    private void corrected(Job job, String replacement) {
         // Only supersede versions of the target month and scope. Workflow sends one command per affected scope.
         jdbc.update("""
                 UPDATE result_version SET calc_status='STALE',replacement_version_id=?

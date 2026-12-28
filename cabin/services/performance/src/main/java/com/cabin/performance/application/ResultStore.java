@@ -38,12 +38,15 @@ class ResultStore {
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate named;
     private final SnapshotStore snapshots;
+    private final ResultAccess access;
     private final ObjectMapper json;
 
-    ResultStore(JdbcTemplate jdbc, NamedParameterJdbcTemplate named, SnapshotStore snapshots, ObjectMapper json) {
+    ResultStore(JdbcTemplate jdbc, NamedParameterJdbcTemplate named, SnapshotStore snapshots, ObjectMapper json,
+                ResultAccess access) {
         this.jdbc = jdbc;
         this.named = named;
         this.snapshots = snapshots;
+        this.access = access;
         this.json = json;
     }
 
@@ -75,17 +78,14 @@ class ResultStore {
         Map<String, Employee> roster = new LinkedHashMap<>();
         Map<String, String> teams = new HashMap<>();
         List<MonthlyResult> monthly = new ArrayList<>();
-        // Read all pinned monthly details in one query. A missing, stale or foreign version blocks the cycle.
+        // Validate the whole set before reading any employee rows.
+        access.checkAggregateInputs(job, ids);
         named.query("""
-                SELECT v.period_key, v.version_id, d.* FROM result_version v
-                JOIN calc_task t ON t.task_id=v.task_id
+                SELECT v.period_key, d.* FROM result_version v
                 JOIN result_detail d ON d.version_id=v.version_id
-                WHERE v.version_id IN (:ids) AND v.scope_type=:type AND v.scope_id=:scope
-                  AND (t.operator_id=:operator OR t.original_version_id IS NOT NULL)
-                  AND t.operation='MONTHLY' AND v.calc_status='CALCULATED'
+                WHERE v.version_id IN (:ids)
                 ORDER BY v.period_key,d.employee_id
-                """, Map.of("ids", ids, "type", job.scopeType(),
-                "scope", job.scopeId(), "operator", job.operator()), rs -> {
+                """, Map.of("ids", ids), rs -> {
             YearMonth period = YearMonth.parse(rs.getString("period_key"));
             String version = rs.getString("version_id");
             String previous = versions.putIfAbsent(period, version);
@@ -109,7 +109,7 @@ class ResultStore {
         });
         for (int i = 0; i < ids.size(); i++) {
             if (!versions.containsKey(YearMonth.of(year, first + i))) {
-                throw invalid("INVALID_MONTHLY_VERSION", "月度版本缺失、过期或范围不匹配");
+                throw invalid("INVALID_MONTHLY_VERSION", "月度版本缺失或范围不匹配");
             }
         }
         return new Aggregate(roster, versions, calculator.aggregate(year, cycle, roster.values(), monthly), teams);
@@ -118,7 +118,7 @@ class ResultStore {
     @Transactional(propagation = Propagation.MANDATORY)
     public void save(Job job, Calculation calculation) {
         if (calculation instanceof Aggregate aggregate) {
-            // A correction may have committed while the cycle was being calculated.
+            // A new monthly input can commit during calculation or remote verification.
             var ids = aggregate.versions().values();
             var active = named.queryForList("""
                     SELECT version_id FROM result_version WHERE version_id IN (:ids)
@@ -127,6 +127,8 @@ class ResultStore {
             if (active.size() != ids.size()) {
                 throw new CalculationException(409, "SOURCE_STALE", "月度版本已过期");
             }
+            // Publication changes acquire an exclusive lock on these same version rows.
+            access.checkAggregateInputs(job, ids);
         }
         String versionId = UUID.randomUUID().toString();
         // The counter row stays locked until the results and task terminal state commit together.

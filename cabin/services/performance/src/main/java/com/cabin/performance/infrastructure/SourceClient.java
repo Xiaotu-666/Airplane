@@ -8,9 +8,8 @@ import com.cabin.performance.domain.PerformanceCalculator.Employee;
 import com.cabin.performance.domain.PerformanceCalculator.Event;
 import com.cabin.performance.domain.PerformanceCalculator.Qualification;
 import com.cabin.performance.domain.PerformanceCalculator.SourceType;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -40,11 +39,11 @@ import java.util.TreeMap;
 
 /** The two sources use independent snapshot IDs and a common employee-level paging contract. */
 @Component
-@ConditionalOnProperty(name = "performance.sources.enabled", havingValue = "true")
+@Conditional(RemoteSourcesEnabled.class)
 public class SourceClient {
     public record EmployeeRef(String employeeId, String baseId, String teamId, Qualification qualification) {}
     public record Source(String snapshotId, String sourceVersion, String hash, int count, String watermarks) {}
-    public record EventRevision(String revisionId, String ruleId, String ruleVersion, String appealId) {}
+    public record EventRevision(String revisionId, String ruleId, String ruleVersion, String appealId, String category) {}
     public record Input(InputSnapshot snapshot, Source personnel, Source event, Map<String, String> teams,
                         Map<String, String> attendanceRevisions, Map<String, EventRevision> eventRevisions) {}
 
@@ -53,30 +52,38 @@ public class SourceClient {
     private final RestClient.Builder builder;
     private final ObjectMapper json;
     private final HttpClient http;
-    private final String personnelUrl;
-    private final String eventUrl;
+    private final SourceLoadBalancer loadBalancer;
+    private final String personnelService;
+    private final String eventService;
 
-    public SourceClient(ObjectProvider<RestClient.Builder> builders, ObjectMapper json,
-                        @Value("${performance.sources.personnel-url}") String personnelUrl,
-                        @Value("${performance.sources.event-url}") String eventUrl,
+    public SourceClient(SourceLoadBalancer loadBalancer, ObjectMapper json,
+                        @Value("${performance.sources.personnel-service}") String personnelService,
+                        @Value("${performance.sources.event-service}") String eventService,
                         @Value("${performance.sources.token}") String token) {
-        if (token.isBlank() || personnelUrl.isBlank() || eventUrl.isBlank()) {
-            throw new IllegalArgumentException("人员、事件服务地址和绩效服务凭据不能为空");
+        if (token.isBlank() || personnelService.isBlank() || eventService.isBlank()) {
+            throw new IllegalArgumentException("人员、事件服务名和绩效服务凭据不能为空");
         }
         this.json = json;
-        this.personnelUrl = personnelUrl;
-        this.eventUrl = eventUrl;
-        RestClient.Builder configured = builders.getIfAvailable();
-        this.http = configured == null ? HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2))
-                .version(HttpClient.Version.HTTP_1_1).build() : null;
-        this.builder = (configured == null ? RestClient.builder() : configured.clone())
+        this.loadBalancer = loadBalancer;
+        this.personnelService = personnelService;
+        this.eventService = eventService;
+        this.http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2))
+                .version(HttpClient.Version.HTTP_1_1).build();
+        this.builder = RestClient.builder()
                 .defaultHeaders(headers -> headers.setBearerAuth(token))
                 .defaultHeader("X-Service-Name", "performance");
     }
 
-    public List<EmployeeRef> employees(String traceId) {
-        JsonNode response = request(personnelUrl, traceId, deadline(), null, null,
-                "/internal/v1/employee-references");
+    private String resolve(String service) {
+        return loadBalancer.resolve(service);
+    }
+
+    public List<EmployeeRef> employees(String traceId, String periodId) {
+        // Monthly snapshots exclude employees who had not joined by the end of the period.
+        String path = "/internal/v1/employee-references";
+        JsonNode response = periodId == null
+                ? request(resolve(personnelService), traceId, deadline(), null, null, path)
+                : request(resolve(personnelService), traceId, deadline(), null, null, path + "?period_id={period}", periodId);
         return List.copyOf(roster(items(response)).values());
     }
 
@@ -88,6 +95,9 @@ public class SourceClient {
         long deadline = deadline();
         Map<String, String> body = Map.of("task_id", taskId, "operator_id", operatorId, "period_id", periodId,
                 "scope_type", scopeType, "scope_id", scopeId, "rule_set_version", ruleSetVersion);
+        // Pin each immutable snapshot to one service instance for creation and all subsequent pages.
+        String personnelUrl = resolve(personnelService);
+        String eventUrl = resolve(eventService);
         Source personnel = create(personnelUrl, "personnel", body, traceId, deadline);
         Source event = create(eventUrl, "event", body, traceId, deadline);
         List<JsonNode> people = pages(personnelUrl, "personnel", personnel, traceId, deadline);
@@ -132,11 +142,14 @@ public class SourceClient {
     public void verify(String periodId, String scopeType, String scopeId, String personnelVersion,
                        String eventVersion, String traceId) {
         long deadline = deadline();
-        JsonNode people = request(personnelUrl, traceId, deadline, null, null, VERSIONS, periodId, scopeType, scopeId);
-        JsonNode events = request(eventUrl, traceId, deadline, null, null, VERSIONS, periodId, scopeType, scopeId);
-        if (!periodId.equals(text(people, "period_id")) || !periodId.equals(text(events, "period_id"))
-                || !personnelVersion.equals(text(people, "source_version"))
-                || !eventVersion.equals(text(events, "source_version"))) {
+        JsonNode people = request(resolve(personnelService), traceId, deadline, null, null, VERSIONS, periodId, scopeType, scopeId);
+        JsonNode events = request(resolve(eventService), traceId, deadline, null, null, VERSIONS, periodId, scopeType, scopeId);
+        if (!periodId.equals(text(people, "period_id")) || !periodId.equals(text(events, "period_id"))) {
+            throw invalid("来源版本响应的考核月不匹配");
+        }
+        String peopleRevision = text(people, "source_version");
+        String eventRevision = text(events, "source_version");
+        if (!personnelVersion.equals(peopleRevision) || !eventVersion.equals(eventRevision)) {
             throw new CalculationException(409, "SOURCE_STALE", "人员或事件来源版本已变化，请重新核算");
         }
     }
@@ -237,7 +250,7 @@ public class SourceClient {
         }
         String id = text(row, "event_id");
         var revision = new EventRevision(text(row, "revision_id"), text(row, "rule_id"), text(row, "rule_version"),
-                row.path("appeal_id").asString(null));
+                row.path("appeal_id").asString(null), row.path("category").asString(null));
         if (revisions.putIfAbsent(id, revision) != null) {
             throw invalid("快照中存在重复事件");
         }
@@ -304,11 +317,9 @@ public class SourceClient {
             throw unavailable("读取来源快照超时");
         }
         RestClient.Builder requestBuilder = builder.clone().baseUrl(url);
-        if (http != null) {
-            var factory = new JdkClientHttpRequestFactory(http);
-            factory.setReadTimeout(Duration.ofNanos(Math.min(remaining, Duration.ofSeconds(5).toNanos())));
-            requestBuilder.requestFactory(factory);
-        }
+        var factory = new JdkClientHttpRequestFactory(http);
+        factory.setReadTimeout(Duration.ofNanos(Math.min(remaining, Duration.ofSeconds(5).toNanos())));
+        requestBuilder.requestFactory(factory);
         try {
             var request = requestBuilder.build().method(body == null ? HttpMethod.GET : HttpMethod.POST)
                     .uri(path, arguments).header("X-Trace-Id", trace).accept(MediaType.APPLICATION_JSON);
@@ -329,6 +340,16 @@ public class SourceClient {
                 throw new CalculationException(409, "DEPENDENCY_CONFLICT", "来源服务状态或版本冲突");
             }
             if (status == 422) {
+                if ("/internal/v1/personnel-snapshots".equals(path)) {
+                    try {
+                        var problem = json.readTree(ex.getResponseBodyAsByteArray());
+                        if (problem != null && "MISSING_ATTENDANCE".equals(problem.path("code").asString(""))) {
+                            throw new CalculationException(422, "MISSING_ATTENDANCE", "考核月缺少生效考勤，请核对人员服务");
+                        }
+                    } catch (JacksonException ignored) {
+                        // Never expose provider error text or employee IDs outside their authorized scope.
+                    }
+                }
                 throw invalid("来源服务拒绝核算输入");
             }
             throw unavailable("来源服务请求失败");

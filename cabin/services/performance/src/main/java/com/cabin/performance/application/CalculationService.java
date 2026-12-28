@@ -36,6 +36,7 @@ public class CalculationService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final SnapshotStore snapshots;
+    private final ResultAccess access;
     private final boolean remote;
     private final String operatorScope;
 
@@ -44,12 +45,13 @@ public class CalculationService {
                 || (team != null && ("TEAM:" + team).equals(operatorScope));
     }
 
-    public CalculationService(JdbcTemplate jdbc, ObjectMapper json, SnapshotStore snapshots,
+    public CalculationService(JdbcTemplate jdbc, ObjectMapper json, SnapshotStore snapshots, ResultAccess access,
                               @Value("${performance.sources.enabled}") boolean remote,
                               @Value("${performance.operator-scope}") String operatorScope) {
         this.jdbc = jdbc;
         this.json = json;
         this.snapshots = snapshots;
+        this.access = access;
         this.remote = remote;
         this.operatorScope = operatorScope;
     }
@@ -115,13 +117,23 @@ public class CalculationService {
         }
     }
 
-    @Transactional
-    public Task submitAggregate(String operator, String key, String trace, AggregateRequest request) {
-        authorizeScope(request.scopeType(), request.scopeId());
-        String cycle = required(request.cycleId(), 7);
+    private static String checkCycle(String value) {
+        String cycle = required(value, 7);
         if (!cycle.matches("[0-9]{4}-(H1|H2|Y)")) {
             throw invalid("INVALID_CYCLE", "周期格式应为 YYYY-H1、YYYY-H2 或 YYYY-Y");
         }
+        return cycle;
+    }
+
+    public List<ResultAccess.Version> aggregateInputs(String operator, String cycle, String type, String scope) {
+        authorizeScope(type, scope);
+        return access.aggregateInputs(operator, checkCycle(cycle), type, scope, remote);
+    }
+
+    @Transactional
+    public Task submitAggregate(String operator, String key, String trace, AggregateRequest request) {
+        authorizeScope(request.scopeType(), request.scopeId());
+        String cycle = checkCycle(request.cycleId());
         int count = cycle.endsWith("Y") ? 12 : 6;
         List<String> ids = request.monthlyVersionIds();
         if (ids == null || ids.size() != count || ids.stream().distinct().count() != count) {

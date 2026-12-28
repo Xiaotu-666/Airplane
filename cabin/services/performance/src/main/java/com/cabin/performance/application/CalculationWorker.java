@@ -75,14 +75,17 @@ public class CalculationWorker {
             var prepared = adapter == null ? new RemoteInputs.Prepared(job, null) : adapter.prepare(job);
             Job resolved = prepared.job();
             ResultStore.Calculation calculation = results.calculate(resolved, prepared.input());
+            int observedVersion = prepared.input() == null ? 0 : versions.lastNumber(resolved);
             if (prepared.input() != null) {
                 adapter.verify(resolved, prepared.input());
+            } else if (resolved.remoteInput() && calculation instanceof ResultStore.Aggregate aggregate) {
+                versions.verifyMonths(aggregate.versions().values(), resolved.traceId());
             }
             transaction.executeWithoutResult(status -> {
                 if (finish(resolved, "SUCCEEDED", null, null)) {
                     results.save(resolved, calculation);
-                    if (resolved.originalVersionId() != null) {
-                        versions.corrected(resolved);
+                    if (calculation instanceof ResultStore.Monthly) {
+                        versions.monthlySaved(resolved, observedVersion);
                     }
                     tasks.audit(resolved.taskId(), "SUCCEEDED");
                 }

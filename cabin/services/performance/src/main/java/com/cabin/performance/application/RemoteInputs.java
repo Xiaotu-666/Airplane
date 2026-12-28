@@ -4,7 +4,8 @@ import com.cabin.performance.application.CalculationWorker.Job;
 import com.cabin.performance.infrastructure.SourceClient;
 import com.cabin.performance.infrastructure.SourceClient.EmployeeRef;
 import com.cabin.performance.infrastructure.SourceClient.Input;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import com.cabin.performance.infrastructure.RemoteSourcesEnabled;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
@@ -17,7 +18,7 @@ import static com.cabin.performance.application.CalculationService.digest;
 import static com.cabin.performance.application.CalculationService.invalid;
 
 @Component
-@ConditionalOnProperty(name = "performance.sources.enabled", havingValue = "true")
+@Conditional(RemoteSourcesEnabled.class)
 class RemoteInputs {
     record Prepared(Job job, Input input) {}
 
@@ -36,7 +37,7 @@ class RemoteInputs {
         if (!monthly && claimed.teamId() == null) {
             return new Prepared(claimed, null);
         }
-        List<EmployeeRef> people = client.employees(claimed.traceId());
+        List<EmployeeRef> people = client.employees(claimed.traceId(), monthly ? claimed.periodKey() : null);
         Job job = resolveTeam(claimed, people);
         Set<EmployeeRef> expected = new HashSet<>();
         Set<String> bases = new HashSet<>();

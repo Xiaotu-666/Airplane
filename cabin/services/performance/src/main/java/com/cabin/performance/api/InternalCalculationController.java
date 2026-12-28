@@ -5,6 +5,9 @@ import com.cabin.performance.application.CalculationService.CorrectionRequest;
 import com.cabin.performance.application.CalculationService.Task;
 import com.cabin.performance.application.CalculationService.Version;
 import com.cabin.performance.application.VersionLifecycle;
+import com.cabin.performance.application.ResultAccess;
+import com.cabin.performance.application.DashboardIndicators;
+import java.security.Principal;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -15,9 +18,28 @@ public class InternalCalculationController {
     private final CalculationService service;
     private final VersionLifecycle versions;
 
-    public InternalCalculationController(CalculationService service, VersionLifecycle versions) {
+    private final ResultAccess access;
+    private final DashboardIndicators indicators;
+
+    public InternalCalculationController(CalculationService service, VersionLifecycle versions, ResultAccess access,
+                                         DashboardIndicators indicators) {
         this.service = service;
         this.versions = versions;
+        this.access = access;
+        this.indicators = indicators;
+    }
+
+    @PutMapping("/result-versions/{versionId}/indicators")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void indicators(Principal service, @PathVariable String versionId,
+                           @RequestBody DashboardIndicators.Reading reading) {
+        indicators.record(service.getName(), versionId, reading);
+    }
+
+    @PutMapping("/result-versions/{versionId}/publication")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void publication(@PathVariable String versionId, @RequestBody ResultAccess.Publication notice) {
+        access.recordPublication(versionId, notice);
     }
 
     @GetMapping("/calculation-tasks/{taskId}/authorization")

@@ -1,12 +1,12 @@
 # 绩效核算与统计开发计划
 
-基线为 GitHub `master` 的 `bd1665e`，业务规则采用 CABIN-1.1。负责 FR-08、FR-09、FR-10、FR-13 及绩效结果来源、导出和复算接口。本计划供后续分阶段实施，验收指标均待实测。
+初始基线为 GitHub `master` 的 `bd1665e`，业务规则采用 CABIN-1.1。负责 FR-08、FR-09、FR-10、FR-13 及绩效结果来源、导出和复算接口。前三阶段已合入 `master` 的 `e8c8ae9`。第四阶段在 `feature/performance` 开发，部署和联调步骤见[绩效服务说明](services/performance/README.md)。
 
 ## 1. 分支和微服务边界
 
-建议从更新后的 `master` 创建 `feature/performance`，在 `cabin/services/performance` 新建独立 Maven 子模块。沿用父工程的 Java 21、Spring Boot 4.1.2、Spring Cloud 2025.1.2，使用 MySQL 8.4、独立 `performance_db`、独立账号和 Flyway 迁移。服务独立构建、启动和部署，参考端口 8084。核算、查询、统计在服务内按领域拆分，共用同一份版本化结果。
+`cabin/services/performance` 以独立 Maven 工程构建，不继承团队父 POM。绩效服务使用 Java 21、Spring MVC、Spring Security 和 Spring JDBC，直接装配 Spring Cloud Commons 与 LoadBalancer 5.0.2，禁用 Spring Boot 依赖及内嵌容器。外部 Tomcat 11 加载 WAR，站点管理端口、上下文路径、来源服务地址和数据库连接。MySQL 8.4 使用独立 `performance_db`、应用账号和 Flyway 迁移账号。核算、查询、统计共用同一份版本化结果。
 
-成员 D 的 `origin/member-d/event-appeal`（`c3ea1e9`）与主线各有独立提交。主线父工程为 `com.cabin`，D 分支为 `com.airplane`，还新增了前端入口。联调时先按 HTTP 契约对接，合并前由团队统一父工程坐标、模块列表与前端路由。绩效页面建议放在 `frontend/src/views/performance`，接口调用放在 `frontend/src/api/performance`。
+绩效分支已同步 `master` 的 `dadd7d7`，接入成员 B 的人员与考勤快照。事件和流程服务采用成员 D 的 `c3ea1e9`。事件服务读取人员名册的授权待双方对接，隔离联调用 CSV 为事件服务提供名册。身份校验、公示及外部指标通知由脚本模拟。绩效页面放在 `frontend/src/views/performance`，接口调用放在 `frontend/src/api/performance`，随同 WAR 部署。
 
 | 协作方 | 绩效服务的职责 |
 | --- | --- |
@@ -53,13 +53,13 @@
 
 | 页面 | 接口与内容 |
 | --- | --- |
-| 核算任务 | `POST /calculations/monthly`、`POST /calculations/aggregate`、`GET /calculations/{task_id}`。展示范围、进度、版本、缺失记录和失败原因。 |
+| 核算任务 | `POST /calculations/monthly`、`GET /calculations/aggregate-inputs`、`POST /calculations/aggregate`、`GET /calculations/{task_id}`。汇总时按授权范围列出可用月份，允许交接后引用有效公示版和归档版，保留未公示候选版及原任务的归属限制。 |
 | 绩效查询 | `GET /results`、`GET /results/aggregate`。按周期、版本、基地、队别、资格筛选并分页，区分未计算、零分和不参评。 |
 | 排名 | 复用结果查询，展示群体、人数、名次、等级和飞行分钟。切换队别后保留原排名。 |
 | 得分明细 | `GET /results/{result_id}/sources`。解释基础分、事件逐笔加减分、计分日期、规则与修订、考勤全勤、分组和排名。周期结果可下钻到各月版本及奖励条件。 |
-| 看板 | `GET /dashboard`。显示参评人数、平均分、等级分布、趋势和事件类别，支持授权下钻。正式统计绑定公示版本与刷新时间，平均分仅计参评人。未审事件、待处理申诉、派驻人数分别取自对应服务，注明统计时点。 |
+| 看板 | `GET /dashboard`。显示参评人数、平均分、等级分布、趋势和事件类别，支持授权下钻。发起队别与实际统计范围分开显示，趋势沿用当前授权和筛选条件。正式统计绑定公示版本与刷新时间，平均分仅计参评人。未审事件、待处理申诉、派驻人数分别取自对应服务，注明统计时点。 |
 
-公开接口统一加 `/api/v1`。结果导出接入 `POST /api/v1/exports/results`，沿用查询授权及版本。业务时区为 Asia/Shanghai，分值以两位十进制字符串传输。
+公开接口统一加 `/api/v1`。结果导出接入 `POST /api/v1/exports/results`，沿用查询授权及版本。正式导出仅限有效公示版和归档版，下载时再次核对并在 CSV 标注公示编号与状态。业务时区为 Asia/Shanghai，分值以两位十进制字符串传输。
 
 ## 5. 验收
 
