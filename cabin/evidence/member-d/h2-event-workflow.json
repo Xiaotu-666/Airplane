@@ -1,0 +1,33 @@
+{
+  "compared_employee_months": 2880,
+  "invalid_row_codes": [
+    "UNKNOWN_EMPLOYEE",
+    "INVALID_DATE",
+    "UNKNOWN_RULE",
+    "POINTS_MISMATCH",
+    "MISSING_ISSUED_DATE",
+    "DUPLICATE_SOURCE"
+  ],
+  "snapshot_id": "ES-3a5c57ac-4488-408b-8ccb-207bec70388c",
+  "rejected_appeal": "AP-69902384-78c8-48e1-ac4b-462469b7cc5f",
+  "audit_trace_ids": [
+    "dc13bea9-9a27-4c58-a984-cbf3db031e98",
+    "4167bf33-f066-4228-b5a5-4edaa819c465",
+    "fa8a4fa5-d58b-48b8-8f75-afd96d57468b"
+  ],
+  "accepted_appeal": "AP-24f2101e-e1ea-4a47-9a99-0b00adfbddcf",
+  "revision_id": "REV-1e66efc8-11f4-48d7-9d73-d104617ee1e6",
+  "original_version": "TEST-V1-2025-12",
+  "recalculated_versions": {
+    "2025-11": "TEST-V2-2025-11",
+    "2025-12": "TEST-V2-2025-12"
+  },
+  "after_first_publication": "RECALC_PENDING",
+  "after_all_publications": "CLOSED",
+  "unresolved_appeals": [
+    {
+      "appeal_id": "AP-0012",
+      "status": "SUBMITTED"
+    }
+  ]
+}

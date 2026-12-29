@@ -1,0 +1,47 @@
+server:
+  port: ${WORKFLOW_PORT:8085}
+  address: ${CABIN_BIND:127.0.0.1}
+spring:
+  application:
+    name: workflow
+  datasource:
+    url: ${WORKFLOW_DB_URL:jdbc:mysql://127.0.0.1:3306/workflow_db?serverTimezone=Asia/Shanghai&characterEncoding=UTF-8}
+    username: ${WORKFLOW_DB_USER:workflow_app}
+    password: ${WORKFLOW_DB_PASSWORD:}
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:technical-schema.sql,classpath:workflow-d-schema.sql
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+      show-details: never
+cabin:
+  service-name: workflow
+  clock:
+    fixed: ${CABIN_FIXED_CLOCK:}
+  peers:
+    identity: ${IDENTITY_URL:http://127.0.0.1:8081}
+    personnel: ${PERSONNEL_URL:http://127.0.0.1:8082}
+    event: ${EVENT_URL:http://127.0.0.1:8083}
+    performance: ${PERFORMANCE_URL:http://127.0.0.1:8084}
+  tokens:
+    workflow: ${CABIN_TOKEN_WORKFLOW:}
+    event: ${CABIN_TOKEN_EVENT:}
+    performance: ${CABIN_TOKEN_PERFORMANCE:}
+  seed:
+    dir: ${WORKFLOW_SEED_DIR:}
+  appeals:
+    poll-ms: ${APPEALS_POLL_MS:3000}
+logging:
+  pattern:
+    level: "%5p [trace:%X{traceId}]"

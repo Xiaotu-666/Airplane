@@ -1,0 +1,51 @@
+server:
+  port: ${EVENT_PORT:8083}
+  address: ${CABIN_BIND:127.0.0.1}
+spring:
+  application:
+    name: event
+  datasource:
+    url: ${EVENT_DB_URL:jdbc:mysql://127.0.0.1:3306/event_db?serverTimezone=Asia/Shanghai&characterEncoding=UTF-8}
+    username: ${EVENT_DB_USER:event_app}
+    password: ${EVENT_DB_PASSWORD:}
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:technical-schema.sql,classpath:event-schema.sql
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 16MB
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+      show-details: never
+cabin:
+  service-name: event
+  clock:
+    fixed: ${CABIN_FIXED_CLOCK:}
+  peers:
+    identity: ${IDENTITY_URL:http://127.0.0.1:8081}
+    personnel: ${PERSONNEL_URL:http://127.0.0.1:8082}
+    performance: ${PERFORMANCE_URL:http://127.0.0.1:8084}
+    workflow: ${WORKFLOW_URL:http://127.0.0.1:8085}
+  tokens:
+    event: ${CABIN_TOKEN_EVENT:}
+    performance: ${CABIN_TOKEN_PERFORMANCE:}
+    workflow: ${CABIN_TOKEN_WORKFLOW:}
+    identity: ${CABIN_TOKEN_IDENTITY:}
+    personnel: ${CABIN_TOKEN_PERSONNEL:}
+  seed:
+    dir: ${EVENT_SEED_DIR:}
+logging:
+  pattern:
+    level: "%5p [trace:%X{traceId}]"
