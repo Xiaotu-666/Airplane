@@ -1,4 +1,4 @@
-import { request, exportResults } from './api/client.js';
+import { request, exportResults, workspaceRole } from './api/client.js';
 
 const $ = selector => document.querySelector(selector);
 const html = value => String(value ?? '—').replace(/[&<>"']/g, c => ({
@@ -32,7 +32,8 @@ const date = iso => new Date(iso).toLocaleString('zh-CN', {timeZone:'Asia/Shangh
 const period = p => html(p?.replace('-H1',' 上半年').replace('-H2',' 下半年').replace('-Y',' 全年').replace(/^(\d+)-(\d+)$/, '$1 年 $2 月'));
 const previewTeam = v => v && !v.publication_id ? v.requested_team_id : null;
 const scope = v => previewTeam(v) || (v.scope_type === 'ALL' ? '全公司' : v.scope_id);
-const canExport = v => v?.calc_status === 'CALCULATED' && ['PUBLICIZED','FINALIZED'].includes(v.publication_status);
+const canExport = v => !['AUDITOR','SYSTEM_ADMIN',''].includes(workspaceRole)
+    && v?.calc_status === 'CALCULATED' && ['PUBLICIZED','FINALIZED'].includes(v.publication_status);
 const versionName = v => `${html(scope(v))} · V${v.version} · ${label(v.publication_status || v.calc_status)}`
     + (v.publication_id && v.calc_status === 'STALE' ? ' · 已过期' : '');
 const isMonthly = p => /^\d{4}-\d{2}$/.test(p);
@@ -57,7 +58,8 @@ function filters() {
     return {[isMonthly(state.periodKey) ? 'period_id' : 'cycle_id']:state.periodKey, ...state.filter};
 }
 function nav() {
-    $('nav').innerHTML = Object.entries(views).filter(([view]) => view !== 'jobs' || state.ctx.scope_type !== 'SELF')
+    $('nav').innerHTML = Object.entries(views).filter(([view]) => view !== 'jobs'
+        || (workspaceRole === null ? state.ctx.scope_type !== 'SELF' : ['TEAM_ASSISTANT','DEPT_REVIEWER'].includes(workspaceRole)))
         .map(([view, name]) => `<button data-nav="${view}" class="${view === state.view ? 'active' : ''}">${icon(view)}${name}</button>`).join('');
     $('#crumb').textContent = views[state.view];
     $('#profile').innerHTML = `<span class="avatar">${html(state.ctx.operator[0].toUpperCase())}</span><div>${html(state.ctx.operator)}<small>${html(scope(state.ctx))}</small></div>`;

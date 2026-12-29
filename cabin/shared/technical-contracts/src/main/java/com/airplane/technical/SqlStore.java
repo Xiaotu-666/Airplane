@@ -96,9 +96,19 @@ public class SqlStore {
 
     public Map<String,Object> audits(Actor actor,String kind,String object,String trace,int page,int size) {
         actor.require("AUDITOR","DEPT_REVIEWER","TEAM_LEADER","TEAM_ASSISTANT");
+        return audits(actor.scopeType().equals("TEAM")?actor.scopeId():null,kind,object,trace,page,size);
+    }
+
+    public Map<String,Object> serviceAudits(Actor actor,String kind,String object,String trace,int page,int size) {
+        actor.requireService("workflow");
+        if (trace.isBlank()) throw ApiError.invalid("TRACE_REQUIRED","跨服务审计须指定追踪 ID");
+        return audits((String)null,kind,object,trace,page,size);
+    }
+
+    private Map<String,Object> audits(String team,String kind,String object,String trace,int page,int size) {
         List<Object> params=new ArrayList<>();
         StringBuilder where=new StringBuilder(" WHERE 1=1 ");
-        if(actor.scopeType().equals("TEAM")) { where.append(" AND team_id=?");params.add(actor.scopeId()); }
+        if(team!=null) { where.append(" AND team_id=?");params.add(team); }
         if(!kind.isBlank()) { where.append(" AND object_type=?");params.add(kind); }
         if(!object.isBlank()) { where.append(" AND object_id=?");params.add(object); }
         if(!trace.isBlank()) { where.append(" AND trace_id=?");params.add(trace); }

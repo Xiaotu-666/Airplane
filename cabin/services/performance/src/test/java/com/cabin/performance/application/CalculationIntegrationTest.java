@@ -627,7 +627,8 @@ class CalculationIntegrationTest {
             access.recordPublication(v, new ResultAccess.Publication(id(), "FINALIZED", 1));
         }
         var named = new NamedParameterJdbcTemplate(jdbc);
-        var teamBoard = new Dashboard(new ResultAccess(named, jdbc, "TEAM:" + other), named, indicators);
+        var teamBoard = new Dashboard(new ResultAccess(named, jdbc, "TEAM:" + other), named, indicators,
+                java.util.Optional.empty());
         var board = teamBoard.read(OPERATOR, Map.of("version_id", second));
         assertEquals(team, board.scope().version().requestedTeamId());
         assertEquals(other, board.scope().teamId());

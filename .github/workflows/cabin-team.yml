@@ -1,0 +1,71 @@
+name: Cabin team acceptance
+
+on:
+  push:
+    paths: ['cabin/**', '航空客舱项目_最终发放版/02_数据包/**', '.github/workflows/cabin-team.yml']
+  pull_request:
+    paths: ['cabin/**', '航空客舱项目_最终发放版/02_数据包/**', '.github/workflows/cabin-team.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  team:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: cabin
+    env:
+      COMPOSE_PROJECT_NAME: cabin-team-${{ github.run_id }}-${{ github.run_attempt }}
+      COMPOSE_FILE: compose.team.yaml
+      CABIN_HOST_PORT: "18080"
+      CABIN_TEST_URL: http://127.0.0.1:18080
+      CABIN_FIXED_CLOCK: "2025-12-30T12:00:00+08:00"
+      APPEALS_POLL_MS: "500"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Prepare isolated service credentials
+        run: |
+          node deploy/prepare-team-env.mjs
+          while IFS='=' read -r name secret; do
+            echo "::add-mask::$secret"
+            case "$name" in
+              IDENTITY_BOOTSTRAP_PASSWORD) echo "CABIN_ACCEPTANCE_PASSWORD=$secret" >> "$GITHUB_ENV" ;;
+            esac
+          done < .env.team.local
+      - name: Build and deploy six components
+        run: |
+          docker compose --env-file .env.team.local config --quiet
+          docker compose --env-file .env.team.local build gateway
+          docker compose --env-file .env.team.local up -d --wait --wait-timeout 210
+      - name: Verify gateway, real sources, correction and performance
+        run: python3 tests/team_acceptance.py
+      - name: Verify event dependency failure and recovery
+        run: |
+          docker compose --env-file .env.team.local stop event
+          python3 tests/team_acceptance.py --phase outage
+          docker compose --env-file .env.team.local up -d --no-deps --wait --wait-timeout 90 event
+          python3 tests/team_acceptance.py --phase recover
+      - name: Verify archive after the corrected publication window
+        run: |
+          shift_clock="$(python3 -c 'import datetime,json; end=json.load(open("target/team-acceptance.json"))["publication_end"]; print((datetime.datetime.fromisoformat(end)+datetime.timedelta(seconds=1)).isoformat())')"
+          CABIN_FIXED_CLOCK="$shift_clock" docker compose --env-file .env.team.local up -d --no-deps --force-recreate --wait --wait-timeout 90 workflow
+          python3 tests/team_acceptance.py --phase finalize
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cabin-team-acceptance
+          path: cabin/target/team-acceptance.json
+          if-no-files-found: ignore
+      - name: Diagnose failed integration
+        if: failure()
+        run: |
+          docker compose --env-file .env.team.local ps -a
+          docker compose --env-file .env.team.local logs --tail=80 identity personnel event performance workflow gateway
+      - name: Remove isolated integration stack
+        if: always()
+        run: docker compose --env-file .env.team.local down --volumes --remove-orphans

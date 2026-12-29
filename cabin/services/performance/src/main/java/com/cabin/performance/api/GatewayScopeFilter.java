@@ -31,7 +31,8 @@ public final class GatewayScopeFilter extends OncePerRequestFilter {
         String role = request.getHeader("X-Cabin-Actor-Role");
         String grant = request.getHeader("X-Cabin-Scope-Type");
         String scope = request.getHeader("X-Cabin-Scope-Id");
-        boolean claimsPresent = actor != null || role != null || grant != null || scope != null
+        String employee = request.getHeader("X-Cabin-Employee-Id");
+        boolean claimsPresent = actor != null || role != null || grant != null || scope != null || employee != null
                 || request.getHeader("X-Cabin-Gateway-Secret") != null;
         if (!claimsPresent) {
             chain.doFilter(request, response);
@@ -44,7 +45,7 @@ public final class GatewayScopeFilter extends OncePerRequestFilter {
         if (!secretOk || actor == null || role == null || grant == null || scope == null
                 || actor.isBlank() || actor.length() > 100 || !role.matches("[A-Z_]{3,40}")
                 || !GRANTS.contains(grant) || !scope.matches("[A-Za-z0-9._-]{1,100}")
-                || !consistent(grant, scope, actor)) {
+                || !consistent(grant, scope, employee, role)) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             response.setContentType("application/json;charset=UTF-8");
             response.getWriter().write("{\"code\":\"SCOPE_SIGNATURE_INVALID\",\"message\":\"网关头校验失败\","
@@ -59,10 +60,10 @@ public final class GatewayScopeFilter extends OncePerRequestFilter {
         }
     }
 
-    private static boolean consistent(String grant, String scope, String actor) {
+    private static boolean consistent(String grant, String scope, String employee, String role) {
         return switch (grant) {
             case "ALL" -> "CO-SIM".equals(scope);
-            case "SELF" -> scope.equals(actor);
+            case "SELF" -> "EMPLOYEE".equals(role) && scope.equals(employee);
             case "TEAM" -> scope.matches("TEAM-[A-Za-z0-9._-]{1,80}");
             case "BASE" -> scope.matches("BASE-[A-Za-z0-9._-]{1,80}");
             default -> false;

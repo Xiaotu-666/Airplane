@@ -1,8 +1,17 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
-import { download, request, RequestError, setToken, type Row } from './api'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { download as downloadFile, request as send, RequestError, setToken, type Row } from './api'
+import { session } from './common/session'
 
-const user = ref<Row | null>(null)
+const props = defineProps<{ embedded?: boolean; initialTab?: string; publicationId?: string }>()
+const standaloneUser = ref<Row | null>(null)
+const user = computed(() => props.embedded ? session.user : standaloneUser.value)
+function request<T = Row>(path: string, method?: string, body?: object, key?: string): Promise<T> {
+  return send<T>(path, method, body, key, props.embedded ? session.token : undefined)
+}
+function download(path: string) {
+  return downloadFile(path, props.embedded ? session.token : undefined)
+}
 const username = ref(''), password = ref(''), tab = ref('events'), error = ref(''), message = ref(''), busy=ref(false)
 const rows=ref<Row[]>([]), rules=ref<Row[]>([]), publications=ref<Row[]>([]), total=ref(0), page=ref(1)
 const filters=reactive({ employee_id:'', period_id:'', status:'' })
@@ -38,7 +47,7 @@ async function login() {
   await perform(async()=>{
     const response=await request('/auth/login','POST',{username:username.value,password:password.value})
     setToken(response.access_token); password.value=''
-    user.value=response.user||await request('/auth/me')
+    standaloneUser.value=response.user||await request('/auth/me')
     tab.value=isEmployee.value?'appeals':'events'
     await load()
   })
@@ -47,7 +56,7 @@ async function logout() {
   await perform(async()=>{
     await request('/auth/logout','POST')
     ++loadSequence
-    setToken(''); user.value=null; drawer.value=''; selected.value=null
+    setToken(''); standaloneUser.value=null; drawer.value=''; selected.value=null
     rows.value=[]; rules.value=[]; publications.value=[]; history.value=[]; corrections.value=[]
     total.value=0; page.value=1; file.value=null; importMode.value=null
     Object.assign(filters,{employee_id:'',period_id:'',status:''})
@@ -70,7 +79,7 @@ async function load() {
   if(sequence!==loadSequence) return
   rows.value=result.items||[]; total.value=result.total||0
   if(tab.value==='appeals'&&isEmployee.value) {
-    const visible=(await allRows('/publications')).filter(p=>p.status==='PUBLICIZED')
+    const visible=(await allRows('/publications')).filter(p=>p.status==='PUBLICIZED' && p.appeal_open!==false)
     if(sequence===loadSequence) publications.value=visible
   }
 }
@@ -82,6 +91,19 @@ async function allRows(path:string) {
     if(result.items.length<100 || items.length>=result.total) return items
   }
 }
+onMounted(() => {
+  if (!props.embedded) return
+  const initial = props.initialTab || (isEmployee.value ? 'appeals' : 'events')
+  tab.value = navigation.value.includes(initial) ? initial : navigation.value[0]
+  void perform(async () => {
+    await load()
+    const publicationId = props.publicationId
+    if (isEmployee.value && publicationId && publications.value.some(item => item.publication_id === publicationId)) {
+      appealForm.publication_id = publicationId
+      drawer.value = 'appeal-create'
+    }
+  })
+})
 async function getRules() {
   rules.value=await allRows('/rules')
 }
@@ -175,13 +197,13 @@ const changePage=(step:number)=>perform(async()=>{page.value+=step;await load()}
       <p v-if="error" class="error">{{error}}</p><button class="primary" :disabled="busy">登录</button>
     </form>
   </div>
-  <div v-else class="shell">
-    <aside><div class="aside-brand"><div class="brand-mark">YL</div><div>云岚航空<small>客舱绩效管理</small></div></div>
+  <div v-else class="shell" :class="{ 'embedded-workspace': embedded }">
+    <aside><div v-if="!embedded" class="aside-brand"><div class="brand-mark">YL</div><div>云岚航空<small>客舱绩效管理</small></div></div>
       <nav><button v-for="name in navigation" :key="name" :class="{active:tab===name}" @click="navigate(name)">{{labels[name]}}</button></nav>
-      <div class="aside-footer">CABIN-1.1</div>
+      <div v-if="!embedded" class="aside-footer">CABIN-1.1</div>
     </aside>
     <main>
-      <header><span>运营管理 / {{labels[tab]}}</span><div>{{user.user_id}} <span class="scope">{{scopeLabel}}</span> <button class="plain" @click="logout">退出</button></div></header>
+      <header v-if="!embedded"><span>运营管理 / {{labels[tab]}}</span><div>{{user.user_id}} <span class="scope">{{scopeLabel}}</span> <button class="plain" @click="logout">退出</button></div></header>
       <section class="content">
         <div class="title-row"><div><h1>{{labels[tab]}}</h1><p>{{tab==='events'?'登记、审核及追溯奖惩事件':tab==='rules'?'管理规则有效期与计分版本':tab==='imports'?'预览校验后提交整批事件':'跟踪原公示、调查决定、来源更正和复算进度'}}</p></div>
           <div class="actions"><button v-if="tab==='events'" @click="exportEvents" :disabled="busy">导出 CSV</button><button v-if="tab==='events'&&canWrite" class="primary" @click="openEvent()">新增事件</button>
@@ -257,3 +279,12 @@ const changePage=(step:number)=>perform(async()=>{page.value+=step;await load()}
     </div>
   </div>
 </template>
+
+<style scoped src="./style.css"></style>
+<style scoped>
+.embedded-workspace.shell { min-height: auto; display: block; }
+.embedded-workspace aside { min-height: auto; position: static; padding: 0.5rem; border-radius: 0.5rem; }
+.embedded-workspace aside nav { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.embedded-workspace aside nav button { width: auto; margin: 0; }
+.embedded-workspace .content { padding-inline: 0; }
+</style>

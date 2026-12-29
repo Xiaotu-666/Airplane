@@ -5,6 +5,7 @@ node_modules/
 dist/
 .env
 .env.local
+.env.team.local
 *.log
 **/__pycache__/
 .demo/

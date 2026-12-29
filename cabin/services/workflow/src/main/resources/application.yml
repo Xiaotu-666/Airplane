@@ -38,6 +38,7 @@ cabin:
     workflow: ${CABIN_TOKEN_WORKFLOW:}
     event: ${CABIN_TOKEN_EVENT:}
     performance: ${CABIN_TOKEN_PERFORMANCE:}
+    personnel: ${CABIN_TOKEN_PERSONNEL:}
   seed:
     dir: ${WORKFLOW_SEED_DIR:}
   appeals:

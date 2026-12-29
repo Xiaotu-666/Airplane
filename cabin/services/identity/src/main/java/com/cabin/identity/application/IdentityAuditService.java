@@ -45,6 +45,17 @@ public class IdentityAuditService {
         if (!actor.hasRole("SYSTEM_ADMIN", "AUDITOR")) {
             throw IdentityException.forbidden("仅系统管理员和审计员可以查询身份审计");
         }
+        return entries(params);
+    }
+
+    public Map<String,Object> trace(Map<String,String> params) {
+        if (params.getOrDefault("traceId","").isBlank()) {
+            throw IdentityException.invalid("TRACE_REQUIRED","跨服务审计须指定追踪 ID","traceId");
+        }
+        return entries(params);
+    }
+
+    private Map<String,Object> entries(Map<String,String> params) {
         int page = intParam(params.get("page"), 1, "page");
         int size = intParam(params.get("page_size"), 20, "page_size");
         if (page < 1 || size < 1 || size > 100) {

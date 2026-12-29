@@ -1,0 +1,149 @@
+name: cabin-team
+
+x-peers: &peers
+  CABIN_BIND: 0.0.0.0
+  CABIN_FIXED_CLOCK: ${CABIN_FIXED_CLOCK:-}
+  CABIN_TOKEN_GATEWAY: ${CABIN_TOKEN_GATEWAY:?运行 deploy/prepare-team-env.mjs}
+  CABIN_TOKEN_PERSONNEL: ${CABIN_TOKEN_PERSONNEL:?}
+  CABIN_TOKEN_EVENT: ${CABIN_TOKEN_EVENT:?}
+  CABIN_TOKEN_PERFORMANCE: ${CABIN_TOKEN_PERFORMANCE:?}
+  CABIN_TOKEN_WORKFLOW: ${CABIN_TOKEN_WORKFLOW:?}
+  IDENTITY_URL: http://identity:8081
+  PERSONNEL_URL: http://personnel:8082
+  EVENT_URL: http://event:8083
+  PERFORMANCE_URL: http://performance:8084
+  WORKFLOW_URL: http://workflow:8085
+
+x-runtime: &runtime
+  image: ${CABIN_RUNTIME_IMAGE:-cabin-team:local}
+  pull_policy: never
+  user: "10001:10001"
+  read_only: true
+  tmpfs:
+    - /tmp:mode=1777
+  security_opt: [no-new-privileges:true]
+  depends_on:
+    mysql: {condition: service_healthy}
+  healthcheck:
+    test: ["CMD-SHELL", 'wget -q -O /dev/null "http://127.0.0.1:$$SERVER_PORT/actuator/health/readiness"']
+    interval: 4s
+    timeout: 3s
+    retries: 24
+    start_period: 25s
+
+x-seed: &seed
+  - "${CABIN_SEED_DIR:-../航空客舱项目_最终发放版/02_数据包/01_业务数据}:/seed:ro"
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?运行 deploy/prepare-team-env.mjs}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?}
+      PERSONNEL_DB_PASSWORD: ${PERSONNEL_DB_PASSWORD:?}
+      PERSONNEL_MIGRATION_PASSWORD: ${PERSONNEL_MIGRATION_PASSWORD:?}
+      EVENT_DB_PASSWORD: ${EVENT_DB_PASSWORD:?}
+      PERFORMANCE_DB_PASSWORD: ${PERFORMANCE_DB_PASSWORD:?}
+      PERFORMANCE_MIGRATION_PASSWORD: ${PERFORMANCE_MIGRATION_PASSWORD:?}
+      WORKFLOW_DB_PASSWORD: ${WORKFLOW_DB_PASSWORD:?}
+    volumes:
+      - db:/var/lib/mysql
+      - ./deploy/team-init-db.sh:/docker-entrypoint-initdb.d/01-cabin-team.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$IDENTITY_DB_PASSWORD" mysql -h127.0.0.1 -uidentity_app identity_db -e "SELECT 1" >/dev/null']
+      interval: 4s
+      timeout: 4s
+      retries: 30
+      start_period: 30s
+
+  identity:
+    <<: *runtime
+    command: ["/app/identity.jar"]
+    volumes: *seed
+    environment:
+      <<: *peers
+      SERVER_PORT: "8081"
+      IDENTITY_DB_URL: jdbc:mysql://mysql:3306/identity_db?sslMode=REQUIRED&connectionTimeZone=UTC
+      IDENTITY_DB_USER: identity_app
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?}
+      IDENTITY_SEED_DIR: /seed
+      IDENTITY_BOOTSTRAP_PASSWORD: ${IDENTITY_BOOTSTRAP_PASSWORD:?}
+
+  personnel:
+    <<: *runtime
+    command: ["/app/personnel.jar"]
+    environment:
+      <<: *peers
+      SERVER_PORT: "8082"
+      SERVER_ADDRESS: 0.0.0.0
+      PERSONNEL_DB_URL: jdbc:mysql://mysql:3306/personnel_db?sslMode=REQUIRED&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+      PERSONNEL_DB_USER: personnel_app
+      PERSONNEL_DB_PASSWORD: ${PERSONNEL_DB_PASSWORD:?}
+      PERSONNEL_MIGRATION_USER: personnel_migration
+      PERSONNEL_MIGRATION_PASSWORD: ${PERSONNEL_MIGRATION_PASSWORD:?}
+      PERSONNEL_IDENTITY_URL: http://identity:8081/internal/v1/session
+
+  event:
+    <<: *runtime
+    command: ["/app/event.jar"]
+    volumes: *seed
+    environment:
+      <<: *peers
+      SERVER_PORT: "8083"
+      EVENT_DB_URL: jdbc:mysql://mysql:3306/event_db?sslMode=REQUIRED&connectionTimeZone=UTC
+      EVENT_DB_USER: event_app
+      EVENT_DB_PASSWORD: ${EVENT_DB_PASSWORD:?}
+      EVENT_SEED_DIR: /seed
+
+  performance:
+    <<: *runtime
+    command: ["/app/performance.jar"]
+    environment:
+      <<: *peers
+      SERVER_PORT: "8084"
+      PERFORMANCE_BIND_ADDRESS: 0.0.0.0
+      PERFORMANCE_DB_URL: jdbc:mysql://mysql:3306/performance_db?sslMode=REQUIRED&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+      PERFORMANCE_DB_USER: performance_app
+      PERFORMANCE_DB_PASSWORD: ${PERFORMANCE_DB_PASSWORD:?}
+      PERFORMANCE_MIGRATION_USER: performance_migration
+      PERFORMANCE_MIGRATION_PASSWORD: ${PERFORMANCE_MIGRATION_PASSWORD:?}
+      PERFORMANCE_OPERATOR_PASSWORD: ${PERFORMANCE_OPERATOR_PASSWORD:?}
+      CABIN_GATEWAY_INTERNAL_SECRET: ${CABIN_GATEWAY_INTERNAL_SECRET:?}
+      PERFORMANCE_REMOTE_SOURCES: "true"
+      PERFORMANCE_LIVE_INDICATORS: "true"
+
+  workflow:
+    <<: *runtime
+    command: ["/app/workflow.jar"]
+    environment:
+      <<: *peers
+      SERVER_PORT: "8085"
+      WORKFLOW_DB_URL: jdbc:mysql://mysql:3306/workflow_db?sslMode=REQUIRED&connectionTimeZone=UTC
+      WORKFLOW_DB_USER: workflow_app
+      WORKFLOW_DB_PASSWORD: ${WORKFLOW_DB_PASSWORD:?}
+      APPEALS_POLL_MS: ${APPEALS_POLL_MS:-3000}
+
+  gateway:
+    <<: *runtime
+    build:
+      context: .
+      dockerfile: deploy/team.Dockerfile
+    command: ["/app/gateway.jar"]
+    depends_on:
+      identity: {condition: service_healthy}
+      personnel: {condition: service_healthy}
+      event: {condition: service_healthy}
+      performance: {condition: service_healthy}
+      workflow: {condition: service_healthy}
+    environment:
+      <<: *peers
+      SERVER_PORT: "8080"
+      CABIN_FRONTEND_DIR: /app/frontend
+      CABIN_GATEWAY_INTERNAL_SECRET: ${CABIN_GATEWAY_INTERNAL_SECRET:?}
+      PERFORMANCE_OPERATOR_PASSWORD: ${PERFORMANCE_OPERATOR_PASSWORD:?}
+    ports:
+      - "127.0.0.1:${CABIN_HOST_PORT:-8080}:8080"
+
+volumes:
+  db:

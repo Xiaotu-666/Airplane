@@ -19,4 +19,6 @@ public final class CorrectionDto {
                         String status,long version,Work original,Work work,String reason,String appeal_id,
                         String created_by,String reviewed_by,String review_comment,List<String> actions) {}
     public record Listing(boolean can_create,List<Entry> items) {}
+    public record Approved(String revision_id,String employee_id,String old_period_id,String new_period_id,
+                           String old_base_id,String new_base_id,String status) {}
 }

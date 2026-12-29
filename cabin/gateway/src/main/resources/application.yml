@@ -26,12 +26,12 @@ spring:
               order: 5
               uri: ${PERSONNEL_URL:http://127.0.0.1:8082}
               predicates:
-                - Path=/api/v1/export-tasks/PER-**
+                - Path=/api/v1/export-tasks/PER-*,/api/v1/export-tasks/PER-*/download
             - id: event-export-tasks
               order: 5
               uri: ${EVENT_URL:http://127.0.0.1:8083}
               predicates:
-                - Path=/api/v1/export-tasks/EXP-**
+                - Path=/api/v1/export-tasks/EXP-*,/api/v1/export-tasks/EXP-*/download
             - id: personnel
               order: 10
               uri: ${PERSONNEL_URL:http://127.0.0.1:8082}
@@ -51,7 +51,7 @@ spring:
               order: 20
               uri: ${PERFORMANCE_URL:http://127.0.0.1:8084}
               predicates:
-                - Path=/api/v1/performance/**,/api/v1/calculations,/api/v1/calculations/**,/api/v1/result-versions/**,/api/v1/results,/api/v1/results/**,/api/v1/dashboard,/api/v1/exports/results,/api/v1/export-tasks/**
+                - Path=/api/v1/performance/**,/api/v1/calculations,/api/v1/calculations/**,/api/v1/result-versions,/api/v1/result-versions/**,/api/v1/results,/api/v1/results/**,/api/v1/dashboard,/api/v1/exports/results,/api/v1/export-tasks/**
 management:
   endpoints:
     web:

@@ -1,6 +1,7 @@
 package com.cabin.identity.api;
 
 import com.cabin.identity.application.AuthService;
+import com.cabin.identity.application.IdentityAuditService;
 import com.cabin.identity.domain.IdentityActor;
 import com.cabin.identity.domain.IdentityException;
 import java.nio.charset.StandardCharsets;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Internal neighbors only. The gateway never routes /internal paths. */
@@ -23,10 +25,12 @@ public class InternalIdentityController {
     private static final Set<String> SERVICES = Set.of("gateway", "workflow", "event", "personnel", "performance");
     private final AuthService auth;
     private final Environment env;
+    private final IdentityAuditService audits;
 
-    public InternalIdentityController(AuthService auth, Environment env) {
+    public InternalIdentityController(AuthService auth, Environment env, IdentityAuditService audits) {
         this.auth = auth;
         this.env = env;
+        this.audits = audits;
     }
 
     /** Compatibility with the personnel service's session lookup (Bearer user token, no service token). */
@@ -49,6 +53,21 @@ public class InternalIdentityController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestHeader(value = "X-Service-Name", required = false) String serviceName,
             @RequestBody Map<String, Object> body) {
+        authenticateService(authorization, serviceName);
+        String token = AuthService.text(body, "token");
+        return auth.introspect(token == null ? "" : token);
+    }
+
+    @GetMapping("/audits")
+    public Map<String,Object> auditTrace(@RequestHeader(value="Authorization",required=false) String authorization,
+                                        @RequestHeader(value="X-Service-Name",required=false) String serviceName,
+                                        @RequestParam Map<String,String> params) {
+        authenticateService(authorization, serviceName);
+        if (!"workflow".equals(serviceName)) throw IdentityException.forbidden("仅流程服务可查询跨服务审计");
+        return audits.trace(params);
+    }
+
+    private void authenticateService(String authorization, String serviceName) {
         String presented = AuthService.bearerToken(authorization);
         if (presented == null) throw IdentityException.unauthorized("需要服务凭据");
         if (serviceName == null || !SERVICES.contains(serviceName)) {
@@ -59,7 +78,5 @@ public class InternalIdentityController {
                 presented.getBytes(StandardCharsets.UTF_8))) {
             throw IdentityException.forbidden("服务凭据无效");
         }
-        String token = AuthService.text(body, "token");
-        return auth.introspect(token == null ? "" : token);
     }
 }

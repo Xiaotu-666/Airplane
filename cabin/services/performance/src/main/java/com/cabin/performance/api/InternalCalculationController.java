@@ -8,6 +8,7 @@ import com.cabin.performance.application.VersionLifecycle;
 import com.cabin.performance.application.ResultAccess;
 import com.cabin.performance.application.DashboardIndicators;
 import java.security.Principal;
+import java.util.Map;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -68,6 +69,11 @@ public class InternalCalculationController {
     @GetMapping("/result-versions/{versionId}/employees/{employeeId}")
     public VersionLifecycle.EmployeeResult employee(@PathVariable String versionId, @PathVariable String employeeId) {
         return versions.employee(versionId, employeeId, null);
+    }
+
+    @GetMapping("/result-versions/{versionId}/employees/{employeeId}/attendance-source")
+    public Map<String,String> attendanceSource(@PathVariable String versionId, @PathVariable String employeeId) {
+        return Map.of("previous_revision_id",versions.attendanceRevision(versionId,employeeId));
     }
 
     @PostMapping("/result-versions/{versionId}/verify")

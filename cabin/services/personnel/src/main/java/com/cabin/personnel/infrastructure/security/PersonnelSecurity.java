@@ -27,6 +27,7 @@ public class PersonnelSecurity {
     SecurityFilterChain chain(HttpSecurity http,ObjectMapper json,
             @Value("${CABIN_TOKEN_PERFORMANCE:}") String performanceToken,
             @Value("${CABIN_TOKEN_WORKFLOW:}") String workflowToken,
+            @Value("${CABIN_TOKEN_EVENT:}") String eventToken,
             @Value("${PERSONNEL_IDENTITY_URL:}") String url) throws Exception {
         var factory=new JdkClientHttpRequestFactory(HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(2)).build());
@@ -43,15 +44,21 @@ public class PersonnelSecurity {
                 if (req.getServletPath().startsWith("/internal/")) {
                     String auth=req.getHeader("Authorization");
                     Problem denied=null;
-                    boolean guard=req.getServletPath().startsWith("/internal/v1/source-guards")
-                        || req.getServletPath().equals("/internal/v1/personnel-audits");
-                    String peer=guard?"workflow":"performance";
-                    String token=guard?workflowToken:performanceToken;
-                    if (token.isBlank() || (guard && token.equals(performanceToken)) || auth==null || !java.security.MessageDigest.isEqual(
+                    String path=req.getServletPath();
+                    String caller=req.getHeader("X-Service-Name");
+                    boolean workflow=path.startsWith("/internal/v1/source-guards")
+                        || path.equals("/internal/v1/personnel-audits") || path.equals("/internal/v1/attendance-corrections");
+                    boolean event="event".equals(caller) && path.equals("/internal/v1/employee-references");
+                    String peer=workflow?"workflow":event?"event":"performance";
+                    String token=workflow?workflowToken:event?eventToken:performanceToken;
+                    boolean sharedToken=(!"performance".equals(peer) && token.equals(performanceToken))
+                        || (!"workflow".equals(peer) && token.equals(workflowToken))
+                        || (!"event".equals(peer) && token.equals(eventToken));
+                    if (token.isBlank() || sharedToken || auth==null || !java.security.MessageDigest.isEqual(
                             ("Bearer "+token).getBytes(java.nio.charset.StandardCharsets.UTF_8),
                             auth.getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
                         denied=new Problem(401,"UNAUTHORIZED","需要有效的服务凭据");
-                    } else if (!peer.equals(req.getHeader("X-Service-Name"))) {
+                    } else if (!peer.equals(caller)) {
                         denied=Problem.forbidden();
                     }
                     if (denied!=null) {
@@ -62,7 +69,8 @@ public class PersonnelSecurity {
                     }
                     SecurityContextHolder.getContext().setAuthentication(
                         UsernamePasswordAuthenticationToken.authenticated(peer,null,
-                            List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(guard?"GUARD":"SNAPSHOT_READ"))));
+                            List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(
+                                workflow?"WORKFLOW":event?"REFERENCE_READ":"SNAPSHOT_READ"))));
                 } else if (req.getServletPath().startsWith("/api/")) {
                     try {
                         Actor actor=authenticate(client,url,req.getHeader("Authorization"),trace);
@@ -96,10 +104,11 @@ public class PersonnelSecurity {
         };
         return http.csrf(c -> c.disable()).sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health","/actuator/health/**").permitAll()
-                .requestMatchers("/internal/v1/employee-references","/internal/v1/personnel-snapshots",
-                        "/internal/v1/personnel-snapshots/*","/internal/v1/input-versions").hasAuthority("SNAPSHOT_READ")
+                .requestMatchers("/internal/v1/employee-references").hasAnyAuthority("REFERENCE_READ","SNAPSHOT_READ")
+                .requestMatchers("/internal/v1/personnel-snapshots","/internal/v1/personnel-snapshots/*",
+                        "/internal/v1/input-versions","/internal/v1/dashboard-indicators").hasAuthority("SNAPSHOT_READ")
                 .requestMatchers("/internal/v1/source-guards","/internal/v1/source-guards/**",
-                    "/internal/v1/personnel-audits").hasAuthority("GUARD")
+                    "/internal/v1/personnel-audits","/internal/v1/attendance-corrections").hasAuthority("WORKFLOW")
                 .requestMatchers("/api/v1/exports/employees","/api/v1/exports/assignments",
                     "/api/v1/export-tasks/*","/api/v1/export-tasks/*/download").authenticated()
                 .requestMatchers("/api/v1/attendance-corrections","/api/v1/attendance-corrections/**",

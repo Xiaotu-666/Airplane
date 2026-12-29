@@ -11,6 +11,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 import static com.cabin.performance.application.ResultQueries.points;
 
@@ -28,21 +30,31 @@ public class Dashboard {
     private final NamedParameterJdbcTemplate db;
 
     private final DashboardIndicators indicators;
+    private final Optional<DashboardSources> live;
 
-    Dashboard(ResultAccess access, NamedParameterJdbcTemplate db, DashboardIndicators indicators) {
+    Dashboard(ResultAccess access, NamedParameterJdbcTemplate db, DashboardIndicators indicators,
+              Optional<DashboardSources> live) {
         this.access = access;
         this.db = db;
         this.indicators = indicators;
+        this.live = live;
     }
 
     @Transactional(readOnly = true)
     public Statistics read(String operator, Map<String, String> filters) {
+        return read(operator, filters, UUID.randomUUID().toString());
+    }
+
+    @Transactional(readOnly = true)
+    public Statistics read(String operator, Map<String, String> filters, String traceId) {
         Selection selected = access.select(operator, filters, null);
         if (selected == null) throw ResultAccess.missing();
         var args = selected.args();
         String where = selected.where();
         var version = selected.version();
-        var counts = indicators.get(selected, filters.containsKey("status"));
+        var sourceClient = live.orElse(null);
+        var counts = sourceClient == null ? indicators.get(selected, filters.containsKey("status"))
+                : liveCounts(sourceClient, selected, traceId);
         var groups = db.query("""
                 SELECT d.base_id,d.group_code,COUNT(*) participants,AVG(d.total_score) average_score
                 FROM result_detail d WHERE d.total_score IS NOT NULL AND
@@ -75,6 +87,16 @@ public class Dashboard {
                 points(rs.getBigDecimal(5)), Map.of("A", rs.getInt(6), "B", rs.getInt(7), "C", rs.getInt(8),
                 "D", rs.getInt(9), "E", rs.getInt(10)), groups, trend, categories,
                 counts.events(), counts.appeals(), counts.assigned(), counts.observedAt(), selected.scope()));
+    }
+
+    private DashboardIndicators.Counts liveCounts(DashboardSources client, Selection selected, String traceId) {
+        var version = selected.version();
+        List<String> employees = db.queryForList("SELECT d.employee_id FROM result_detail d WHERE " + selected.where(),
+                selected.args(), String.class);
+        List<String> periods = version.monthly() ? List.of(version.periodKey()) : db.queryForList("""
+                SELECT DISTINCT period_id FROM aggregate_dependency WHERE aggregate_version_id=:version ORDER BY period_id
+                """, Map.of("version",version.versionId()),String.class);
+        return client.read(employees,periods,traceId);
     }
 
     // A published result compares only with official months. Preview months may use earlier publications.

@@ -29,7 +29,7 @@ public class Corrections {
         tx.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
     }
 
-    private record Source(String id,String period,String base,String team,long version,String active,Work work) {}
+    private record Source(String id,String employee,String period,String base,String team,long version,String active,Work work) {}
     private static Work work(ResultSet rs,int pos) throws SQLException {
         return new Work(rs.getInt(pos),rs.getInt(pos+1),rs.getInt(pos+2),rs.getInt(pos+3));
     }
@@ -44,13 +44,13 @@ public class Corrections {
             SELECT employee_id FROM employees WHERE employee_id=(SELECT employee_id FROM attendance WHERE attendance_id=?) FOR UPDATE
             """,id);
         Source s=db.query("""
-            SELECT a.period_id,e.base_id,e.team_id,a.version,a.active_revision_id,
+            SELECT a.employee_id,a.period_id,e.base_id,e.team_id,a.version,a.active_revision_id,
                    r.duty_days,r.absence_days,r.flight_minutes,r.flight_count
             FROM attendance a JOIN employees e ON a.employee_id=e.employee_id
             JOIN attendance_revision r ON a.active_revision_id=r.revision_id
             WHERE a.attendance_id=? AND r.status='APPROVED'
             """+(lock?" FOR UPDATE":""),(rs,n)->new Source(id,rs.getString(1),rs.getString(2),
-                rs.getString(3),rs.getLong(4),rs.getString(5),work(rs,6)),id)
+                rs.getString(3),rs.getString(4),rs.getLong(5),rs.getString(6),work(rs,7)),id)
             .stream().findFirst().orElseThrow(Corrections::missing);
         if (assistant(actor) && !s.team.equals(actor.team_id())) throw Problem.forbidden();
         return s;
@@ -86,6 +86,18 @@ public class Corrections {
         var attendance=db.queryForList("SELECT attendance_id FROM attendance_revision WHERE revision_id=?",String.class,id)
             .stream().findFirst().orElseThrow(Corrections::missing);
         return find(actor,source(actor,attendance,false),id);
+    }
+
+    public List<Approved> approvedForAppeal(String appealId) {
+        if (!appealId.matches(com.cabin.personnel.api.dto.Directory.ID)) throw Problem.invalid("无效的申诉编号");
+        return db.query("""
+            SELECT r.revision_id,a.employee_id,a.period_id,COALESCE(r.source_base_id,e.base_id) AS source_base
+            FROM attendance_revision r JOIN attendance a ON a.attendance_id=r.attendance_id
+            JOIN employees e ON e.employee_id=a.employee_id
+            WHERE r.appeal_id=? AND r.status='APPROVED'
+            ORDER BY r.reviewed_at DESC,r.revision_no DESC,r.revision_id LIMIT 1
+            """,(rs,n)->new Approved(rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(3),
+                rs.getString(4),rs.getString(4),"APPROVED"),appealId);
     }
 
     public Entry create(Actor a,Draft d,String key,String trace) {
@@ -137,9 +149,9 @@ public class Corrections {
                     """,id,s.id,s.active,s.version)!=1) throw stale();
             }
             if (review) db.update("""
-                UPDATE attendance_revision SET status=?,reviewed_by=?,reviewed_at=UTC_TIMESTAMP(6),
+                UPDATE attendance_revision SET status=?,reviewed_by=?,reviewed_at=UTC_TIMESTAMP(6),source_base_id=?,
                     review_comment=?,version=version+1 WHERE revision_id=?
-                ""","APPROVE".equals(action)?"APPROVED":"REJECTED",a.subject_id(),d.comment().strip(),id);
+                ""","APPROVE".equals(action)?"APPROVED":"REJECTED",a.subject_id(),s.base,d.comment().strip(),id);
             else db.update("UPDATE attendance_revision SET status='SUBMITTED',version=version+1 WHERE revision_id=?",id);
             return find(a,s,id);
         });
@@ -157,7 +169,7 @@ public class Corrections {
         String where=" WHERE subject_id=? AND operation=? AND idempotency_key=?";
         // 流程回查在事务外，已成功请求可在流程状态推进后重放。
         if (appeal!=null && db.queryForList("SELECT 1 FROM idempotency_record"+where+" AND status='SUCCEEDED'",args).isEmpty())
-            workflow.authorize(appeal,initial.id,previous,trace);
+            workflow.authorize(appeal,initial.id,initial.employee,initial.period,initial.base,previous,trace);
         return tx.execute(t->{
             Source s=source(actor,initial.id,true);
             db.update("""
@@ -167,6 +179,7 @@ public class Corrections {
             var saved=db.queryForMap("SELECT request_hash,response_body FROM idempotency_record"+where+" FOR UPDATE",args);
             if (!hash.equals(saved.get("request_hash"))) throw new Problem(409,"IDEMPOTENCY_CONFLICT","幂等键与原操作不匹配");
             if (saved.get("response_body")!=null) return json.readValue(saved.get("response_body").toString(),Entry.class);
+            if (appeal!=null && !initial.base.equals(s.base)) throw stale();
             Entry result=job.apply(s);
             String response=json.writeValueAsString(result);
             db.update("UPDATE idempotency_record SET status='SUCCEEDED',response_status=?,resource_id=?,response_body=?"+where,

@@ -1,6 +1,22 @@
 # 航空客舱人员绩效与协同管理系统
 
-工程包含人员服务和绩效服务。成员 B 的人员服务采用 Maven 父子模块结构，使用 JDK 21、Spring Boot 4.1.2、Spring Cloud 2025.1.2、Spring Data JPA 和 MySQL 8.4。
+## 运行统一集成环境
+
+在 `cabin` 目录使用 Node.js 24 和 Docker Compose。首次启动会创建五个逻辑数据库及分别授权的服务账号，装载合成身份、人员、考勤、规则与事件。网关提供统一前端，业务服务从各自数据库提供数据。
+
+```sh
+node deploy/prepare-team-env.mjs
+docker compose --env-file .env.team.local -f compose.team.yaml build gateway
+docker compose --env-file .env.team.local -f compose.team.yaml up -d --wait
+```
+
+打开 [客舱协同工作台](http://127.0.0.1:8080/)，使用发放版的模拟账号登录，例如 `sim_dept_reviewer` 或 `sim_emp_0001`。首次登录密码为本地 `.env.team.local` 中的 `IDENTITY_BOOTSTRAP_PASSWORD`。需要修改端口时可在本地环境文件中设置 `CABIN_HOST_PORT`。
+
+员工可从有效公示直接提交申诉。审核人可进入事件与申诉工作台处理来源更正。绩效看板的待审事件、未结申诉与在岗派驻人数按当前结果范围从三个所属服务读取。审计员在「跨服务审计」中按追踪 ID 查看身份、人员、事件、绩效和流程记录。
+
+使用独立的空库运行验收脚本。CI 将验收时钟固定在 `2025-12-30T12:00:00+08:00`，执行真实网关下的全量核算、CSV 下载、考勤更正复算、公示替代、依赖中断恢复与归档。查询和导入性能的原始样本随 `target/team-acceptance.json` 保存。[整体验收工作流](../.github/workflows/cabin-team.yml) · [Windows 本地整体验收样本](evidence/team-acceptance.json)
+
+工程包含身份、人员、事件、绩效、流程服务及统一网关。人员服务采用 Maven 父子模块结构，使用 JDK 21、Spring Boot 4.1.2、Spring Cloud 2025.1.2、Spring Data JPA 和 MySQL 8.4。
 
 绩效服务采用 Java 21、Spring Boot 4.1.2、Spring Cloud 2025.1.2、MySQL 8.4。支持可执行 JAR 和 Docker Compose，前端页面随服务打包。参见[绩效服务与部署说明](services/performance/README.md)、[站点配置模板](deploy/performance-site.env.example)和[本地 Docker 配置](compose.performance.local.yaml)。
 

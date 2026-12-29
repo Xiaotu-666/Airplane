@@ -31,6 +31,9 @@ public class WorkflowClient {
                 .header("X-Trace-Id",trace).retrieve().body(type);
             if (result==null) throw offline;
             return result;
+        } catch (HttpClientErrorException.Conflict | HttpClientErrorException.NotFound ex) {
+            if ("appeals".equals(path)) throw mismatch();
+            throw offline;
         } catch (RestClientException ex) {throw offline;}
     }
 
@@ -42,11 +45,16 @@ public class WorkflowClient {
         throw new Problem(409,"COMMAND_PENDING","公示命令尚未确认终态");
     }
 
-    private record Appeal(String appeal_id,String status,String attendance_id,String previous_revision_id) {}
-    public void authorize(String appeal,String attendance,String previous,String trace) {
+    private record Appeal(String appeal_id,String status,String employee_id,String period_id,String base_id,
+                          String previous_revision_id,String attendance_id) {}
+    private static Problem mismatch() {
+        return new Problem(409,"APPEAL_MISMATCH","申诉未进入待更正状态或考勤来源不匹配");
+    }
+    public void authorize(String appeal,String attendance,String employee,String period,String base,String previous,String trace) {
         var a=read("appeals",appeal,trace,Appeal.class);
+        boolean rowMatches=a.attendance_id()!=null?attendance.equals(a.attendance_id()):
+            employee.equals(a.employee_id()) && period.equals(a.period_id()) && base.equals(a.base_id());
         if (!appeal.equals(a.appeal_id()) || !"CORRECTION_PENDING".equals(a.status())
-                || !attendance.equals(a.attendance_id()) || !previous.equals(a.previous_revision_id()))
-            throw new Problem(409,"APPEAL_MISMATCH","申诉未进入待更正状态或考勤来源不匹配");
+                || !rowMatches || !previous.equals(a.previous_revision_id())) throw mismatch();
     }
 }

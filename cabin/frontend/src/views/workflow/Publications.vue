@@ -7,6 +7,7 @@ import {
 } from '../../api/workflow'
 
 const props = defineProps<{ user: User }>()
+const emit = defineEmits<{ appeal: [publicationId: string] }>()
 const canPublish = computed(() => props.user.role_code === 'DEPT_REVIEWER')
 const pubs = ref<Publication[]>([])
 const approved = ref<ReviewState[]>([])
@@ -209,7 +210,7 @@ onMounted(async () => {
         </form>
         <div class="aw-table-wrap">
           <table class="aw-table">
-            <thead><tr><th>公示编号</th><th>考核周期 / 范围</th><th>结果版本</th><th>公示窗口（Asia/Shanghai）</th><th>状态</th><th v-if="canPublish">操作</th></tr></thead>
+            <thead><tr><th>公示编号</th><th>考核周期 / 范围</th><th>结果版本</th><th>公示窗口（Asia/Shanghai）</th><th>状态</th><th v-if="canPublish || user.role_code === 'EMPLOYEE'">操作</th></tr></thead>
             <tbody>
               <tr v-for="pub in pubs" :key="pub.publication_id">
                 <td><b class="aw-mono pub-id">{{ pub.publication_id }}</b><small>状态版本 v{{ pub.version }} · 审批人 {{ pub.approved_by }}</small></td>
@@ -218,6 +219,10 @@ onMounted(async () => {
                 <td><div class="window"><span>{{ fmt(pub.start_at) }}</span><i>→</i><span>{{ fmt(pub.end_at) }}</span></div><small>固定 48 小时 · 开始包含，结束不包含</small></td>
                 <td><span class="aw-chip" :class="statusClass(pub.status)">{{ PUBLICATION_STATUS[pub.status] || pub.status }}</span><small><span class="phase" :class="phase(pub).cls">{{ phase(pub).label }}</span></small></td>
                 <td v-if="canPublish"><button v-if="pub.status === 'PUBLICIZED'" class="aw-btn aw-btn-teal small" @click="openFinalize(pub)">归档公示</button><span v-else class="aw-muted">—</span></td>
+                <td v-else-if="user.role_code === 'EMPLOYEE'">
+                  <button v-if="pub.appeal_open" class="aw-btn small" @click="emit('appeal', pub.publication_id)">提交申诉</button>
+                  <span v-else class="aw-muted">—</span>
+                </td>
               </tr>
             </tbody>
           </table>

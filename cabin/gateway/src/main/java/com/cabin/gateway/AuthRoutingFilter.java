@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
+import org.springframework.cloud.gateway.route.Route;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.buffer.DataBuffer;
@@ -29,6 +30,8 @@ import org.springframework.web.reactive.function.client.WebClientResponseExcepti
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 import tools.jackson.databind.ObjectMapper;
+
+import static org.springframework.cloud.gateway.support.ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR;
 
 /**
  * Entry authentication and policy boundary. Business services still verify the user token or the
@@ -81,6 +84,8 @@ public class AuthRoutingFilter implements GlobalFilter, Ordered {
             headers.set("X-Trace-Id", trace);
         }).build();
         ServerWebExchange safe = exchange.mutate().request(clean).build();
+        Route route = safe.getAttribute(GATEWAY_ROUTE_ATTR);
+        boolean performanceRoute = route != null && "performance".equals(route.getId());
         Mono<Void> result;
         if (!path.startsWith("/api/v1/")) {
             result = chain.filter(safe);
@@ -88,15 +93,8 @@ public class AuthRoutingFilter implements GlobalFilter, Ordered {
             result = chain.filter(safe);
         } else {
             result = authenticate(clean, trace)
-                    .flatMap(actor -> {
-                        if (!path.startsWith("/api/v1/") || isIdentityOnly(path)) {
-                            return chain.filter(safe);
-                        }
-                        if (isPerformance(path)) {
-                            return routePerformance(safe, chain, actor, trace);
-                        }
-                        return chain.filter(safe);
-                    });
+                    .flatMap(actor -> performanceRoute
+                            ? routePerformance(safe, chain, actor, trace) : chain.filter(safe));
         }
         return result.onErrorResume(GatewayFailure.class,
                         failure -> GatewayFailure.write(exchange, failure.status, failure.code, failure.getMessage(),
@@ -153,22 +151,10 @@ public class AuthRoutingFilter implements GlobalFilter, Ordered {
             headers.set("X-Cabin-Actor-Role", role);
             headers.set("X-Cabin-Scope-Type", text(actor.get("scope_type")));
             headers.set("X-Cabin-Scope-Id", text(actor.get("scope_id")));
+            String employee = text(actor.get("employee_id"));
+            if (!employee.isBlank()) headers.set("X-Cabin-Employee-Id", employee);
         }).build();
         return chain.filter(exchange.mutate().request(request).build());
-    }
-
-    private static boolean isIdentityOnly(String path) {
-        return path.startsWith("/api/v1/auth/") || path.startsWith("/api/v1/users")
-                || path.equals("/api/v1/roles") || path.equals("/api/v1/identity-audits");
-    }
-
-    private static boolean isPerformance(String path) {
-        if (path.startsWith("/api/v1/export-tasks/")) {
-            return !path.startsWith("/api/v1/export-tasks/PER-") && !path.startsWith("/api/v1/export-tasks/EXP-");
-        }
-        return path.startsWith("/api/v1/performance/") || path.startsWith("/api/v1/calculations")
-                || path.startsWith("/api/v1/result-versions/") || path.startsWith("/api/v1/results")
-                || path.equals("/api/v1/dashboard") || path.equals("/api/v1/exports/results");
     }
 
     private static String text(Object value) {

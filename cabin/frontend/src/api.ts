@@ -9,9 +9,9 @@ export class RequestError extends Error {
   }
 }
 
-export async function request<T = Row>(path: string, method = 'GET', body?: object, key?: string): Promise<T> {
+export async function request<T = Row>(path: string, method = 'GET', body?: object, key?: string, bearer = token): Promise<T> {
   const headers: Record<string, string> = {}
-  if (token) headers.Authorization = 'Bearer ' + token
+  if (bearer) headers.Authorization = 'Bearer ' + bearer
   if (method !== 'GET') headers['Idempotency-Key'] = key || crypto.randomUUID()
   if (body && !(body instanceof FormData)) headers['Content-Type'] = 'application/json'
   const response = await fetch('/api/v1' + path, {
@@ -23,8 +23,12 @@ export async function request<T = Row>(path: string, method = 'GET', body?: obje
   return data as T
 }
 
-export async function download(path: string) {
-  const response = await fetch(path, { headers: { Authorization: 'Bearer ' + token } })
+export async function download(path: string, bearer = token) {
+  const urlPath = new URL(path, location.origin)
+  if (urlPath.origin !== location.origin || !urlPath.pathname.startsWith('/api/v1/export-tasks/')) {
+    throw new Error('导出下载地址无效')
+  }
+  const response = await fetch(urlPath, { headers: { Authorization: 'Bearer ' + bearer } })
   if (!response.ok) throw new Error('导出下载失败')
   const url = URL.createObjectURL(await response.blob())
   const link = document.createElement('a')

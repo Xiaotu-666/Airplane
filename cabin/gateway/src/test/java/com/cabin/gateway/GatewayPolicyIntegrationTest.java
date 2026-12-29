@@ -35,17 +35,21 @@ class GatewayPolicyIntegrationTest {
     static final ObjectMapper JSON = new ObjectMapper();
     static final Stub IDENTITY = new Stub("identity");
     static final Stub PERFORMANCE = new Stub("performance");
+    static final Stub PERSONNEL = new Stub("personnel");
+    static final Stub EVENT = new Stub("event");
     static {
         IDENTITY.start();
         PERFORMANCE.start();
+        PERSONNEL.start();
+        EVENT.start();
     }
 
     @DynamicPropertySource
     static void targets(DynamicPropertyRegistry registry) {
         registry.add("IDENTITY_URL", IDENTITY::base);
         registry.add("PERFORMANCE_URL", PERFORMANCE::base);
-        registry.add("PERSONNEL_URL", PERFORMANCE::base);
-        registry.add("EVENT_URL", PERFORMANCE::base);
+        registry.add("PERSONNEL_URL", PERSONNEL::base);
+        registry.add("EVENT_URL", EVENT::base);
         registry.add("WORKFLOW_URL", PERFORMANCE::base);
         registry.add("CABIN_FRONTEND_DIR", () -> java.nio.file.Path.of("target", "no-frontend").toAbsolutePath().toString());
     }
@@ -54,6 +58,8 @@ class GatewayPolicyIntegrationTest {
     static void stop() {
         IDENTITY.stop();
         PERFORMANCE.stop();
+        PERSONNEL.stop();
+        EVENT.stop();
     }
 
     @Value("${local.server.port}")
@@ -129,6 +135,12 @@ class GatewayPolicyIntegrationTest {
         assertEquals("gateway-shared-secret", echo.get("x-cabin-gateway-secret"));
         assertFalse(String.valueOf(echo.get("authorization")).contains("tl-token"));
 
+        HttpResponse<String> versions = call("GET", "/api/v1/result-versions", "emp-token", null, null);
+        assertEquals(200, versions.statusCode());
+        assertEquals("performance", map(versions).get("target"));
+        assertEquals("Basic " + basic, map(versions).get("authorization"));
+        assertEquals("SIM-E0001", map(versions).get("x-cabin-employee-id"));
+
         // Export write restriction is enforced at the gateway before forwarding.
         HttpResponse<String> adminExport = call("POST", "/api/v1/exports/results", "admin-token",
                 "{\"format\":\"CSV\",\"filters\":{\"version_id\":\"V1\"}}", Map.of("Idempotency-Key", "k1"));
@@ -142,6 +154,8 @@ class GatewayPolicyIntegrationTest {
         assertEquals(200, employeeExport.statusCode());
         assertEquals("SELF", PERFORMANCE.lastEcho().get("x-cabin-scope-type"));
         assertEquals("SIM-E0001", PERFORMANCE.lastEcho().get("x-cabin-scope-id"));
+        assertEquals("U-E0001", PERFORMANCE.lastEcho().get("x-cabin-actor-id"));
+        assertEquals("SIM-E0001", PERFORMANCE.lastEcho().get("x-cabin-employee-id"));
 
         HttpResponse<String> invalid = call("GET", "/api/v1/results", "revoked-token", null, null);
         assertEquals(401, invalid.statusCode());
@@ -151,6 +165,20 @@ class GatewayPolicyIntegrationTest {
         HttpResponse<String> internal = call("GET", "/internal/v1/auth/introspect", null, null, null);
         assertEquals(404, internal.statusCode());
         assertEquals(0, IDENTITY.introspectCount("direct-call"), "internal paths are not routed by the gateway");
+    }
+
+    @Test
+    void keepsExportStatusAndDownloadWithTheirOwningServices() {
+        var targets = Map.of("PER-audit", "personnel", "EXP-audit", "event");
+        for (var target : targets.entrySet()) {
+            for (String suffix : List.of("", "/download")) {
+                String path = "/api/v1/export-tasks/" + target.getKey() + suffix;
+                var response = call("GET", path, "tl-token", null, null);
+                assertEquals(200, response.statusCode(), path);
+                assertEquals(target.getValue(), map(response).get("target"), path);
+                assertEquals("Bearer tl-token", map(response).get("authorization"));
+            }
+        }
     }
 
     static final class Stub {
@@ -235,6 +263,7 @@ class GatewayPolicyIntegrationTest {
             echo.put("x-cabin-actor-role", String.valueOf(h.getFirst("X-Cabin-Actor-Role")));
             echo.put("x-cabin-scope-type", String.valueOf(h.getFirst("X-Cabin-Scope-Type")));
             echo.put("x-cabin-scope-id", String.valueOf(h.getFirst("X-Cabin-Scope-Id")));
+            echo.put("x-cabin-employee-id", String.valueOf(h.getFirst("X-Cabin-Employee-Id")));
             echo.put("x-cabin-gateway-secret", String.valueOf(h.getFirst("X-Cabin-Gateway-Secret")));
             echo.put("x-service-name", String.valueOf(h.getFirst("X-Service-Name")));
             echo.put("x-role-code", String.valueOf(h.getFirst("X-Role-Code")));

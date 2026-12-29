@@ -60,8 +60,8 @@ public class ResultController {
     }
 
     @GetMapping("/dashboard")
-    public Dashboard.Statistics dashboard(Principal actor, @RequestParam Map<String, String> params) {
-        return dashboard.read(actor.getName(), params);
+    public Dashboard.Statistics dashboard(Principal actor, @RequestParam Map<String, String> params, HttpServletRequest request) {
+        return dashboard.read(actor.getName(), params, CalculationController.traceId(request));
     }
 
     @PostMapping("/exports/results")

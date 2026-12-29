@@ -121,6 +121,17 @@ public class AppealService {
             "scope_type",text(pub,"scope_type"),"scope_id",text(pub,"scope_id"));
     }
 
+    public Map<String,Object> attendanceContext(Actor a,String id) {
+        a.requireService("personnel");
+        Map<String,Object> context=context(a,id);
+        Map<String,Object> source=remote.get("performance","/internal/v1/result-versions/"+
+            Remote.encode(text(context,"target_version_id"))+"/employees/"+
+            Remote.encode(text(context,"employee_id"))+"/attendance-source",a.traceId());
+        return map("appeal_id",id,"status","CORRECTION_PENDING","employee_id",text(context,"employee_id"),
+            "period_id",text(context,"period_id"),"base_id",text(context,"base_id"),
+            "previous_revision_id",identifier(source,"previous_revision_id"));
+    }
+
     public Map<String,Object> blockers(Actor a,String publicationId) {
         a.requireService("workflow");
         return store.atomic(()->{

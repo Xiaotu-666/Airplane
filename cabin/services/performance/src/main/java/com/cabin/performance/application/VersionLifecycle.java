@@ -73,6 +73,15 @@ public class VersionLifecycle {
                 .stream().findFirst().orElseThrow(VersionLifecycle::missing);
     }
 
+    public String attendanceRevision(String versionId, String employeeId) {
+        return jdbc.queryForList("""
+                SELECT NULLIF(source_json->>'$.attendance_revision_id','null')
+                FROM result_source WHERE version_id=? AND employee_id=?
+                """, String.class, versionId, employeeId).stream()
+                .filter(revision -> revision != null && !revision.isBlank()).findFirst()
+                .orElseThrow(() -> new CalculationException(404,"ATTENDANCE_SOURCE_NOT_FOUND","版本缺少考勤来源"));
+    }
+
     private record Manifest(String period, String type, String scope, String personnel, String event) {}
 
     /** Recheck every pinned month before review/publication. A network failure alone does not invalidate data. */

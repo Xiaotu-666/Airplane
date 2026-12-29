@@ -6,6 +6,8 @@ import Accounts from './views/identity/Accounts.vue'
 import Approvals from './views/workflow/Approvals.vue'
 import Publications from './views/workflow/Publications.vue'
 import Directory from './views/personnel/Directory.vue'
+import EventApp from './EventApp.vue'
+import AuditTrail from './views/workflow/AuditTrail.vue'
 import {
   ApiError, ROLE_HOME, clearSession, errorText, logout, refreshMe, roleLabel, scopeLabel, session, type User,
 } from './common/session'
@@ -14,6 +16,7 @@ interface NavItem { name: string; label: string; icon: string; hint: string }
 const route = ref('home')
 const startupError = ref('')
 const booting = ref(true)
+const appealPublication = ref('')
 
 const navItems = computed<NavItem[]>(() => {
   const role = session.user?.role_code
@@ -22,7 +25,15 @@ const navItems = computed<NavItem[]>(() => {
     items.push({ name: 'approvals', label: role === 'AUDITOR' || role === 'TEAM_ASSISTANT' ? '审核记录' : '审批待办', icon: '✓', hint: '预审 · 终审 · 退回' })
   }
   items.push({ name: 'publications', label: role === 'EMPLOYEE' ? '结果公示' : '公示管理', icon: '◎', hint: '48 小时公示 · 归档' })
+  if (role) items.push({ name: 'performance', label: '绩效查询', icon: '◇', hint: '核算 · 排名 · 得分明细' })
+  if (role && ['TEAM_ASSISTANT', 'TEAM_LEADER', 'DEPT_REVIEWER', 'AUDITOR'].includes(role)) {
+    items.push({ name: 'events', label: '奖惩事件', icon: '▤', hint: '登记 · 规则 · 审核' })
+  }
+  if (role && ['EMPLOYEE', 'TEAM_LEADER', 'DEPT_REVIEWER', 'AUDITOR'].includes(role)) {
+    items.push({ name: 'appeals', label: role === 'EMPLOYEE' ? '我的申诉' : '申诉处理', icon: '↻', hint: '调查与更正进度' })
+  }
   if (role && ['SYSTEM_ADMIN', 'AUDITOR'].includes(role)) items.push({ name: 'accounts', label: '账号管理', icon: '◈', hint: '账号 · 角色 · 范围' })
+  if (role === 'AUDITOR') items.push({ name: 'audits', label: '跨服务审计', icon: '◉', hint: '按追踪 ID 查询' })
   if (role && role !== 'EMPLOYEE') items.push({ name: 'personnel', label: '人员与考勤', icon: '✈', hint: '组织 · 派驻 · 考勤' })
   return items
 })
@@ -37,7 +48,12 @@ function readRoute(): string {
 }
 function onHash() {
   route.value = readRoute()
+  if (route.value !== 'appeals') appealPublication.value = ''
   if (!session.token) route.value = 'login'
+}
+function startAppeal(publicationId: string) {
+  appealPublication.value = publicationId
+  navigate('appeals')
 }
 function navigate(name: string) {
   if (location.hash !== '#/' + name) location.hash = '#/' + name
@@ -116,8 +132,11 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
         <Home v-if="route === 'home'" :user="session.user" @navigate="navigate" />
         <Accounts v-else-if="route === 'accounts' && allowed" :user="session.user" />
         <Approvals v-else-if="route === 'approvals' && allowed" :user="session.user" @navigate="navigate" />
-        <Publications v-else-if="route === 'publications' && allowed" :user="session.user" />
+        <Publications v-else-if="route === 'publications' && allowed" :user="session.user" @appeal="startAppeal" />
         <Directory v-else-if="route === 'personnel' && allowed" :initial-token="session.token" :embedded="true" />
+        <EventApp v-else-if="['events', 'appeals'].includes(route) && allowed" :key="route" embedded :initial-tab="route" :publication-id="appealPublication" />
+        <AuditTrail v-else-if="route === 'audits' && allowed" />
+        <iframe v-else-if="route === 'performance' && allowed" class="performance-frame" title="绩效管理" src="/performance/index.html?embedded=1" />
         <div v-else class="aw-card forbidden">
           <div class="forbidden-icon">⛔</div>
           <h3>当前账号无权访问该页面</h3>
@@ -159,6 +178,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
 .aw-breadcrumb { display: flex; align-items: center; gap: 9px; color: #8a9fb4; font-size: 12px; }.aw-breadcrumb i { font-style: normal; color: #c1cedc; }.aw-breadcrumb b { color: #34516f; font-weight: 600; }
 .aw-top-right { display: flex; align-items: center; gap: 13px; }.aw-live { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #6e8ba6; }.aw-live i { width: 6px; height: 6px; border-radius: 50%; background: #20ab8d; box-shadow: 0 0 0 3px rgba(32, 171, 141, .14); }.aw-role-chip { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 600; color: #1e64a2; background: #e8f3ff; }
 .aw-content { padding: 23px 30px 42px; width: 100%; max-width: 1570px; box-sizing: border-box; margin: 0 auto; }
+.performance-frame { display: block; width: 100%; height: max(36rem, calc(100dvh - 8rem)); border: 0; border-radius: 0.6rem; }
 .forbidden { padding: 50px 24px; text-align: center; max-width: 620px; margin: 40px auto; }.forbidden-icon { font-size: 36px; }.forbidden h3 { margin: 10px 0 5px; color: #24486b; }.forbidden p { color: #7e95ac; font-size: 13px; line-height: 1.85; margin: 0 auto 18px; max-width: 500px; }
 @media (max-width: 980px) {
   .aw-shell { flex-direction: column; }

@@ -29,6 +29,9 @@ public class AppealController {
     @GetMapping("/internal/v1/appeals/{id}/correction-context") public Map<String,Object> context(@RequestAttribute Actor actor,@PathVariable String id) {
         return service.context(actor,id);
     }
+    @GetMapping("/internal/v1/appeals/{id}") public Map<String,Object> attendanceContext(@RequestAttribute Actor actor,@PathVariable String id) {
+        return service.attendanceContext(actor,id);
+    }
     @GetMapping("/internal/v1/publications/{id}/appeal-blockers") public Map<String,Object> blockers(@RequestAttribute Actor actor,@PathVariable String id) {
         return service.blockers(actor,id);
     }
