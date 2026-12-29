@@ -1,0 +1,8 @@
+user_id,username,employee_id,role_code,scope_type,scope_id
+U-ADMIN,sim_system_admin,,SYSTEM_ADMIN,ALL,CO-SIM
+U-REVIEW,sim_dept_reviewer,,DEPT_REVIEWER,ALL,CO-SIM
+U-AUDIT,sim_auditor,,AUDITOR,ALL,CO-SIM
+U-TA-01-01,sim_team_assistant_01_01,,TEAM_ASSISTANT,TEAM,TEAM-01-01
+U-TL-01-01,sim_team_leader_01_01,,TEAM_LEADER,TEAM,TEAM-01-01
+U-TL-01-02,sim_team_leader_01_02,,TEAM_LEADER,TEAM,TEAM-01-02
+U-E0001,sim_emp_0001,SIM-E0001,EMPLOYEE,SELF,SIM-E0001

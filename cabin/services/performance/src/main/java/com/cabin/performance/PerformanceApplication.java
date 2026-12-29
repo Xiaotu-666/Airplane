@@ -1,6 +1,7 @@
 package com.cabin.performance;
 
 import com.cabin.performance.api.ServiceAuthentication;
+import com.cabin.performance.api.GatewayScopeFilter;
 import jakarta.servlet.DispatcherType;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -46,6 +47,7 @@ public class PerformanceApplication {
                         .requestMatchers("/internal/**").hasAuthority("workflow")
                         .anyRequest().hasRole("USER"))
                 .addFilterBefore(new ServiceAuthentication(environment), BasicAuthenticationFilter.class)
+                .addFilterBefore(new GatewayScopeFilter(environment), BasicAuthenticationFilter.class)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.disable())
                 .httpBasic(withDefaults())

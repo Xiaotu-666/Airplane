@@ -4,6 +4,10 @@
 
 绩效服务采用 Java 21、Spring Boot 4.1.2、Spring Cloud 2025.1.2、MySQL 8.4。支持可执行 JAR 和 Docker Compose，前端页面随服务打包。参见[绩效服务与部署说明](services/performance/README.md)、[站点配置模板](deploy/performance-site.env.example)和[本地 Docker 配置](compose.performance.local.yaml)。
 
+成员 A 已完成统一身份 `identity`、统一网关 `gateway`、`workflow` 中的队级预审/部门终审/公示/归档，以及统一 Vue 公共前端（登录、账号管理、审批待办、公示管理），并接入成员 B 的人员页面。`workflow`/`event` 复用成员 D 已在 `member-d/event-appeal` 提交的申诉与事件代码；`shared/technical-contracts` 一并纳入根工程。完整说明、运行配置、接口与实测记录见 [成员 A 实现说明](README-A.md) 和 [环境变量模板](deploy/member-a.env.example)。
+
+统一前端使用 Vue 3 + TypeScript + Vite：在 `frontend` 下执行 `npm ci`、`npm run build` 生成 `dist/`，由网关的 `CABIN_FRONTEND_DIR` 静态目录提供；API 统一走 `http://127.0.0.1:8080/api/v1/**`。成员 C 的独立绩效页面保留在 `services/performance` 原入口；成员 D 的独立前端保留在其 `member-d/event-appeal` 分支，合并时可按 `README-A.md` 的说明接入公共壳。
+
 ## IntelliJ IDEA 导入
 
 打开本目录的 `pom.xml`，以 Maven 项目导入。Project SDK 选择 Java 21，Maven 使用 IDEA 自带版本。人员服务模块 `services/personnel` 的入口类为 `com.cabin.personnel.PersonnelApplication`，端口为 8082。只开发绩效服务时，可直接导入 `services/performance/pom.xml`。

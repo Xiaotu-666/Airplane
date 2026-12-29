@@ -48,8 +48,8 @@ public class ResultAccess {
     private static final Set<String> QUALIFICATIONS = Set.of("MANAGER","CABIN","CREW","PROBATION","TRAINEE");
     private final NamedParameterJdbcTemplate named;
     private final JdbcTemplate db;
-    private final String grant;
-    private final String scopeId;
+    private final String configuredGrant;
+    private final String configuredScopeId;
 
     ResultAccess(NamedParameterJdbcTemplate named, JdbcTemplate db,
                  @Value("${performance.operator-scope}") String scope) {
@@ -58,12 +58,20 @@ public class ResultAccess {
         if (!scope.matches("ALL:CO-SIM|(BASE|TEAM|SELF):[^: ]{1,64}")) {
             throw new IllegalArgumentException("未配置有效的绩效查询授权范围");
         }
-        grant = scope.split(":", 2)[0];
-        scopeId = scope.split(":", 2)[1];
+        configuredGrant = scope.split(":", 2)[0];
+        configuredScopeId = scope.split(":", 2)[1];
     }
 
-    String grant() { return grant; }
-    String scopeId() { return scopeId; }
+    /** The gateway may narrow this request to the authenticated user's role scope. */
+    String grant() {
+        GatewayScope.Scope effective = GatewayScope.current();
+        return effective == null ? configuredGrant : effective.grant();
+    }
+
+    String scopeId() {
+        GatewayScope.Scope effective = GatewayScope.current();
+        return effective == null ? configuredScopeId : effective.scopeId();
+    }
 
     static CalculationException denied() {
         return new CalculationException(403, "SCOPE_FORBIDDEN", "无权查看该范围的绩效数据");
@@ -110,12 +118,12 @@ public class ResultAccess {
     /** A private candidate belongs to its operator. Workflow corrections inherit the origin's ownership. */
     private StringBuilder visibleVersions(String operator, Map<String, String> filters, Map<String, Object> params) {
         params.put("operator", operator);
-        params.put("scope", scopeId);
+        params.put("scope", scopeId());
         StringBuilder sql = new StringBuilder(VERSION_SELECT).append("""
                 WHERE (p.version_id IS NOT NULL OR
                     (COALESCE(ot.operator_id,t.operator_id)=:operator AND
                 """);
-        sql.append(switch (grant) {
+        sql.append(switch (grant()) {
             case "ALL" -> "TRUE";
             case "BASE" -> "v.scope_type='BASE' AND v.scope_id=:scope";
             case "TEAM" -> "COALESCE(t.requested_team_id,ot.requested_team_id)=:scope";
@@ -227,7 +235,7 @@ public class ResultAccess {
     // Resolve an unpinned request against the roster stored with each version. The grant and
     // the requested employee/team must match the same row, even in a company-wide publication.
     private void restrictToRoster(StringBuilder sql, Map<String, Object> params, Map<String, String> filters) {
-        String grantedField = switch (grant) {
+        String grantedField = switch (grant()) {
             case "BASE" -> "base_id";
             case "TEAM" -> "team_id";
             case "SELF" -> "employee_id";
@@ -238,8 +246,8 @@ public class ResultAccess {
         for (String field : SCOPE_FIELDS) {
             String value = filters.get(field);
             if (field.equals(grantedField)) {
-                if (value != null && !scopeId.equals(value)) throw denied();
-                value = scopeId;
+                if (value != null && !scopeId().equals(value)) throw denied();
+                value = scopeId();
             } else if (pinned) {
                 // A filter with no rows in an explicitly chosen version must not change the version.
                 continue;
@@ -262,7 +270,7 @@ public class ResultAccess {
         var published = matches.stream().filter(Version::currentPublication).toList();
         var choices = published.isEmpty() ? matches : published;
         if (choices.size() == 1) return choices.getFirst();
-        if ("ALL".equals(grant) && SCOPE_FIELDS.stream().noneMatch(filters::containsKey)) {
+        if ("ALL".equals(grant()) && SCOPE_FIELDS.stream().noneMatch(filters::containsKey)) {
             var company = choices.stream().filter(v -> "ALL".equals(v.scopeType())).findFirst();
             if (company.isPresent()) return company.get();
         }
@@ -299,9 +307,9 @@ public class ResultAccess {
         List<String> clauses = new ArrayList<>();
         args.put("version", version.versionId());
         clauses.add("d.version_id IN (:version)");
-        if ("SELF".equals(grant)) args.put("employee_id", scopeId);
-        if ("TEAM".equals(grant)) args.put("team_id", scopeId);
-        if ("BASE".equals(grant)) args.put("base_id", scopeId);
+        if ("SELF".equals(grant())) args.put("employee_id", scopeId());
+        if ("TEAM".equals(grant())) args.put("team_id", scopeId());
+        if ("BASE".equals(grant())) args.put("base_id", scopeId());
         if (version.previewTeamId() != null) {
             args.put("team_id", version.previewTeamId());
         }

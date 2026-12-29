@@ -1,0 +1,50 @@
+server:
+  port: ${IDENTITY_PORT:8081}
+  address: ${CABIN_BIND:127.0.0.1}
+  shutdown: graceful
+spring:
+  application:
+    name: identity
+  datasource:
+    url: ${IDENTITY_DB_URL:jdbc:mysql://127.0.0.1:3306/identity_db?characterEncoding=UTF-8&connectionTimeZone=Asia/Shanghai}
+    username: ${IDENTITY_DB_USER:identity_app}
+    password: ${IDENTITY_DB_PASSWORD:}
+    hikari:
+      pool-name: identity-db
+      connection-timeout: 5000
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:identity-schema.sql
+      continue-on-error: false
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    deserialization:
+      fail-on-unknown-properties: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+      show-details: never
+cabin:
+  identity:
+    token-ttl-seconds: ${IDENTITY_TOKEN_TTL_SECONDS:28800}
+    seed-dir: ${IDENTITY_SEED_DIR:}
+    bootstrap-password: ${IDENTITY_BOOTSTRAP_PASSWORD:}
+  tokens:
+    gateway: ${CABIN_TOKEN_GATEWAY:}
+    workflow: ${CABIN_TOKEN_WORKFLOW:}
+    event: ${CABIN_TOKEN_EVENT:}
+    personnel: ${CABIN_TOKEN_PERSONNEL:}
+    performance: ${CABIN_TOKEN_PERFORMANCE:}
+logging:
+  pattern:
+    level: "%5p [trace:%X{traceId}]"

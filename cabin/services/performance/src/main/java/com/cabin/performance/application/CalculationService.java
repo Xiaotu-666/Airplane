@@ -41,6 +41,15 @@ public class CalculationService {
     private final String operatorScope;
 
     boolean canRead(String type, String id, String team) {
+        GatewayScope.Scope effective = GatewayScope.current();
+        if (effective != null) {
+            return switch (effective.grant()) {
+                case "ALL" -> true;
+                case "BASE" -> "BASE".equals(type) && id.equals(effective.scopeId());
+                case "TEAM" -> team != null && team.equals(effective.scopeId());
+                default -> false;
+            };
+        }
         return "ALL:CO-SIM".equals(operatorScope) || ("BASE".equals(type) && ("BASE:" + id).equals(operatorScope))
                 || (team != null && ("TEAM:" + team).equals(operatorScope));
     }
@@ -77,6 +86,15 @@ public class CalculationService {
     }
 
     private void authorizeScope(String type, String id) {
+        GatewayScope.Scope effective = GatewayScope.current();
+        if (effective != null) {
+            boolean allowed = ("TEAM_ASSISTANT".equals(effective.role()) && "TEAM".equals(type)
+                    && effective.scopeId().equals(id))
+                    || ("DEPT_REVIEWER".equals(effective.role()) && "ALL".equals(effective.grant()));
+            if (!allowed) {
+                throw new CalculationException(403, "SCOPE_FORBIDDEN", "超出当前账号的核算申请范围");
+            }
+        }
         if ("TEAM".equals(type)) {
             required(id, 64);
             if (!remote) {
@@ -85,7 +103,8 @@ public class CalculationService {
         } else {
             validateScope(type, id);
         }
-        if (!"ALL:CO-SIM".equals(operatorScope) && !(type + ":" + id).equals(operatorScope)) {
+        if (effective == null && !"ALL:CO-SIM".equals(operatorScope)
+                && !(type + ":" + id).equals(operatorScope)) {
             throw new CalculationException(403, "SCOPE_FORBIDDEN", "超出操作员授权范围");
         }
     }

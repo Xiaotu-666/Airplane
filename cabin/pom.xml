@@ -22,10 +22,12 @@
     </properties>
     <modules>
         <module>shared/technical-contracts</module>
-        <module>services/event</module>
-        <module>services/workflow</module>
         <module>services/personnel</module>
         <module>services/performance</module>
+        <module>services/identity</module>
+        <module>services/event</module>
+        <module>services/workflow</module>
+        <module>gateway</module>
     </modules>
     <dependencyManagement>
         <dependencies>

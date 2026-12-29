@@ -1,16 +1,17 @@
 <script setup lang="ts">
-import {ref,computed} from 'vue'
+import {ref,computed,onMounted} from 'vue'
 import {request,type Employee,type Org,type Page} from '../../api/personnel/directory'
 import './directory.css'
 import Attendance from './attendance/Attendance.vue'
 import Assignments from './assignment/Assignments.vue'
 import Imports from './imports/Imports.vue'
 import ExportCsv from './ExportCsv.vue'
+const props=defineProps<{initialToken?:string;embedded?:boolean}>()
 const canExport=ref(false),applied=ref('')
 const importTypes=ref<string[]>([])
 const section=ref('directory')
 
-const token=ref(''),connected=ref(false),busy=ref(false),write=ref(false)
+const token=ref(props.initialToken||''),connected=ref(false),busy=ref(false),write=ref(false)
 const message=ref(''),error=ref(''),orgs=ref<Org[]>([]),rows=ref<Employee[]>([])
 const page=ref(1),total=ref(0)
 const empty=()=>({base_id:'',team_id:'',qualification:'',status:'',employee_id:''})
@@ -58,6 +59,7 @@ async function load(n:number){
 }
 function locationReload(){window.location.reload()}
 function connect(){run(async()=>{await loadOrgs();await load(1);connected.value=true})}
+onMounted(()=>{if(props.initialToken)connect()})
 function search(n=1){run(()=>load(n))}
 function select(base_id='',team_id=''){
   filters.value={...empty(),base_id,team_id}
@@ -90,15 +92,20 @@ function save(){
 </script>
 
 <template>
-<header><strong>✈　云岚航空　 /　客舱管理</strong>
+<header v-if="!embedded"><strong>✈　云岚航空　 /　客舱管理</strong>
 <button v-if="connected" :disabled="busy" @click="locationReload">断开连接</button></header>
-<main>
-<form v-if="!connected" class="login card" @submit.prevent="connect">
+<main :style="embedded?'width:100%;max-width:none;margin:0':''">
+<form v-if="!connected && !embedded" class="login card" @submit.prevent="connect">
   <small>人员服务　/　FR-02 · FR-03 · FR-04 · FR-07</small><h1>组织、派驻与考勤</h1>
   <label>访问令牌<input type="password" required v-model.trim="token" placeholder="输入身份服务签发的令牌" autocomplete="off"></label>
   <button class="primary" :disabled="busy">{{busy?'连接中…':'进入人员管理'}}</button>
   <p>令牌仅保存在当前页面内存中。</p>
 </form>
+<section v-else-if="!connected" class="card" style="margin-top:16px">
+  <p v-if="busy">正在连接人员服务…</p>
+  <p v-else>人员服务暂时未能连接，请检查网关与人员服务后重试。</p>
+  <button class="primary" :disabled="busy" @click="connect">{{ busy ? '连接中…' : '重新连接' }}</button>
+</section>
 <template v-else>
 <nav class="bar" style="margin-top:16px" aria-label="人员服务">
   <button :class="{primary:section==='directory'}" :disabled="busy" @click="section='directory';select()">组织与员工</button>

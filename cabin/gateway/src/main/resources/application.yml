@@ -1,0 +1,78 @@
+server:
+  port: ${GATEWAY_PORT:8080}
+  address: ${CABIN_BIND:127.0.0.1}
+spring:
+  application:
+    name: gateway
+  main:
+    web-application-type: reactive
+  web:
+    resources:
+      static-locations: file:${CABIN_FRONTEND_DIR:./frontend/dist}/,classpath:/static/
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 80s
+          routes:
+            - id: identity
+              order: 0
+              uri: ${IDENTITY_URL:http://127.0.0.1:8081}
+              predicates:
+                - Path=/api/v1/auth/**,/api/v1/users,/api/v1/users/**,/api/v1/roles,/api/v1/identity-audits
+            - id: personnel-export-tasks
+              order: 5
+              uri: ${PERSONNEL_URL:http://127.0.0.1:8082}
+              predicates:
+                - Path=/api/v1/export-tasks/PER-**
+            - id: event-export-tasks
+              order: 5
+              uri: ${EVENT_URL:http://127.0.0.1:8083}
+              predicates:
+                - Path=/api/v1/export-tasks/EXP-**
+            - id: personnel
+              order: 10
+              uri: ${PERSONNEL_URL:http://127.0.0.1:8082}
+              predicates:
+                - Path=/api/v1/organizations,/api/v1/organizations/**,/api/v1/employees,/api/v1/employees/**,/api/v1/attendance,/api/v1/attendance/**,/api/v1/attendance-corrections,/api/v1/attendance-corrections/**,/api/v1/assignments,/api/v1/assignments/**,/api/v1/imports/employees,/api/v1/imports/assignments,/api/v1/imports/attendance,/api/v1/exports/employees,/api/v1/exports/assignments
+            - id: event
+              order: 10
+              uri: ${EVENT_URL:http://127.0.0.1:8083}
+              predicates:
+                - Path=/api/v1/rules,/api/v1/rules/**,/api/v1/events,/api/v1/events/**,/api/v1/imports/events,/api/v1/exports/events
+            - id: workflow
+              order: 10
+              uri: ${WORKFLOW_URL:http://127.0.0.1:8085}
+              predicates:
+                - Path=/api/v1/reviews,/api/v1/reviews/**,/api/v1/publications,/api/v1/publications/**,/api/v1/appeals,/api/v1/appeals/**,/api/v1/audits,/api/v1/appeal-audits
+            - id: performance
+              order: 20
+              uri: ${PERFORMANCE_URL:http://127.0.0.1:8084}
+              predicates:
+                - Path=/api/v1/performance/**,/api/v1/calculations,/api/v1/calculations/**,/api/v1/result-versions/**,/api/v1/results,/api/v1/results/**,/api/v1/dashboard,/api/v1/exports/results,/api/v1/export-tasks/**
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState
+      show-details: never
+cabin:
+  gateway:
+    identity-url: ${IDENTITY_URL:http://127.0.0.1:8081}
+    token: ${CABIN_TOKEN_GATEWAY:}
+    performance:
+      secret: ${CABIN_GATEWAY_INTERNAL_SECRET:}
+      operator: ${PERFORMANCE_OPERATOR:performance-operator}
+      password: ${PERFORMANCE_OPERATOR_PASSWORD:}
+logging:
+  pattern:
+    level: "%5p [trace:%X{traceId}]"
