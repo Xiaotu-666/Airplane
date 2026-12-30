@@ -224,5 +224,19 @@ public class VersionLifecycle {
                     cycle.versionId(), cycle.team());
             tasks.rebuild(cycle.operator(), "cycle-" + job.taskId() + "-" + cycle.versionId(), job.traceId(), request);
         }
+        if (job.remoteInput() && "BASE".equals(job.scopeType())) {
+            // A fresh company monthly input keeps existing ALL cycles reproducible. Its calculation
+            // does not replace the workflow's effective company publication.
+            var company = jdbc.queryForList("""
+                    SELECT v.version_id FROM result_version v JOIN calc_task t ON t.task_id=v.task_id
+                    WHERE v.period_key=? AND v.scope_type='ALL' AND v.scope_id='CO-SIM' AND t.remote_input
+                      AND EXISTS (
+                          SELECT 1 FROM aggregate_dependency d JOIN result_version original ON original.version_id=d.monthly_version_id
+                          WHERE original.period_key=v.period_key AND original.scope_type='ALL'
+                      )
+                    ORDER BY v.business_version DESC LIMIT 1
+                    """, String.class, job.periodKey());
+            if (!company.isEmpty()) tasks.refreshCompanyInput(job, company.getFirst());
+        }
     }
 }

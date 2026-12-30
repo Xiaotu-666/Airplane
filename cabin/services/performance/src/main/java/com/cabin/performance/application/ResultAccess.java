@@ -226,8 +226,8 @@ public class ResultAccess {
     }
 
     void checkAggregateInputs(CalculationWorker.Job job, Collection<String> ids) {
-        var matches = months(job.operator(), job.periodKey(), job.scopeType(), job.scopeId(),
-                job.teamId(), job.remoteInput(), ids);
+        var matches = job.rebuildVersionId() == null ? months(job.operator(), job.periodKey(), job.scopeType(),
+                job.scopeId(), job.teamId(), job.remoteInput(), ids) : rebuildInputs(job, ids);
         if (matches.size() != ids.size()) {
             throw invalid("INVALID_MONTHLY_VERSION", "月度版本缺失、已被替代或不在可汇总范围内");
         }
@@ -236,6 +236,21 @@ public class ResultAccess {
                 throw new CalculationException(409, "SOURCE_STALE", version.periodKey() + " 月度版本已过期，请重新选择");
             }
         }
+    }
+
+    private List<Version> rebuildInputs(CalculationWorker.Job job, Collection<String> ids) {
+        // A rebuild can reuse only the authorized original cycle's own dependencies and their
+        // recorded replacements. A newly calculated replacement does not require a new publication.
+        return named.query(VERSION_SELECT + """
+                WHERE v.scope_type=:type AND v.scope_id=:scope AND t.remote_input=:remote
+                  AND v.version_id IN (:ids)
+                  AND v.version_id IN (
+                      SELECT COALESCE(m.replacement_version_id,m.version_id)
+                      FROM aggregate_dependency d JOIN result_version m ON m.version_id=d.monthly_version_id
+                      WHERE d.aggregate_version_id=:origin
+                  )
+                """, Map.of("type", job.scopeType(), "scope", job.scopeId(), "remote", job.remoteInput(),
+                "ids", ids, "origin", job.rebuildVersionId()), VERSION_ROW);
     }
 
     // Viewing historical results does not confer the right to reuse them in a new calculation.

@@ -122,6 +122,13 @@ public class CalculationService {
                 request.scopeType(), request.scopeId(), request);
     }
 
+    void refreshCompanyInput(CalculationWorker.Job base, String companyVersion) {
+        var correction = json.readValue(base.payload(), CorrectionRequest.class);
+        correct("company-input-" + base.taskId(), base.traceId(),
+                new CorrectionRequest(correction.appealId(), correction.revisionId(), base.periodKey(),
+                        "ALL", "CO-SIM", correction.ruleSetVersion(), companyVersion));
+    }
+
     // Called in the correcting month's transaction, after its version is persisted.
     void rebuild(String operator, String key, String trace, RebuildRequest request) {
         // A pending rebuild reads the latest replacements when claimed. Lock it to exclude a concurrent claim.
