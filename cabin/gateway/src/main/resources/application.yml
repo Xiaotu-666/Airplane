@@ -19,37 +19,37 @@ spring:
           routes:
             - id: identity
               order: 0
-              uri: ${IDENTITY_URL:http://127.0.0.1:8081}
+              uri: ${IDENTITY_URI:${IDENTITY_URL:http://127.0.0.1:8081}}
               predicates:
                 - Path=/api/v1/auth/**,/api/v1/users,/api/v1/users/**,/api/v1/roles,/api/v1/identity-audits
             - id: personnel-export-tasks
               order: 5
-              uri: ${PERSONNEL_URL:http://127.0.0.1:8082}
+              uri: ${PERSONNEL_URI:${PERSONNEL_URL:http://127.0.0.1:8082}}
               predicates:
                 - Path=/api/v1/export-tasks/PER-**
             - id: event-export-tasks
               order: 5
-              uri: ${EVENT_URL:http://127.0.0.1:8083}
+              uri: ${EVENT_URI:${EVENT_URL:http://127.0.0.1:8083}}
               predicates:
                 - Path=/api/v1/export-tasks/EXP-**
             - id: personnel
               order: 10
-              uri: ${PERSONNEL_URL:http://127.0.0.1:8082}
+              uri: ${PERSONNEL_URI:${PERSONNEL_URL:http://127.0.0.1:8082}}
               predicates:
                 - Path=/api/v1/organizations,/api/v1/organizations/**,/api/v1/employees,/api/v1/employees/**,/api/v1/attendance,/api/v1/attendance/**,/api/v1/attendance-corrections,/api/v1/attendance-corrections/**,/api/v1/assignments,/api/v1/assignments/**,/api/v1/imports/employees,/api/v1/imports/assignments,/api/v1/imports/attendance,/api/v1/exports/employees,/api/v1/exports/assignments
             - id: event
               order: 10
-              uri: ${EVENT_URL:http://127.0.0.1:8083}
+              uri: ${EVENT_URI:${EVENT_URL:http://127.0.0.1:8083}}
               predicates:
                 - Path=/api/v1/rules,/api/v1/rules/**,/api/v1/events,/api/v1/events/**,/api/v1/imports/events,/api/v1/exports/events
             - id: workflow
               order: 10
-              uri: ${WORKFLOW_URL:http://127.0.0.1:8085}
+              uri: ${WORKFLOW_URI:${WORKFLOW_URL:http://127.0.0.1:8085}}
               predicates:
                 - Path=/api/v1/reviews,/api/v1/reviews/**,/api/v1/publications,/api/v1/publications/**,/api/v1/appeals,/api/v1/appeals/**,/api/v1/audits,/api/v1/appeal-audits
             - id: performance
               order: 20
-              uri: ${PERFORMANCE_URL:http://127.0.0.1:8084}
+              uri: ${PERFORMANCE_URI:${PERFORMANCE_URL:http://127.0.0.1:8084}}
               predicates:
                 - Path=/api/v1/performance/**,/api/v1/calculations,/api/v1/calculations/**,/api/v1/result-versions/**,/api/v1/results,/api/v1/results/**,/api/v1/dashboard,/api/v1/exports/results,/api/v1/export-tasks/**
 management:
@@ -76,3 +76,12 @@ cabin:
 logging:
   pattern:
     level: "%5p [trace:%X{traceId}]"
+eureka:
+  client:
+    enabled: ${EUREKA_CLIENT_ENABLED:false}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://127.0.0.1:8761/eureka/}
+    register-with-eureka: ${EUREKA_CLIENT_ENABLED:false}
+    fetch-registry: ${EUREKA_CLIENT_ENABLED:false}
+  instance:
+    prefer-ip-address: true

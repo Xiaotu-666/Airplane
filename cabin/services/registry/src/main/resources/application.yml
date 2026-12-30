@@ -1,0 +1,30 @@
+server:
+  port: ${REGISTRY_PORT:8761}
+  address: ${CABIN_BIND:127.0.0.1}
+spring:
+  application:
+    name: registry
+eureka:
+  server:
+    response-cache-update-interval-ms: ${EUREKA_SERVER_CACHE_MS:30000}
+    enable-self-preservation: ${EUREKA_SELF_PRESERVATION:true}
+  instance:
+    hostname: ${REGISTRY_HOSTNAME:127.0.0.1}
+  client:
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka/
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+logging:
+  pattern:
+    level: "%5p [trace:%X{traceId}]"

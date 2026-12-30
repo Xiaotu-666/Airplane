@@ -1,0 +1,234 @@
+name: cabin-cloud
+
+x-backend-env: &backend-env
+  CABIN_BIND: 0.0.0.0
+  EUREKA_CLIENT_ENABLED: "true"
+  EUREKA_URL: http://registry:8761/eureka/
+  EUREKA_CLIENT_REGISTRY_FETCH_INTERVAL_SECONDS: "5"
+  EUREKA_INSTANCE_LEASE_RENEWAL_INTERVAL_IN_SECONDS: "10"
+  CABIN_TOKEN_GATEWAY: ${CABIN_TOKEN_GATEWAY:?set CABIN_TOKEN_GATEWAY in .env}
+  CABIN_TOKEN_WORKFLOW: ${CABIN_TOKEN_WORKFLOW:?set CABIN_TOKEN_WORKFLOW in .env}
+  CABIN_TOKEN_EVENT: ${CABIN_TOKEN_EVENT:?set CABIN_TOKEN_EVENT in .env}
+  CABIN_TOKEN_PERFORMANCE: ${CABIN_TOKEN_PERFORMANCE:?set CABIN_TOKEN_PERFORMANCE in .env}
+  CABIN_TOKEN_PERSONNEL: ${CABIN_TOKEN_PERSONNEL:?set CABIN_TOKEN_PERSONNEL in .env}
+
+x-backend-depends: &backend-depends
+  mysql:
+    condition: service_healthy
+  registry:
+    condition: service_healthy
+
+services:
+  mysql:
+    image: ${CABIN_MYSQL_IMAGE:-mysql:8.4}
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_as_cs
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?}
+      PERSONNEL_DB_PASSWORD: ${PERSONNEL_DB_PASSWORD:?}
+      PERSONNEL_MIGRATION_PASSWORD: ${PERSONNEL_MIGRATION_PASSWORD:?}
+      EVENT_DB_PASSWORD: ${EVENT_DB_PASSWORD:?}
+      PERFORMANCE_DB_PASSWORD: ${PERFORMANCE_DB_PASSWORD:?}
+      PERFORMANCE_MIGRATION_PASSWORD: ${PERFORMANCE_MIGRATION_PASSWORD:?}
+      WORKFLOW_DB_PASSWORD: ${WORKFLOW_DB_PASSWORD:?}
+    volumes:
+      - cabin-cloud-db:/var/lib/mysql
+      - ./deploy/init-db-cloud.sh:/docker-entrypoint-initdb.d/01-cabin-cloud.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  registry:
+    build:
+      context: .
+      dockerfile: services/registry/Dockerfile
+    restart: unless-stopped
+    environment:
+      CABIN_BIND: 0.0.0.0
+      REGISTRY_PORT: "8761"
+      REGISTRY_HOSTNAME: registry
+      EUREKA_SERVER_CACHE_MS: "1000"
+    ports:
+      - "127.0.0.1:8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8761/actuator/health/readiness | grep -q UP"]
+      interval: 5s
+      timeout: 4s
+      retries: 25
+      start_period: 30s
+
+  identity:
+    build:
+      context: .
+      dockerfile: services/identity/Dockerfile
+    restart: unless-stopped
+    depends_on: *backend-depends
+    environment:
+      <<: *backend-env
+      IDENTITY_DB_URL: jdbc:mysql://mysql:3306/identity_db?sslMode=DISABLED&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&connectionTimeZone=Asia/Shanghai
+      IDENTITY_DB_USER: identity_app
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?}
+      IDENTITY_SEED_DIR: /seed
+      IDENTITY_BOOTSTRAP_PASSWORD: ${IDENTITY_BOOTSTRAP_PASSWORD:?}
+    volumes:
+      - "${CABIN_SEED_DIR:-../航空客舱项目_最终发放版/02_数据包/01_业务数据}:/seed:ro"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/actuator/health/readiness | grep -q UP"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+      start_period: 25s
+
+  personnel:
+    build:
+      context: .
+      dockerfile: services/personnel/Dockerfile
+    restart: unless-stopped
+    depends_on: *backend-depends
+    environment:
+      <<: *backend-env
+      PERSONNEL_DB_URL: jdbc:mysql://mysql:3306/personnel_db?sslMode=DISABLED&allowPublicKeyRetrieval=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8
+      PERSONNEL_DB_USER: personnel_app
+      PERSONNEL_DB_PASSWORD: ${PERSONNEL_DB_PASSWORD:?}
+      PERSONNEL_MIGRATION_USER: personnel_migration
+      PERSONNEL_MIGRATION_PASSWORD: ${PERSONNEL_MIGRATION_PASSWORD:?}
+      PERSONNEL_IDENTITY_URL: http://identity:8081/internal/v1/session
+      PERFORMANCE_URL: http://performance:8084
+      WORKFLOW_URL: http://workflow:8085
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8082/actuator/health/readiness | grep -q UP"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+      start_period: 35s
+
+  event:
+    build:
+      context: .
+      dockerfile: services/event/Dockerfile
+    restart: unless-stopped
+    depends_on: *backend-depends
+    environment:
+      <<: *backend-env
+      EVENT_DB_URL: jdbc:mysql://mysql:3306/event_db?sslMode=DISABLED&allowPublicKeyRetrieval=true&connectionTimeZone=Asia/Shanghai&characterEncoding=UTF-8
+      EVENT_DB_USER: event_app
+      EVENT_DB_PASSWORD: ${EVENT_DB_PASSWORD:?}
+      EVENT_SEED_DIR: /seed
+      IDENTITY_URL: http://identity:8081
+      PERSONNEL_URL: http://personnel:8082
+      PERFORMANCE_URL: http://performance:8084
+      WORKFLOW_URL: http://workflow:8085
+    volumes:
+      - "${CABIN_SEED_DIR:-../航空客舱项目_最终发放版/02_数据包/01_业务数据}:/seed:ro"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8083/actuator/health/readiness | grep -q UP"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+      start_period: 35s
+
+  performance:
+    build:
+      context: .
+      dockerfile: services/performance/Dockerfile
+    restart: unless-stopped
+    depends_on: *backend-depends
+    environment:
+      <<: *backend-env
+      PERFORMANCE_BIND_ADDRESS: 0.0.0.0
+      PERFORMANCE_DB_URL: jdbc:mysql://mysql:3306/performance_db?sslMode=DISABLED&allowPublicKeyRetrieval=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8
+      PERFORMANCE_DB_USER: performance_app
+      PERFORMANCE_DB_PASSWORD: ${PERFORMANCE_DB_PASSWORD:?}
+      PERFORMANCE_MIGRATION_USER: performance_migration
+      PERFORMANCE_MIGRATION_PASSWORD: ${PERFORMANCE_MIGRATION_PASSWORD:?}
+      PERFORMANCE_REMOTE_SOURCES: "true"
+      PERFORMANCE_OPERATOR: performance-operator
+      PERFORMANCE_OPERATOR_SCOPE: ALL:CO-SIM
+      PERFORMANCE_OPERATOR_PASSWORD: ${PERFORMANCE_OPERATOR_PASSWORD:?}
+      CABIN_GATEWAY_INTERNAL_SECRET: ${CABIN_GATEWAY_INTERNAL_SECRET:?}
+      PERSONNEL_URL: http://personnel:8082
+      EVENT_URL: http://event:8083
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8084/actuator/health/readiness | grep -q UP"]
+      interval: 5s
+      timeout: 4s
+      retries: 36
+      start_period: 35s
+
+  workflow:
+    build:
+      context: .
+      dockerfile: services/workflow/Dockerfile
+    restart: unless-stopped
+    depends_on: *backend-depends
+    environment:
+      <<: *backend-env
+      WORKFLOW_DB_URL: jdbc:mysql://mysql:3306/workflow_db?sslMode=DISABLED&allowPublicKeyRetrieval=true&connectionTimeZone=Asia/Shanghai&characterEncoding=UTF-8
+      WORKFLOW_DB_USER: workflow_app
+      WORKFLOW_DB_PASSWORD: ${WORKFLOW_DB_PASSWORD:?}
+      IDENTITY_URL: http://identity:8081
+      PERSONNEL_URL: http://personnel:8082
+      EVENT_URL: http://event:8083
+      PERFORMANCE_URL: http://performance:8084
+      WORKFLOW_OUTBOX_POLL_MS: "2000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8085/actuator/health/readiness | grep -q UP"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+      start_period: 35s
+
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      registry:
+        condition: service_healthy
+      identity:
+        condition: service_healthy
+      personnel:
+        condition: service_healthy
+      event:
+        condition: service_healthy
+      performance:
+        condition: service_healthy
+      workflow:
+        condition: service_healthy
+    environment:
+      CABIN_BIND: 0.0.0.0
+      GATEWAY_PORT: "8080"
+      EUREKA_CLIENT_ENABLED: "true"
+      EUREKA_URL: http://registry:8761/eureka/
+      EUREKA_CLIENT_REGISTRY_FETCH_INTERVAL_SECONDS: "5"
+      IDENTITY_URI: lb://identity
+      PERSONNEL_URI: lb://personnel
+      EVENT_URI: lb://event
+      PERFORMANCE_URI: lb://performance
+      WORKFLOW_URI: lb://workflow
+      IDENTITY_URL: http://identity:8081
+      CABIN_TOKEN_GATEWAY: ${CABIN_TOKEN_GATEWAY:?}
+      CABIN_GATEWAY_INTERNAL_SECRET: ${CABIN_GATEWAY_INTERNAL_SECRET:?}
+      PERFORMANCE_OPERATOR: performance-operator
+      PERFORMANCE_OPERATOR_PASSWORD: ${PERFORMANCE_OPERATOR_PASSWORD:?}
+      CABIN_FRONTEND_DIR: /app/frontend-dist
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health/readiness | grep -q UP"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+      start_period: 25s
+
+volumes:
+  cabin-cloud-db:

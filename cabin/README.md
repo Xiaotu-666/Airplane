@@ -8,6 +8,8 @@
 
 统一前端使用 Vue 3 + TypeScript + Vite：在 `frontend` 下执行 `npm ci`、`npm run build` 生成 `dist/`，由网关的 `CABIN_FRONTEND_DIR` 静态目录提供；API 统一走 `http://127.0.0.1:8080/api/v1/**`。成员 C 的独立绩效页面保留在 `services/performance` 原入口；成员 D 的独立前端保留在其 `member-d/event-appeal` 分支，合并时可按 `README-A.md` 的说明接入公共壳。
 
+Spring Cloud 与独立部署：新增 Eureka 注册中心 `services/registry`，各微服务已接入 Spring Cloud Eureka Client，gateway 使用 Spring Cloud Gateway + LoadBalancer；各服务均有独立 Dockerfile，`compose.yaml` 可一键编排 MySQL、注册中心、五服务与网关（含统一前端）。详见 [README-A.md 第 7 节](README-A.md#7-spring-cloud-与独立部署)、[compose.yaml](compose.yaml) 和 [.env.example](.env.example)。
+
 ## IntelliJ IDEA 导入
 
 打开本目录的 `pom.xml`，以 Maven 项目导入。Project SDK 选择 Java 21，Maven 使用 IDEA 自带版本。人员服务模块 `services/personnel` 的入口类为 `com.cabin.personnel.PersonnelApplication`，端口为 8082。只开发绩效服务时，可直接导入 `services/performance/pom.xml`。

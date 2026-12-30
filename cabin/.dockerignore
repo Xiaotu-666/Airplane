@@ -1,0 +1,12 @@
+**/target
+**/node_modules
+frontend/dist
+.git
+.idea
+*.iml
+*.log
+.env
+.env.local
+*.md
+evidence
+tests
