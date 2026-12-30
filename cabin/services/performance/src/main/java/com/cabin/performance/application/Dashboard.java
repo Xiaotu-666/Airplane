@@ -115,7 +115,7 @@ public class Dashboard {
                 if (s.scope().baseId() != null) historyFilters.put("base_id", s.scope().baseId());
                 var earlier = access.select(operator, historyFilters, true);
                 if (earlier == null || earlier.version().publicationId() == null) continue;
-                points.add(trendPoint(month.toString(), earlier));
+                historicalPoint(month.toString(), earlier).ifPresent(points::add);
             }
             points.add(trendPoint(v.periodKey(), s));
             return points;
@@ -139,6 +139,13 @@ public class Dashboard {
         return db.queryForObject("SELECT COUNT(d.total_score),AVG(d.total_score) FROM result_detail d WHERE "
                 + selected.where(), selected.args(),
                 (rs, n) -> new Trend(period, selected.singleVersionId(), rs.getInt(1), points(rs.getBigDecimal(2))));
+    }
+
+    private Optional<Trend> historicalPoint(String period, Selection selected) {
+        return db.query("SELECT COUNT(d.total_score),AVG(d.total_score) FROM result_detail d WHERE "
+                + selected.where() + " HAVING COUNT(*)>0", selected.args(),
+                (rs, n) -> new Trend(period, selected.singleVersionId(), rs.getInt(1), points(rs.getBigDecimal(2))))
+                .stream().findFirst();
     }
 
     private List<Trend> cycleTrend(Selection s) {

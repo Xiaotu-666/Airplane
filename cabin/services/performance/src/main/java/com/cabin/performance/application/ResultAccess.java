@@ -344,8 +344,11 @@ public class ResultAccess {
         Map<String, Version> official = Map.of();
         if (!pinned) {
             String period = filters.getOrDefault("period_id", filters.get("cycle_id"));
-            official = filters.containsKey("base_versions") ? pinnedBaseVersions(operator, filters, period)
-                    : effectiveVersions(period);
+            if (filters.containsKey("base_versions")) {
+                official = pinnedBaseVersions(operator, filters, period);
+            } else if (matches.stream().anyMatch(Version::currentPublication)) {
+                official = effectiveVersions(period);
+            }
             version = official.values().stream().findFirst().orElseGet(() -> automaticVersion(matches, filters));
         }
         Map<String, Object> args = new HashMap<>();
