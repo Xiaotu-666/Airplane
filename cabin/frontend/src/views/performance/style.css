@@ -80,8 +80,14 @@ input:disabled,input:read-only { color:#60748c; background:#edf1f7 }
 .legend span { width:49px; color:var(--muted); text-align:right }
 .bar { display:grid; grid-template-columns:minmax(80px,auto) 1fr 36px; align-items:center; gap:14px; min-height:33px; width:100%; text-align:left; font-size:13px; color:#50637f }
 .bar .bar-track { background:#eff3fa; border-radius:10px; height:8px }
-.trend-links { display:flex; flex-wrap:wrap; gap:6px 10px; justify-content:center }
+.trend-point { cursor:pointer }
+.trend-point:hover .trend-hit,.trend-point:focus .trend-hit { fill:#326bea24 }
+.trend-links { display:none }
 .trend-links button { font-size:12px }
+@media (max-width:650px) {
+    .trend-links { display:flex; flex-wrap:wrap; gap:6px 10px; justify-content:center }
+    .trend .point { display:none }
+}
 .bar i { display:block; height:100%; background:#6591f1; border-radius:10px }
 .bar b { text-align:right; font-weight:550; color:var(--ink) }
 .note { color:var(--muted); margin-top:15px; font-size:12px }

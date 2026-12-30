@@ -86,6 +86,7 @@ public class SourceService {
             Map<String,Object> watermarks=waters(period,bases);
             String snap=id("ES");
             store.db.update("INSERT INTO event_snapshots VALUES(?,?,?,?,?,?,?,?,?)",snap,task,hash(request),hash(watermarks),json(watermarks),hash(items),items.size(),json(items),store.now());
+            store.audit(a,"EVENT_SNAPSHOT",snap,"CREATE_SNAPSHOT",null,1,Map.of());
             return meta(store.one("SELECT * FROM event_snapshots WHERE snapshot_id=?",snap));
         });
     }

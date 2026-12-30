@@ -16,6 +16,7 @@ const mysql = join(mysqlBin, 'mysql.exe')
 const mysqld = join(mysqlBin, 'mysqld.exe')
 const frontend = join(cabin, 'frontend', 'dist')
 const seed = fileURLToPath(new URL('../../航空客舱项目_最终发放版/02_数据包/01_业务数据/', import.meta.url))
+const smoke = process.argv.includes('--smoke')
 const jars = {
   identity: 'services/identity/target/identity.jar',
   personnel: 'services/personnel/target/personnel-service.jar',
@@ -149,7 +150,26 @@ try {
       return false
     }
   }, process, name)))
-  if (!stopping) {
+  if (smoke && !stopping) {
+    let bearer
+    await ready(async () => {
+      const reply = await fetch(env.GATEWAY_URL+'/api/v1/auth/login', {
+        method:'POST', headers:{'Content-Type':'application/json'}, signal:AbortSignal.timeout(3000),
+        body:JSON.stringify({username:'sim_dept_reviewer',password}),
+      })
+      if (reply.status === 503) return false
+      if (!reply.ok) throw new Error('模拟账号登录失败，HTTP ' + reply.status)
+      bearer = (await reply.json()).access_token
+      return Boolean(bearer)
+    }, services.find(service => service.name==='gateway').process, '网关登录')
+    await ready(async () => {
+      const reply = await fetch(env.GATEWAY_URL+'/api/v1/publications', {
+        headers:{Authorization:'Bearer '+bearer}, signal:AbortSignal.timeout(3000),
+      })
+      return reply.ok
+    }, services.find(service => service.name==='workflow').process, '流程路由')
+    console.log('本地工作台、统一登录及流程路由通过')
+  } else if (!stopping) {
     const credentialsFile = join(run, 'bootstrap-password.txt')
     writeFileSync(credentialsFile, password+'\n', { flag:'wx' })
     console.log('客舱工作台 ' + env.GATEWAY_URL)

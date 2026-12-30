@@ -6,10 +6,11 @@ import io
 import json
 import math
 import os
+import subprocess
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 from threading import Barrier
@@ -18,7 +19,8 @@ from urllib.parse import urlencode
 from urllib.request import BaseHandler, ProxyHandler, Request, build_opener
 
 
-DATA = next(Path(__file__).resolve().parents[2].glob("*最终发放版")) / "02_数据包"
+REPO = Path(__file__).resolve().parents[2]
+DATA = next(REPO.glob("*最终发放版")) / "02_数据包"
 SEED = DATA / "01_业务数据"
 BASELINES = DATA / "02_核对基准"
 BOUNDARY = DATA / "03_异常与边界"
@@ -303,7 +305,13 @@ def verify_baseline(gateway):
     monthly_count = compare(gateway, reviewer, months, False)
     cycle_count = compare(gateway, reviewer, cycles, True)
     print(f"PASS gateway baseline {monthly_count} monthly and {cycle_count} cycle results", flush=True)
-    return {"trace_id": gateway.trace, "baseline_months": months, "baseline_cycles": cycles,
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=REPO, text=True).strip()
+
+    provenance = {"commit": git("rev-parse", "HEAD"), "tree": git("rev-parse", "HEAD^{tree}"),
+                  "worktree_clean": not git("status", "--porcelain"),
+                  "started_at": datetime.now(timezone.utc).isoformat()}
+    return {"trace_id": gateway.trace, "baseline_months": months, "baseline_cycles": cycles, "provenance": provenance,
             "monthly_rows": monthly_count, "cycle_rows": cycle_count, "calculation_idempotency": idempotency,
             "metrics": {"monthly_240_seconds": month_times}}
 
@@ -487,6 +495,20 @@ def verify_event_correction(gateway, state, reviewer, employee, assistant, leade
         assert gateway.api("/publications/" + prior, reviewer)["status"] == "SUPERSEDED", period
         evidence["periods"][period]["old_publication_id"] = prior
     evidence["status"] = closed["status"]
+    evidence["rebuilt_cycles"] = {}
+    revised_april = evidence["periods"]["2025-04"]["new_version_id"]
+    for cycle in ("2025-H1", "2025-Y"):
+        route = "/result-versions?" + urlencode({"cycle_id": cycle})
+        def rebuilt_version():
+            return next((item["version_id"] for item in gateway.api(route, reviewer)
+                         if item["scope_type"] == "ALL" and item["version"] > 1
+                         and item["calc_status"] == "CALCULATED"), None)
+        rebuilt = wait_for(rebuilt_version, bool, "cycle rebuild " + cycle)
+        recalculated, = gateway.page("/results/aggregate", reviewer, version_id=rebuilt, employee_id=EMPLOYEE)
+        details = gateway.api(f"/results/{recalculated['result_id']}/sources", reviewer)
+        assert any(month["period_id"] == "2025-04" and month["version_id"] == revised_april
+                   for month in details["months"]), details["months"]
+        evidence["rebuilt_cycles"][cycle] = rebuilt
     print("PASS event correction moves score and source across two real months, re-reviews and closes", flush=True)
     return publications[PERIOD], evidence
 
@@ -590,6 +612,7 @@ def verify(gateway, clock, state):
     v1, _ = calculate(gateway, assistant,
         {"period_id": PERIOD, "scope_type": "TEAM", "scope_id": TEAM, "rule_set_version": "CABIN-1.1"})
     first, state["publication_retry"] = publish_with_retry(gateway, reviewer, v1, leaders, clock)
+    previous_board = gateway.api("/dashboard?" + urlencode({"version_id": v1}), employee)
     state["scheduled_scope"] = schedule_base_replacement(gateway, state, reviewer, applicant, employee, leaders, clock)
     result = gateway.page("/results", employee, version_id=v1)
     assert len(result) == 1 and result[0]["employee_id"] == EMPLOYEE
@@ -634,8 +657,14 @@ def verify(gateway, clock, state):
     board = gateway.api("/dashboard?" + urlencode({"version_id": v1}), employee)
     assert board["scope"]["employee_id"] == EMPLOYEE
     for key in ("pending_events", "pending_appeals", "assigned_employee_count"):
-        assert board[key] == 1, (key, board[key])
+        assert board[key] == previous_board[key] + 1, (key, previous_board[key], board[key])
     assert set(board["indicator_times"]) == {"personnel", "event", "workflow"}, board["indicator_times"]
+    assert all(datetime.fromisoformat(stamp.replace("Z", "+00:00")) >=
+               datetime.fromisoformat(previous_board["indicator_times"][peer].replace("Z", "+00:00"))
+               for peer, stamp in board["indicator_times"].items())
+    state["dashboard_indicators"] = {"before": {field: previous_board[field] for field in
+        ("pending_events", "pending_appeals", "assigned_employee_count", "indicator_times")},
+        "after": {field: board[field] for field in ("pending_events", "pending_appeals", "assigned_employee_count", "indicator_times")}}
     print("PASS live dashboard counts, user scope and observation times", flush=True)
 
     appeal_path = "/appeals/" + appeal["appeal_id"]
@@ -684,6 +713,16 @@ def verify(gateway, clock, state):
         assert row["actor_id"] and row["occurred_at"] and row["traceId"] == gateway.trace
         assert row["after_version"] == (row["before_version"] or 0) + 1
     state["audit"] = {"services": sorted({row["service"] for row in audit}), "correction_chain": audited}
+    dedicated = Gateway(gateway.origin, gateway.password)
+    traced, _ = calculate(dedicated, applicant, dict(ALL, period_id="2025-11", rule_set_version="CABIN-1.1"))
+    trail = gateway.page("/audits", auditor, traceId=dedicated.trace)
+    required = {"personnel": "PERSONNEL_SNAPSHOT", "event": "EVENT_SNAPSHOT"}
+    for peer, source in required.items():
+        assert any(row["service"] == peer and row["object_type"] == source for row in trail), (peer, trail)
+    assert any(row["service"] == "performance" for row in trail), trail
+    assert all(row["traceId"] == dedicated.trace for row in trail)
+    state["calculation_trace"] = {"trace_id": dedicated.trace, "version_id": traced,
+                                  "services": sorted({row["service"] for row in trail})}
     print("PASS attendance corrections and actor, time, revisions and shared trace for five services", flush=True)
 
     metrics = performance_probe(gateway, reviewer, assistant, latest["version_id"], event_seed, template)

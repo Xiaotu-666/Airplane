@@ -80,8 +80,11 @@ try {
   await reviewer.context.close()
 
   const assistant = await login('sim_team_assistant_01_01', { width: 390, height: 900 })
+  const eventRows = response(assistant.page, '/events', query => query.get('page_size') === '20')
   await assistant.navigation.getByRole('link', { name: '奖惩事件' }).click()
   await assistant.page.getByRole('button', { name: '新增事件' }).waitFor()
+  assert((await (await eventRows).json()).items.length > 0)
+  await assistant.page.locator('tbody tr').first().waitFor()
   await layout(assistant.page)
   assert.equal(await assistant.page.getByRole('navigation', { name: '奖惩事件功能' }).count(), 1)
   await screenshot(assistant.page, 'events-mobile')

@@ -135,10 +135,12 @@ function trendChart(trend) {
         return `<path d="M50 ${y(point)}H623" stroke="#e5eaf3" stroke-dasharray="4 4"/><text x="42" y="${y(point)+4}" text-anchor="end">${point.toFixed(2)}</text>`;
     }).join('');
     const line = values.map((v,i) => `${i ? 'L':'M'}${x(i)} ${y(v)}`).join(' ');
-    return `<svg class="trend" viewBox="0 0 636 230" role="img" aria-label="月均分折线图">
+    return `<svg class="trend" viewBox="0 0 636 230" role="group" aria-label="月均分折线图">
       <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4c86fd" stop-opacity=".22"/><stop offset="1" stop-color="#4c86fd" stop-opacity=".01"/></linearGradient></defs>
       ${grid}<path d="${line} V195 H${x(0)} Z" fill="url(#sky)"/><path d="${line}" fill="none" stroke="#326bea" stroke-width="2.8" stroke-linejoin="round"/>
-      ${rows.map((r,i) => `<g><title>${html(r.period_id)} · ${r.average_score} 分 · ${r.participant_count} 人</title>
+      ${rows.map((r,i) => `<g class="trend-point" role="button" tabindex="0" data-trend-period="${html(r.period_id)}"
+        data-trend-version="${html(r.version_id || '')}" aria-label="${html(r.period_id)} · ${html(r.average_score)} 分 · ${html(r.participant_count)} 人">
+        <circle class="trend-hit" cx="${x(i)}" cy="${y(values[i])}" r="13" fill="transparent"/>
         <circle cx="${x(i)}" cy="${y(values[i])}" r="4" stroke="#326bea" stroke-width="2.4" fill="white"/>
         <text x="${x(i)}" y="${y(values[i])-12}" text-anchor="middle" class="point">${r.average_score}</text>
         <text x="${x(i)}" y="218" text-anchor="middle">${html(r.period_id.slice(5))}月</text></g>`).join('')}</svg>
@@ -332,6 +334,13 @@ function move(view, filter = state.filter) {
     render();
 }
 
+function openTrend(point) {
+    const currentFilter = {...state.filter};
+    const version = state.versions.some(v => v.version_id === point.trendVersion) ? point.trendVersion : '';
+    pick(version, point.trendPeriod);
+    move('results', currentFilter);
+}
+
 const modal = $('#modal');
 function calculation() {
     const {ctx} = state;
@@ -469,6 +478,8 @@ listen('submit', event => {
     render();
 });
 listen('click', async event => {
+    const point = event.target.closest('[data-trend-period]');
+    if (point) { openTrend(point.dataset); return; }
     const b = event.target.closest('button');
     if (!b) return;
     const d = b.dataset;
@@ -476,12 +487,6 @@ listen('click', async event => {
     if (d.grade) move('results',{...state.filter,grade:d.grade});
     if (d.group) move('rankings',{...state.filter,group_code:d.group,base_id:d.base});
     if (d.category) move('results',{...state.filter,event_category:d.category});
-    if (d.trendPeriod) {
-        const currentFilter = {...state.filter};
-        const version = state.versions.some(v => v.version_id === d.trendVersion) ? d.trendVersion : '';
-        pick(version, d.trendPeriod);
-        move('results',currentFilter);
-    }
     if (d.result) {
         // A task can finish just after the version selector has loaded.
         if (!state.versions.some(v => v.version_id === d.result)) {
@@ -523,6 +528,13 @@ listen('click', async event => {
             }
             finally { b.disabled = false; }
             break;
+    }
+});
+listen('keydown', event => {
+    const point = event.target.closest('.trend-point');
+    if (point && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        openTrend(point.dataset);
     }
 });
 render();

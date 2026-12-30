@@ -12,9 +12,11 @@ docker compose --env-file .env.team.local -f compose.team.yaml up -d --wait
 
 打开 [客舱协同工作台](http://127.0.0.1:8080/)，使用发放版的模拟账号登录，例如 `sim_dept_reviewer` 或 `sim_emp_0001`。首次登录密码为本地 `.env.team.local` 中的 `IDENTITY_BOOTSTRAP_PASSWORD`。需要修改端口时可在本地环境文件中设置 `CABIN_HOST_PORT`。
 
+五个业务服务在团队 Compose 中各有独立容器，使用共享构建产物。每个子项目也提供独立 Dockerfile，可从 `cabin` 目录构建，例如 `docker build -f services/event/Dockerfile -t cabin-event:local .`。单独运行服务时需配置其数据库、协作服务地址和对应凭据。
+
 员工可从有效公示直接提交申诉。审核人可进入事件与申诉工作台处理来源更正。绩效看板的待审事件、未结申诉与在岗派驻人数按当前结果范围从三个所属服务读取。审计员在「跨服务审计」中按追踪 ID 查看身份、人员、事件、绩效和流程记录。
 
-使用独立的空库运行验收脚本。CI 将验收时钟固定在 `2025-12-30T12:00:00+08:00`，执行真实网关下的全量核算、CSV 下载、考勤更正复算、公示替代、依赖中断恢复与归档。查询和导入性能的原始样本随 `target/team-acceptance.json` 保存。[整体验收工作流](../.github/workflows/cabin-team.yml) · [Windows 本地整体验收样本](evidence/team-acceptance.json)
+验收从独立空库开始。CI 先核算 12 个月和 3 个周期，再装载历史公示和申诉。随后检查并发审批、重试、来源更正、逐基地公示切换、导出和故障恢复。查询及导入原始样本保存在 `target/team-acceptance.json`。[整体验收工作流](../.github/workflows/cabin-team.yml) · [Windows 联测样本](evidence/team-acceptance.json)
 
 工程包含身份、人员、事件、绩效、流程服务及统一网关。人员服务采用 Maven 父子模块结构，使用 JDK 21、Spring Boot 4.1.2、Spring Cloud 2025.1.2、Spring Data JPA 和 MySQL 8.4。
 
@@ -26,7 +28,22 @@ docker compose --env-file .env.team.local -f compose.team.yaml up -d --wait
 
 ## IntelliJ IDEA 导入
 
-打开本目录的 `pom.xml`，以 Maven 项目导入。Project SDK 选择 Java 21，Maven 使用 IDEA 自带版本。人员服务模块 `services/personnel` 的入口类为 `com.cabin.personnel.PersonnelApplication`，端口为 8082。只开发绩效服务时，可直接导入 `services/performance/pom.xml`。
+在 IDEA 打开完整集成分支的 `cabin/pom.xml`，作为 Maven 项目导入。将 Project SDK、Maven Importer JDK 和 Maven Runner JRE 都设为 Java 21。在 IDEA 终端用 `mvn -v` 确认 Maven 使用的 Java 版本。
+
+完整工作台由网关、五个业务服务、MySQL 和编译后的前端组成。单独运行 `PersonnelApplication` 时，Flyway 需要可连接的数据库及迁移账号。缺少数据库连接会在 Flyway 初始化阶段停止启动。
+
+Windows 安装了 Node.js 24、JDK 21 和 MySQL 8.4 时，可在 IDEA 的 PowerShell 终端从 `cabin` 目录运行：
+
+```powershell
+mvn -B -DskipTests package
+Push-Location frontend
+npm.cmd ci
+npm.cmd run build
+Pop-Location
+node deploy/start-team-local.mjs
+```
+
+启动器使用临时 MySQL 实例和五个独立数据库。终端显示模拟账号的本地密码文件及工作台地址。MySQL 安装在其他目录时，设置 `CABIN_MYSQL_BIN` 为含 `mysqld.exe` 的目录。8080 已占用时，可用 `CABIN_HOST_PORT` 指定端口。
 
 ## 开发目录
 
