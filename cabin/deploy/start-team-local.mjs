@@ -46,6 +46,7 @@ const rootPassword = secret()
 const children = []
 let drive
 let stopping = false
+let mysqlArgs
 let closeApp
 const signal = new Promise(resolve => { closeApp = resolve })
 for (const name of ['SIGINT','SIGTERM']) process.once(name, () => { stopping = true; closeApp() })
@@ -131,7 +132,7 @@ try {
   writeFileSync(bootstrap, init.join('\n'))
   const db = start(mysqld, [...server,'--bind-address=127.0.0.1','--port='+port,'--mysqlx=0','--skip-log-bin','--init-file='+bootstrap], process.env, 'mysql')
   const identity = credentials.identity
-  const mysqlArgs = ['--no-defaults','--protocol=TCP','-h','127.0.0.1','-P',String(port),'--get-server-public-key']
+  mysqlArgs = ['--no-defaults','--protocol=TCP','-h','127.0.0.1','-P',String(port),'--get-server-public-key']
   await ready(() => spawnSync(mysql, [...mysqlArgs,'-u',identity.user,identity.schema,'-e','SELECT 1'],
     {env:{...process.env,MYSQL_PWD:identity.key},windowsHide:true,timeout:3500}).status === 0, db, 'MySQL')
   rmSync(bootstrap, { force:true })
@@ -185,10 +186,29 @@ try {
   }
 } finally {
   stopping = true
-  for (const {child} of children.toReversed()) if (child.exitCode === null && !child.killed) child.kill()
-  await Promise.race([Promise.all(children.map(({finished}) => finished)),delay(5000)])
+  const applications = children.filter(({logName}) => logName !== 'mysql').toReversed()
+  for (const {child} of applications) if (child.exitCode === null && !child.killed) child.kill()
+  await Promise.race([Promise.all(applications.map(({finished}) => finished)),delay(5000)])
+  const database = children.find(({logName}) => logName === 'mysql')
+  if (database?.child.exitCode === null) {
+    if (mysqlArgs) {
+      spawnSync(join(mysqlBin,'mysqladmin.exe'),[...mysqlArgs,'-u','root','shutdown'], {
+        env:{...process.env,MYSQL_PWD:rootPassword}, windowsHide:true, timeout:12000,
+      })
+    }
+    await Promise.race([database.finished,delay(4500)])
+    if (database.child.exitCode === null) database.child.kill()
+    await Promise.race([database.finished,delay(4500)])
+  }
   if (drive) spawnSync('subst.exe',[drive,'/D'],{windowsHide:true})
   if (existsSync(run) && relative(realpathSync(target),realpathSync(run)) === relativeRun) {
-    rmSync(run,{recursive:true,force:true,maxRetries:4,retryDelay:250})
+    rmSync(join(run,'initialize.sql'),{force:true})
+    rmSync(join(run,'bootstrap-password.txt'),{force:true})
+    try {
+      rmSync(run,{recursive:true,force:true,maxRetries:8,retryDelay:350})
+    } catch (error) {
+      if (!['EPERM','EBUSY'].includes(error.code)) throw error
+      console.warn('Windows 仍锁定临时数据库目录 ' + run)
+    }
   }
 }
