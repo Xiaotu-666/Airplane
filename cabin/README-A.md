@@ -9,7 +9,7 @@
 - 在 `services/workflow` 中扩充 A 的审核与公示模块，与 D 的 `appeals` 共用同一个 workflow 自有数据库和事务锁。没有跨库查询或共享 DAO。
 - 对 C 的绩效服务只做**增量集成**：新增内部审核候选投影接口、网关受信范围上下文；C 原有单操作员配置、核算、排名、基准、导出测试保持通过。
 - `identity`、`gateway` 为新增服务。统一前端位于 `frontend`，同时保留并接入 B 的人员页面。
-- 成员 D 的独立前端没有直接并入统一 SPA（其原 `App.vue` 独立保留在 `member-d/event-appeal` 分支，避免与公共 `App.vue` 冲突）；D 的事件工作台可按公共 `session.ts` + `api/workflow.ts` 的方式迁入。成员 B 的 `feature/personnel-deployment` 部署分支不在 `master`，其中 `gateway` 草稿应由本实现替代；其 Compose 编排需按 `deploy/member-a.env.example` 增补 identity/workflow/gateway 服务。
+- 成员 D 的独立前端没有直接并入统一 SPA（其原 `App.vue` 独立保留在 `member-d/event-appeal` 分支，避免与公共 `App.vue` 冲突）；D 的事件工作台可按公共 `session.ts` + `api/workflow.ts` 的方式迁入。成员 B 的 `feature/personnel-deployment` 部署分支不在 `master`，其中 `gateway` 草稿应由本实现替代；团队整体部署编排由成员 B 负责，成员 A 只提供自己服务的部署文件（见第 7 节）。
 
 ## 2. 新增/接入的页面与功能
 
@@ -138,55 +138,55 @@ mvn -B test
 - `services/performance/src/main/java/com/cabin/performance/api/GatewayScopeFilter.java`、`WorkflowReviewController.java`、`application/GatewayScope.java`
 - `gateway/src/main/java/com/cabin/gateway`：`AuthRoutingFilter.java`、`GatewayErrors.java`、`src/main/resources/application.yml`
 - `frontend/src/App.vue`、`frontend/src/common/session.ts`、`frontend/src/api/workflow.ts`、`frontend/src/views/identity/*`、`frontend/src/views/workflow/*`、`frontend/src/views/common/Home.vue`
-- `deploy/member-a.env.example`：A 相关环境变量占位模板（无真实密钥）。
+- `deploy/member-a.env.example`：本地直接运行 A 服务时的环境变量占位模板（无真实密钥）；`compose.member-a.yaml`、`.env.member-a.example`、`deploy/init-db-member-a.sh`：A 自己服务的容器独立部署文件。
 
 ## 7. Spring Cloud 与独立部署
 
+部署分工：成员 A 只负责 `identity`、`gateway`、`workflow`（含成员 D 的申诉代码与统一 workflow 服务）和公共前端；`services/registry` 是 A 为实现 Spring Cloud 注册发现引入的共享基础设施，也由 A 维护。`personnel`（含其独立部署）由成员 B 负责，`performance` 由成员 C 负责，`event` 与 workflow 申诉业务由成员 D 负责；团队整体编排归成员 B。本分支不添加或修改 B/C/D 模块的部署配置，也不提供全栈 compose。
+
 ### 7.1 Spring Cloud 角色
 
-根 POM 继续导入 Spring Cloud 2025.1.2 发布列车，新增 `services/registry` 服务注册中心（Spring Cloud Netflix Eureka Server）。gateway、identity、personnel、event、performance、workflow 均加入 `spring-cloud-starter-netflix-eureka-client`；gateway 另加 `spring-cloud-starter-loadbalancer`。
+根 POM 继续导入 Spring Cloud 2025.1.2 发布列车，新增 `services/registry` 服务注册中心（Spring Cloud Netflix Eureka Server）。成员 A 范围内的 `gateway`、`identity`、`workflow` 加入 `spring-cloud-starter-netflix-eureka-client`；`gateway` 另加 `spring-cloud-starter-loadbalancer`。
 
-- `gateway` 是响应式 **Spring Cloud Gateway**。Docker/集群模式下路由 URI 使用 `lb://identity`、`lb://personnel`、`lb://event`、`lb://performance`、`lb://workflow`，由 Spring Cloud LoadBalancer 从 Eureka 选择实例。
-- `performance` 的来源调用继续使用 Spring Cloud LoadBalancer + `DiscoveryClient`（成员 C 原实现），新增 Eureka Client 后可与其他服务一起注册。
-- 其他业务服务启用 Eureka Client 后注册到注册中心；作为兼容与本地开发手段，服务间内部调用仍可用受控内网 URL（`IDENTITY_URL`、`PERSONNEL_URL` 等），不把服务注册中心作为唯一通信方式。
-- 本地演示/单测默认 `EUREKA_CLIENT_ENABLED=false`，所以不启动 registry 时原有直接 URL 行为不变；`compose.yaml` 中设为 `true`，Eureka URL 为 `http://registry:8761/eureka/`。Eureka 控制台（Compose）为 `http://127.0.0.1:8761/`。
-- 已实测：本地启动 `registry` + `identity`（开启 Eureka Client）后，`/eureka/apps/IDENTITY` 返回 1 个 `UP` 实例；关闭开关时身份服务/工作流/网关原有集成测试继续通过。
+- `gateway` 是响应式 **Spring Cloud Gateway**。在 A 的 Compose 中，网关到 `identity`、`workflow` 的路由 URI 使用 `lb://identity`、`lb://workflow`，由 Spring Cloud LoadBalancer 从 Eureka 选择实例；`PERSONNEL_URI`、`EVENT_URI`、`PERFORMANCE_URI` 默认直连宿主机 `host.docker.internal` 上的其他成员服务，可通过环境变量改为 `lb://personnel`、`lb://event`、`lb://performance`。
+- 成员 A 范围外的 `personnel`、`event`、`performance` 是否加入 Eureka、何时注册、使用什么服务名由各自负责人决定；本分支未修改它们的 POM、配置文件或 Dockerfile。若它们不注册 Eureka，网关按上面的直连地址访问它们即可。
+- 作为兼容与本地开发手段，服务间内部调用仍可用受控内网 URL（`IDENTITY_URL`、`PERSONNEL_URL` 等），不把服务注册中心作为唯一通信方式。
+- 本地演示/单测默认 `EUREKA_CLIENT_ENABLED=false`，所以不启动 registry 时原有直接 URL 行为不变；`compose.member-a.yaml` 中设为 `true`，Eureka URL 为 `http://registry:8761/eureka/`。Eureka 控制台为 `http://127.0.0.1:8761/`。
+- 已实测：本地启动 `registry` + `identity`（开启 Eureka Client）后，`/eureka/apps/IDENTITY` 返回 1 个 `UP` 实例；`gateway` 以 `IDENTITY_URI=lb://identity` 经 Eureka 路由完成管理员登录返回 200；关闭开关时身份服务/工作流/网关原有集成测试继续通过。以上验证只涉及成员 A 范围内的服务。
 
-### 7.2 独立容器与 Compose
+### 7.2 成员 A 的独立容器与 Compose
 
-每个服务都有独立 Dockerfile 和独立 JAR：
+成员 A 负责的每个服务都有独立 Dockerfile 和独立 JAR：
 
 | 模块 | Dockerfile | 端口 |
 | --- | --- | ---: |
 | registry | `services/registry/Dockerfile` | 8761 |
 | identity | `services/identity/Dockerfile` | 8081 |
-| personnel | `services/personnel/Dockerfile` | 8082 |
-| event | `services/event/Dockerfile` | 8083 |
-| performance | `services/performance/Dockerfile` | 8084 |
 | workflow | `services/workflow/Dockerfile` | 8085 |
 | gateway + 前端静态页面 | `gateway/Dockerfile` | 8080 |
 
-gateway 的 Dockerfile 会在构建阶段先用 Node 22 构建统一前端双入口，再把 `dist` 放入网关镜像的 `/app/frontend-dist`（`CABIN_FRONTEND_DIR`）。每个 Java 镜像都使用多阶段 Maven 构建、Java 21 JRE、非 root 用户 `10001:10001`，各服务独立启动、独立重启、独立数据源配置。
+gateway 的 Dockerfile 会在构建阶段先用 Node 22 构建统一前端双入口，再把 `dist` 放入网关镜像的 `/app/frontend-dist`（`CABIN_FRONTEND_DIR`）。每个 Java 镜像都使用多阶段 Maven 构建、Java 21 JRE、非 root 用户 `10001:10001`，各服务独立启动、独立重启、独立数据源配置。`performance` 的 Dockerfile 及 `personnel`、`event` 的部署由各自负责人维护，不在本分支的新增范围内。
 
-MySQL 以单个开发编排容器提供**多个独立逻辑库与独立凭据**，`deploy/init-db-cloud.sh` 只在空库首次启动时创建：`identity_db`、`personnel_db`、`event_db`、`performance_db`、`workflow_db`；各应用账号只授予本服务库权限（performance/personnel 另有独立 Flyway 迁移账号）。没有跨库外键、跨库 SQL 或共享 DAO。
+成员 A 的 Compose 只启动自己负责的部分：`mysql-a`（只创建 `identity_db`、`workflow_db` 和对应账号，由 `deploy/init-db-member-a.sh` 在空库首次启动时执行）、`registry`、`identity`、`workflow`、`gateway`（含公共前端静态页面）。没有创建 personnel/event/performance 的库、账号或容器，也没有改动它们的部署配置。
 
-启动方式（需要 Docker Desktop / Docker Engine + Compose v2）：
+workflow 与 gateway 通过 `host.docker.internal` 访问成员 B/C/D 已各自部署的服务，默认地址分别是 `personnel:8082`、`event:8083`、`performance:8084`；如果它们尚未启动，网关对应路由返回 503，workflow 的绩效通知保留在 outbox 中重试，A 自己的服务仍可独立启动。地址可在 `.env.member-a` 中覆盖；若其他成员的服务注册到同一 Eureka，也可以把网关的 `PERSONNEL_URI` 等改为 `lb://...`。
 
-```powershell
-cd C:\Users\40886\Documents\deepseek-harness\default-workspace\Airplane\cabin
-Copy-Item .env.example .env
-# 编辑 .env，把 replace_ 开头的密码/令牌替换为随机值；.env 已被 gitignore
-docker compose up -d --build --wait
-```
-
-打开 `http://127.0.0.1:8080/` 登录。查看状态/日志/停止：
+启动方式（需要 Docker Desktop / Docker Engine + Compose v2，在 `cabin` 目录执行）：
 
 ```powershell
-docker compose ps
-docker compose logs --tail 100 identity workflow gateway
-docker compose down          # 保留数据库卷
+Copy-Item .env.member-a.example .env.member-a
+# 编辑 .env.member-a，把 replace_ 开头的密码/令牌替换为随机值；.env.member-a 已被 gitignore
+docker compose --env-file .env.member-a -f compose.member-a.yaml up -d --build --wait
 ```
 
-Compose 启动后：registry → MySQL → identity/personnel/event/performance/workflow → gateway。identity 从只读挂载的合成种子目录 `/seed` 读取 `users.csv`；event 也从 `/seed` 读取事件种子；`CABIN_SEED_DIR` 可在 `.env` 中改成实际数据包路径。首次部署应替换 `.env.example` 中所有占位密钥；不要提交 `.env`。
+打开 `http://127.0.0.1:8080/` 登录，Eureka 控制台是 `http://127.0.0.1:8761/`。查看状态/日志/停止：
 
-**验证范围说明**：当前工作机器没有 Docker 引擎，Dockerfile/Compose 已做 YAML 语法与配置静态检查，未在本机实际执行镜像构建；Spring Cloud Eureka Server/Client 注册已用本机 JAR 实测，完整 Maven 测试在加入 Eureka 依赖后仍通过。真实 Docker 构建应在有 Docker 的环境或组长集成环境执行一次最终验收。
+```powershell
+docker compose --env-file .env.member-a -f compose.member-a.yaml ps
+docker compose --env-file .env.member-a -f compose.member-a.yaml logs --tail 100 identity workflow gateway
+docker compose --env-file .env.member-a -f compose.member-a.yaml down   # 保留数据库卷
+```
+
+A 的 Compose 启动顺序：`mysql-a` → `registry` → `identity` / `workflow` → `gateway`。identity 从只读挂载的合成种子目录 `/seed` 读取 `users.csv`；`CABIN_SEED_DIR` 可在 `.env.member-a` 中改成实际数据包路径。首次部署应替换 `.env.member-a.example` 中所有占位密钥；不要提交 `.env.member-a`。整体验收时还需成员 B 的 `personnel`、成员 C 的 `performance`、成员 D 的 `event` 就绪后由团队统一联调。
+
+**验证范围说明**：当前工作机器没有 Docker 引擎，`compose.member-a.yaml` 及各 Dockerfile 只做了 YAML 语法、变量完整性和路径静态检查，未在本机实际执行镜像构建；Spring Cloud Eureka Server/Client 注册和网关 `lb://` 路由已用本机 JAR 实测（仅 A 的服务），完整 Maven 测试在撤回 B/C/D 改动后仍通过。真实 Docker 构建应在有 Docker 的环境或组长集成环境执行一次最终验收。

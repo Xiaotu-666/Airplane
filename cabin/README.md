@@ -8,7 +8,7 @@
 
 统一前端使用 Vue 3 + TypeScript + Vite：在 `frontend` 下执行 `npm ci`、`npm run build` 生成 `dist/`，由网关的 `CABIN_FRONTEND_DIR` 静态目录提供；API 统一走 `http://127.0.0.1:8080/api/v1/**`。成员 C 的独立绩效页面保留在 `services/performance` 原入口；成员 D 的独立前端保留在其 `member-d/event-appeal` 分支，合并时可按 `README-A.md` 的说明接入公共壳。
 
-Spring Cloud 与独立部署：新增 Eureka 注册中心 `services/registry`，各微服务已接入 Spring Cloud Eureka Client，gateway 使用 Spring Cloud Gateway + LoadBalancer；各服务均有独立 Dockerfile，`compose.yaml` 可一键编排 MySQL、注册中心、五服务与网关（含统一前端）。详见 [README-A.md 第 7 节](README-A.md#7-spring-cloud-与独立部署)、[compose.yaml](compose.yaml) 和 [.env.example](.env.example)。
+Spring Cloud 与独立部署（成员 A 范围）：新增 Eureka 注册中心 `services/registry`，成员 A 的 `identity`、`workflow`、`gateway` 已接入 Spring Cloud Eureka Client，gateway 使用 Spring Cloud Gateway + LoadBalancer；A 的每个服务都有独立 Dockerfile，`compose.member-a.yaml` 只编排 MySQL（`identity_db`、`workflow_db`）、注册中心、identity、workflow 与 gateway（含统一前端）。成员 B 的 personnel 与团队整体部署编排、成员 C 的 performance、成员 D 的 event 仍由各自负责人维护，不在本文件中。A 的启动方式见 [README-A.md 第 7 节](README-A.md#7-spring-cloud-与独立部署)、[compose.member-a.yaml](compose.member-a.yaml) 和 [.env.member-a.example](.env.member-a.example)。
 
 ## IntelliJ IDEA 导入
 
