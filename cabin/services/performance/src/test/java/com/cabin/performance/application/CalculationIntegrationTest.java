@@ -529,14 +529,14 @@ class CalculationIntegrationTest {
                 Map.of("period_id", month.toString(), "base_id", bob.baseId()), true).versionId());
         assertNull(queries.results(OPERATOR,
                 Map.of("period_id", month.toString(), "employee_id", id()), true).versionId());
-        var error = assertThrows(CalculationException.class,
-                () -> queries.results(OPERATOR, Map.of("period_id", month.toString()), true));
-        assertEquals("AMBIGUOUS_SCOPE", error.code());
-        assertEquals(422, error.httpStatus());
+        var combined = queries.results(OPERATOR, Map.of("period_id", month.toString()), true);
+        assertNull(combined.versionId());
+        assertEquals(2, combined.total());
+        assertEquals(Map.of(alice.baseId(), a.versionId(), bob.baseId(), b.versionId()), combined.scope().baseVersions());
     }
 
     @Test
-    void exportRequiresCurrentPublicationAlsoOnRetryStatusAndDownload() {
+    void exportKeepsTheVersionSelectedBeforeSupersession() {
         String version = complete(submit(input(4, true, "1.00"))).versionId();
         var request = new ResultExports.Request(Map.of("version_id", version), "CSV");
         String key = id();
@@ -550,22 +550,22 @@ class CalculationIntegrationTest {
         assertTrue(new String(exports.download(OPERATOR, saved.taskId(), id()), StandardCharsets.UTF_8).contains("FINALIZED"));
         access.recordPublication(version, new ResultAccess.Publication(notice, "SUPERSEDED", 3));
         assertExportBlocked(() -> exports.create(OPERATOR, id(), id(), request));
-        assertExportBlocked(() -> exports.create(OPERATOR, key, id(), request));
-        assertExportBlocked(() -> exports.task(OPERATOR, saved.taskId()));
-        assertExportBlocked(() -> exports.download(OPERATOR, saved.taskId(), id()));
+        assertEquals(saved.taskId(), exports.create(OPERATOR, key, id(), request).taskId());
+        assertEquals(version, exports.task(OPERATOR, saved.taskId()).versionId());
+        assertTrue(new String(exports.download(OPERATOR, saved.taskId(), id()), StandardCharsets.UTF_8).contains(version));
         assertEquals(1, queries.results(OPERATOR, request.filters(), true).total());
     }
 
     @Test
-    void exportRejectsStalePublishedVersionEvenWithAnExistingDownload() {
+    void exportRemainsAvailableUntilTheFormalPublicationIsReplaced() {
         Version original = complete(submit(input(2, true, "1.00")));
         access.recordPublication(original.versionId(), new ResultAccess.Publication(id(), "FINALIZED", 1));
         var request = new ResultExports.Request(Map.of("version_id", original.versionId()), "CSV");
         var saved = exports.create(OPERATOR, id(), id(), request);
         complete(submit(input(2, true, "8.00")));
-        assertExportBlocked(() -> exports.create(OPERATOR, id(), id(), request));
-        assertExportBlocked(() -> exports.download(OPERATOR, saved.taskId(), id()));
-        assertEquals(0, count("SELECT COUNT(*) FROM audit_log WHERE action='EXPORT_DOWNLOADED' AND task_id=?", original.taskId()));
+        assertEquals(original.versionId(), exports.create(OPERATOR, id(), id(), request).versionId());
+        assertTrue(new String(exports.download(OPERATOR, saved.taskId(), id()), StandardCharsets.UTF_8)
+                .contains(original.versionId()));
     }
 
     private void assertExportBlocked(Runnable operation) {
@@ -726,7 +726,7 @@ class CalculationIntegrationTest {
     }
 
     @Test
-    void companyPublicationRemainsTheDefaultForUnfilteredCompanyStatistics() {
+    void companyStatisticsUseEachBasesEffectivePublication() {
         var month = YearMonth.of(2025,11);
         var a = new Employee(id(), baseId, Qualification.CREW);
         var b = new Employee(id(), baseId + "-B", Qualification.CREW);
@@ -735,11 +735,12 @@ class CalculationIntegrationTest {
                 List.of(a,b), List.of(new Attendance(a.employeeId(),month,20,0,500),
                 new Attendance(b.employeeId(),month,20,1,500)), List.of()));
         Version company = complete(submit(new MonthlyRequest(month.toString(),"ALL","CO-SIM","CABIN-1.1",snap)));
-        access.recordPublication(company.versionId(), new ResultAccess.Publication(id(), "PUBLICIZED", 1));
+        access.recordPublication(company.versionId(), new ResultAccess.Publication(id(), "PUBLICIZED", 1, 100, 1));
         Version recentBase = withAttendance(b,month,1);
-        access.recordPublication(recentBase.versionId(), new ResultAccess.Publication(id(), "PUBLICIZED", 1));
+        access.recordPublication(recentBase.versionId(), new ResultAccess.Publication(id(), "PUBLICIZED", 1, 200, 2));
         var all = dashboard.read(OPERATOR, Map.of("period_id",month.toString()));
-        assertEquals(company.versionId(), all.versionId());
+        assertNull(all.versionId());
+        assertEquals(Map.of(a.baseId(), company.versionId(), b.baseId(), recentBase.versionId()), all.scope().baseVersions());
         assertEquals(2, all.participantCount());
         assertEquals("100.50", all.averageScore());
         assertEquals(company.versionId(), queries.results(OPERATOR,

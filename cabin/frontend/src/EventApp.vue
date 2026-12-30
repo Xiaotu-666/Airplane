@@ -31,6 +31,7 @@ const statusNames:Record<string,string>={DRAFT:'草稿',SUBMITTED:'待处理',AP
 const statusLabel=(s:string)=>statusNames[s]||s
 const labels:Record<string,string>={events:'事件台账',rules:'计分规则',imports:'CSV 导入',appeals:'申诉处理'}
 const navigation=computed(()=>isEmployee.value?['appeals']:role.value==='TEAM_ASSISTANT'?['events','rules','imports']:['events','rules','appeals'])
+const eventTabs=computed(()=>navigation.value.filter(name=>name!=='appeals'))
 const scopeLabel=computed(()=>user.value?.scope_type==='ALL'?'全司':user.value?.scope_id)
 const currentPublication=computed(()=>publications.value.find(p=>p.publication_id===appealForm.publication_id))
 
@@ -190,7 +191,8 @@ const changePage=(step:number)=>perform(async()=>{page.value+=step;await load()}
 </script>
 
 <template>
-  <div v-if="!user" class="login-layout">
+  <p v-if="!user && embedded" class="empty" role="status">正在读取业务权限…</p>
+  <div v-else-if="!user" class="login-layout">
     <div class="welcome"><div class="brand-mark">YL</div><h1>云岚航空</h1><p>客舱人员绩效与协同管理系统</p><div class="welcome-line"></div><p>事件管理与申诉更正工作台</p></div>
     <form class="login" @submit.prevent="login"><h2>登录工作台</h2><label>账号<input v-model="username" autocomplete="username" required placeholder="输入模拟或授权账号"></label>
       <label>密码<input v-model="password" type="password" autocomplete="current-password" required></label>
@@ -198,14 +200,18 @@ const changePage=(step:number)=>perform(async()=>{page.value+=step;await load()}
     </form>
   </div>
   <div v-else class="shell" :class="{ 'embedded-workspace': embedded }">
-    <aside><div v-if="!embedded" class="aside-brand"><div class="brand-mark">YL</div><div>云岚航空<small>客舱绩效管理</small></div></div>
+    <aside v-if="!embedded"><div class="aside-brand"><div class="brand-mark">YL</div><div>云岚航空<small>客舱绩效管理</small></div></div>
       <nav><button v-for="name in navigation" :key="name" :class="{active:tab===name}" @click="navigate(name)">{{labels[name]}}</button></nav>
-      <div v-if="!embedded" class="aside-footer">CABIN-1.1</div>
+      <div class="aside-footer">CABIN-1.1</div>
     </aside>
-    <main>
+    <component :is="embedded ? 'div' : 'main'">
       <header v-if="!embedded"><span>运营管理 / {{labels[tab]}}</span><div>{{user.user_id}} <span class="scope">{{scopeLabel}}</span> <button class="plain" @click="logout">退出</button></div></header>
       <section class="content">
-        <div class="title-row"><div><h1>{{labels[tab]}}</h1><p>{{tab==='events'?'登记、审核及追溯奖惩事件':tab==='rules'?'管理规则有效期与计分版本':tab==='imports'?'预览校验后提交整批事件':'跟踪原公示、调查决定、来源更正和复算进度'}}</p></div>
+        <nav v-if="embedded && tab !== 'appeals' && eventTabs.length > 1" class="aw-feature-tabs" aria-label="奖惩事件功能">
+          <button v-for="name in eventTabs" :key="name" type="button" :aria-current="tab===name ? 'page' : undefined"
+            @click="navigate(name)">{{labels[name]}}</button>
+        </nav>
+        <div class="title-row"><h1>{{tab==='appeals'&&isEmployee ? '我的申诉' : labels[tab]}}</h1>
           <div class="actions"><button v-if="tab==='events'" @click="exportEvents" :disabled="busy">导出 CSV</button><button v-if="tab==='events'&&canWrite" class="primary" @click="openEvent()">新增事件</button>
             <button v-if="tab==='rules'&&role==='DEPT_REVIEWER'" class="primary" @click="drawer='rule'">新增规则版本</button>
             <button v-if="tab==='appeals'&&isEmployee" class="primary" @click="drawer='appeal-create'">提交申诉</button></div>
@@ -237,7 +243,7 @@ const changePage=(step:number)=>perform(async()=>{page.value+=step;await load()}
           <div class="paging"><span>共 {{total}} 条</span><button :disabled="page===1||busy" @click="changePage(-1)">上一页</button><span>第 {{page}} 页</span><button :disabled="page*20>=total||busy" @click="changePage(1)">下一页</button></div>
         </div>
       </section>
-    </main>
+    </component>
     <div v-if="drawer" class="overlay" @click.self="drawer=''">
       <section class="drawer"><div class="drawer-heading"><h2>{{drawer==='event'?(selected?'编辑事件':'新增事件'):drawer==='correction'?'来源更正':drawer==='rule'?'新增规则版本':drawer==='appeal-create'?'本人申诉':drawer==='appeal-detail'?'申诉详情':'事件详情'}}</h2><button class="plain" @click="drawer=''">关闭 ×</button></div>
         <div v-if="error" class="error">{{error}}</div>
@@ -283,8 +289,14 @@ const changePage=(step:number)=>perform(async()=>{page.value+=step;await load()}
 <style scoped src="./style.css"></style>
 <style scoped>
 .embedded-workspace.shell { min-height: auto; display: block; }
-.embedded-workspace aside { min-height: auto; position: static; padding: 0.5rem; border-radius: 0.5rem; }
-.embedded-workspace aside nav { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-.embedded-workspace aside nav button { width: auto; margin: 0; }
-.embedded-workspace .content { padding-inline: 0; }
+.embedded-workspace .content { padding:0; max-width:none; }
+.embedded-workspace .title-row { flex-wrap:wrap; }
+.embedded-workspace .title-row h1 { margin:0; }
+.embedded-workspace .table-wrap { min-width:0; }
+@media (max-width:600px) {
+  .embedded-workspace .filters { padding:12px; gap:10px; }
+  .embedded-workspace .filters label { flex:1 1 125px; min-width:0; }
+  .embedded-workspace .filters input,.embedded-workspace .filters select { width:100%; max-width:none; min-width:0; }
+  .embedded-workspace .drawer { width:min(100%,560px); }
+}
 </style>

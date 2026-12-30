@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 /** The workflow service is the only owner of publication and archive state. */
@@ -27,13 +28,17 @@ public class PublicationService {
     private final SqlStore store;
     private final WorkflowPerformanceClient perf;
     private final PublicationNotifier notifier;
+    private final PublicationCoverage coverage;
+    private final PublicationGuards guards;
     private final Clock clock;
 
     public PublicationService(SqlStore store, WorkflowPerformanceClient perf, PublicationNotifier notifier,
-                              Clock clock) {
+                              PublicationCoverage coverage, PublicationGuards guards, Clock clock) {
         this.store = store;
         this.perf = perf;
         this.notifier = notifier;
+        this.coverage = coverage;
+        this.guards = guards;
         this.clock = clock;
     }
 
@@ -115,6 +120,7 @@ public class PublicationService {
             for (Map<String, Object> row : rows) {
                 if (!"PUBLICIZED".equals(text(row, "status")) && !"FINALIZED".equals(text(row, "status"))
                         && !"SUPERSEDED".equals(text(row, "status"))) continue;
+                if (clock.instant().isBefore(OffsetDateTime.parse(text(row, "start_at")).toInstant())) continue;
                 var found = perf.employeeResult(text(row, "version_id"), actor.employeeId(), trace);
                 if (found.isEmpty()) continue;
                 Map<String, Object> employee = found.get();
@@ -136,7 +142,8 @@ public class PublicationService {
 
     public Map<String, Object> publish(Actor actor, String key, Map<String, Object> body) {
         requireDept(actor);
-        Map<String, Object> replay = store.replay(actor, "publication-publish", key, body);
+        String operation = "publication-publish";
+        Map<String, Object> replay = store.replay(actor, operation, key, body);
         if (replay != null) return replay;
         String period = required(body, "period_id");
         if (!period.matches(PERIOD)) throw ApiError.invalid("INVALID_DATE", "period_id 格式非法");
@@ -158,7 +165,11 @@ public class PublicationService {
         Map<String, Object> existing = store.optional("""
                 SELECT * FROM publications WHERE period_id=? AND scope_type=? AND scope_id=? AND version_id=?
                 """, period, scopeType, scopeId, versionId);
-        if (existing != null) return view(existing, clock.instant());
+        if (existing != null) {
+            String publicationId = text(existing, "publication_id");
+            return store.write(actor, operation, key, body,
+                    () -> view(store.one("SELECT * FROM publications WHERE publication_id=?", publicationId), clock.instant()));
+        }
         Map<String, Object> version = perf.verify(versionId, actor.traceId());
         if (!"CALCULATED".equals(text(version, "calc_status"))) {
             throw ApiError.conflict("SOURCE_STALE", "候选版本来源已变化，请重新核算");
@@ -168,7 +179,22 @@ public class PublicationService {
             throw ApiError.invalid("PUBLICATION_SCOPE_MISMATCH", "公示周期、范围与结果版本不一致");
         }
         int businessVersion = integer(version, "business_version");
-        Map<String, Object> result = store.write(actor, "publication-publish", key, body, () -> {
+        Map<String, Object> candidate = perf.candidate(versionId, actor.traceId());
+        List<String> commands = guards.prepare(versionId, actor.traceId());
+        Map<String, Object> result;
+        try {
+            result = store.write(actor, operation, key, body, () -> publishPrepared(actor, period, scopeType, scopeId,
+                    versionId, expected, startAt, endAt, businessVersion, candidate, commands));
+        } finally {
+            guards.finish(commands);
+        }
+        notifier.drain();
+        return result;
+    }
+
+    private Map<String, Object> publishPrepared(Actor actor, String period, String scopeType, String scopeId,
+                                                String versionId, int expected, String startAt, String endAt,
+                                                int businessVersion, Map<String, Object> candidate, List<String> commands) {
             Map<String, Object> again = store.optional("""
                     SELECT * FROM publications WHERE period_id=? AND scope_type=? AND scope_id=? AND version_id=?
                     """, period, scopeType, scopeId, versionId);
@@ -186,42 +212,6 @@ public class PublicationService {
                 throw ApiError.invalid("PUBLICATION_SCOPE_MISMATCH", "审核记录与绩效结果版本不一致");
             }
             String now = store.now();
-            List<Map<String, Object>> active;
-            if ("ALL".equals(scopeType)) {
-                active = store.rows("""
-                        SELECT * FROM publications WHERE period_id=? AND status IN ('PUBLICIZED','FINALIZED')
-                        ORDER BY publication_id
-                        """, period);
-            } else {
-                active = store.rows("""
-                        SELECT * FROM publications WHERE period_id=? AND status IN ('PUBLICIZED','FINALIZED')
-                          AND (scope_type='ALL' OR (scope_type='BASE' AND scope_id=?)) ORDER BY publication_id
-                        """, period, scopeId);
-            }
-            for (Map<String, Object> old : active) {
-                String oldId = text(old, "publication_id");
-                int oldRevision = integer(old, "version");
-                int newRevision = oldRevision + 1;
-                int changed = store.db.update("""
-                        UPDATE publications SET status='SUPERSEDED',version=? WHERE publication_id=? AND version=?
-                        """, newRevision, oldId, oldRevision);
-                if (changed != 1) throw ApiError.conflict("VERSION_CONFLICT", "公示状态已变化，请刷新后重试");
-                String oldVersionId = text(old, "version_id");
-                Map<String, Object> oldReview = store.optional("SELECT * FROM workflow_review WHERE version_id=?",
-                        oldVersionId);
-                if (oldReview != null && List.of("PUBLICIZED", "FINALIZED").contains(text(oldReview, "status"))) {
-                    int oldReviewVersion = integer(oldReview, "version");
-                    store.db.update("""
-                            UPDATE workflow_review SET status='SUPERSEDED',version=?,updated_at=?
-                            WHERE version_id=? AND version=?
-                            """, oldReviewVersion + 1, now, oldVersionId, oldReviewVersion);
-                    recordAction(oldVersionId, integer(oldReview, "round_no"), "SUPERSEDE", actor, null,
-                            "新版本 " + versionId + " 发布", text(oldReview, "status"), "SUPERSEDED",
-                            oldReviewVersion, oldReviewVersion + 1, actor.traceId(), now);
-                }
-                enqueue(oldId, oldVersionId, "SUPERSEDED", newRevision, actor.traceId(), now);
-                store.audit(actor, "PUBLICATION", oldId, "SUPERSEDED", oldRevision, newRevision, Map.of());
-            }
             String publicationId = "PUB-" + UUID.randomUUID().toString().replace("-", "")
                     .substring(0, 16).toUpperCase(java.util.Locale.ROOT);
             int next = current + 1;
@@ -239,11 +229,70 @@ public class PublicationService {
             recordAction(versionId, integer(review, "round_no"), "PUBLISH", actor, null, null,
                     "APPROVED", "PUBLICIZED", current, next, actor.traceId(), now);
             store.audit(actor, "PUBLICATION", publicationId, "PUBLISH", null, 1, Map.of());
-            enqueue(publicationId, versionId, "PUBLICIZED", 1, actor.traceId(), now);
+            coverage.schedule(publicationId, scopeType, scopeId, startAt, candidate, actor.traceId());
+            activateDue(actor, now);
+            guards.commit(commands);
             return view(store.one("SELECT * FROM publications WHERE publication_id=?", publicationId), clock.instant());
+    }
+
+    @Scheduled(fixedDelayString = "${cabin.outbox.poll-ms:2000}")
+    void activateScheduledPublications() {
+        for (var legacy : store.rows("""
+                SELECT p.* FROM publications p LEFT JOIN publication_effect e ON p.publication_id=e.publication_id
+                WHERE e.publication_id IS NULL AND p.status IN ('PUBLICIZED','FINALIZED') ORDER BY p.start_at,p.publication_id
+                """)) {
+            String trace = id("PUB-MIGRATION");
+            var candidate = perf.candidate(text(legacy, "version_id"), trace);
+            store.atomic(() -> {
+                coverage.schedule(text(legacy, "publication_id"), text(legacy, "scope_type"), text(legacy, "scope_id"),
+                        text(legacy, "start_at"), candidate, trace);
+                return null;
+            });
+        }
+        if (coverage.due().isEmpty()) return;
+        store.atomic(() -> {
+            activateDue(Actor.internal("workflow", id("ACTIVATE")), store.now());
+            return null;
         });
         notifier.drain();
-        return result;
+    }
+
+    private void activateDue(Actor actor, String now) {
+        for (var publication : coverage.due()) {
+            String publicationId = text(publication, "publication_id");
+            String trace = text(publication, "trace_id");
+            var displaced = coverage.activate(publication);
+            if (coverage.coversAny(publicationId)) {
+                notifier.enqueue(publicationId, text(publication, "version_id"), text(publication, "status"),
+                        integer(publication, "version"), trace, now);
+            } else {
+                supersede(publication, actor, trace, now);
+            }
+            for (String oldId : displaced) {
+                if (!coverage.coversAny(oldId)) {
+                    supersede(store.one("SELECT * FROM publications WHERE publication_id=?", oldId), actor, trace, now);
+                }
+            }
+        }
+    }
+
+    private void supersede(Map<String, Object> row, Actor actor, String trace, String now) {
+        String publicationId = text(row, "publication_id");
+        String versionId = text(row, "version_id");
+        int before = integer(row, "version");
+        int after = before + 1;
+        store.db.update("UPDATE publications SET status='SUPERSEDED',version=? WHERE publication_id=?", after, publicationId);
+        var review = store.optional("SELECT * FROM workflow_review WHERE version_id=?", versionId);
+        if (review != null && List.of("PUBLICIZED", "FINALIZED").contains(text(review, "status"))) {
+            int reviewVersion = integer(review, "version");
+            store.db.update("UPDATE workflow_review SET status='SUPERSEDED',version=?,updated_at=? WHERE version_id=?",
+                    reviewVersion + 1, now, versionId);
+            recordAction(versionId, integer(review, "round_no"), "SUPERSEDE", actor, null,
+                    "公示覆盖范围已被新版替换", text(review, "status"), "SUPERSEDED", reviewVersion, reviewVersion + 1, trace, now);
+        }
+        notifier.enqueue(publicationId, versionId, "SUPERSEDED", after, trace, now);
+        store.audit(new Actor(actor.id(), actor.role(), actor.scopeType(), actor.scopeId(), actor.employeeId(),
+                actor.service(), trace), "PUBLICATION", publicationId, "SUPERSEDED", before, after, Map.of());
     }
 
     public Map<String, Object> finalizePublication(Actor actor, String key, String publicationId,
@@ -296,20 +345,12 @@ public class PublicationService {
                 recordAction(versionId, integer(review, "round_no"), "FINALIZE", actor, null, null,
                         "PUBLICIZED", "FINALIZED", oldReviewVersion, oldReviewVersion + 1, actor.traceId(), nowText);
             }
-            enqueue(publicationId, versionId, "FINALIZED", next, actor.traceId(), nowText);
+            notifier.enqueue(publicationId, versionId, "FINALIZED", next, actor.traceId(), nowText);
             store.audit(actor, "PUBLICATION", publicationId, "FINALIZE", current, next, Map.of());
             return map("resource_id", publicationId, "status", "FINALIZED", "version", next);
         });
         notifier.drain();
         return result;
-    }
-
-    private void enqueue(String publicationId, String versionId, String status, int revision, String trace,
-                         String now) {
-        store.db.update("""
-                INSERT INTO workflow_outbox(event_id,publication_id,version_id,status,revision,trace_id,created_at,
-                    attempts) VALUES(?,?,?,?,?,?,?,0)
-                """, id("OUT"), publicationId, versionId, status, revision, trace, now);
     }
 
     private void recordAction(String versionId, int round, String step, Actor actor, String decision,

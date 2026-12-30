@@ -1,6 +1,3 @@
-import { request, exportResults, workspaceRole } from './api/client.js';
-
-const $ = selector => document.querySelector(selector);
 const html = value => String(value ?? '—').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[c]);
@@ -32,8 +29,6 @@ const date = iso => new Date(iso).toLocaleString('zh-CN', {timeZone:'Asia/Shangh
 const period = p => html(p?.replace('-H1',' 上半年').replace('-H2',' 下半年').replace('-Y',' 全年').replace(/^(\d+)-(\d+)$/, '$1 年 $2 月'));
 const previewTeam = v => v && !v.publication_id ? v.requested_team_id : null;
 const scope = v => previewTeam(v) || (v.scope_type === 'ALL' ? '全公司' : v.scope_id);
-const canExport = v => !['AUDITOR','SYSTEM_ADMIN',''].includes(workspaceRole)
-    && v?.calc_status === 'CALCULATED' && ['PUBLICIZED','FINALIZED'].includes(v.publication_status);
 const versionName = v => `${html(scope(v))} · V${v.version} · ${label(v.publication_status || v.calc_status)}`
     + (v.publication_id && v.calc_status === 'STALE' ? ' · 已过期' : '');
 const isMonthly = p => /^\d{4}-\d{2}$/.test(p);
@@ -42,8 +37,14 @@ const button = (action, name, kind='', glyph='') => `<button type="button" class
 const empty = text => `<div class="empty">${text}</div>`;
 const grade = name => name ? `<span class="grade ${name}">${name}</span>` : '—';
 const grades = Object.keys(colors);
-const state = {view:'dashboard', versions:[], periodKey:null, version:null, pinned:false,
-    filter:{}, page:1, source:null, history:[]};
+export function mountPerformance(root, {request, exportResults, workspaceRole}, initialView = 'dashboard') {
+const $ = selector => root.querySelector(selector);
+const listeners = new AbortController();
+const listen = (event, callback) => root.addEventListener(event, callback, {signal:listeners.signal});
+const canExport = v => !['AUDITOR','SYSTEM_ADMIN',''].includes(workspaceRole)
+    && ['PUBLICIZED','FINALIZED'].includes(v?.publication_status);
+const state = {view:initialView, versions:[], periodKey:null, version:null, pinned:false,
+    baseVersions:null, filter:{}, page:1, source:null, history:[]};
 let refreshId = 0;
 let timer, toastTimer;
 function toast(text) {
@@ -52,24 +53,31 @@ function toast(text) {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 3600);
 }
-// Only the first lookup needs scope resolution. Drilldowns, paging and CSV reuse its exact version.
+// Drilldowns, paging and CSV reuse the versions resolved with the dashboard.
 function filters() {
+    const periodType = isMonthly(state.periodKey) ? 'period_id' : 'cycle_id';
+    if (state.baseVersions && !state.pinned) {
+        const encoded = Object.entries(state.baseVersions).map(([base,version]) => base+':'+version).join(',');
+        return {[periodType]:state.periodKey, base_versions:encoded, ...state.filter};
+    }
     if (state.version) return {version_id:state.version.version_id, ...state.filter};
-    return {[isMonthly(state.periodKey) ? 'period_id' : 'cycle_id']:state.periodKey, ...state.filter};
+    return {[periodType]:state.periodKey, ...state.filter};
 }
 function nav() {
     $('nav').innerHTML = Object.entries(views).filter(([view]) => view !== 'jobs'
         || (workspaceRole === null ? state.ctx.scope_type !== 'SELF' : ['TEAM_ASSISTANT','DEPT_REVIEWER'].includes(workspaceRole)))
         .map(([view, name]) => `<button data-nav="${view}" class="${view === state.view ? 'active' : ''}">${icon(view)}${name}</button>`).join('');
-    $('#crumb').textContent = views[state.view];
-    $('#profile').innerHTML = `<span class="avatar">${html(state.ctx.operator[0].toUpperCase())}</span><div>${html(state.ctx.operator)}<small>${html(scope(state.ctx))}</small></div>`;
+    if ($('#crumb')) $('#crumb').textContent = views[state.view];
+    const profile = $('#profile');
+    if (profile) profile.innerHTML = `<span class="avatar">${html(state.ctx.operator[0].toUpperCase())}</span><div>${html(state.ctx.operator)}<small>${html(scope(state.ctx))}</small></div>`;
     $('#refresh').innerHTML = button('reload','刷新数据','quiet','refresh');
 }
 function versionControls() {
     const periods = [...new Set(state.versions.map(v => v.period_key))];
     if (!state.periodKey) return '';
     const current = state.pinned ? state.version.version_id : '';
-    const auto = !state.pinned && state.version ? '自动 · ' + versionName(state.version) : '自动匹配';
+    const auto = state.baseVersions ? '各基地当前公示'
+        : !state.pinned && state.version ? '自动 · ' + versionName(state.version) : '自动匹配';
     const choices = state.versions.filter(v => v.period_key === state.periodKey).map(v => [v.version_id, versionName(v)]);
     return `<select id="period" aria-label="考核周期">${options(periods.map(p => [p, period(p)]), state.periodKey)}</select>
         <select id="version" aria-label="核算版本">${options([['',auto],...choices], current)}</select>`;
@@ -105,10 +113,11 @@ function scopeSummary(applied) {
     if (f.group_code) area.push('群体 ' + groups[f.group_code]);
     if (f.grade) area.push(f.grade + ' 级');
     if (f.status) area.push(f.status === 'PARTICIPATING' ? '已参评' : '不参评');
+    if (f.event_category) area.push(labels[f.event_category] || f.event_category);
     const initiator = applied.version.requested_team_id;
     return `<div class="scope-summary" aria-live="polite">
         <span>${state.view === 'dashboard' ? '统计范围' : '查询范围'} <strong>${html(area.join(' · '))}</strong></span>
-        ${initiator ? `<span>发起队别 ${html(initiator)}</span>` : ''}
+        ${initiator && !state.baseVersions ? `<span>发起队别 ${html(initiator)}</span>` : ''}
         ${canExport(applied.version) ? '' : '<span>仅供查看，正式导出需选择有效公示版或归档版</span>'}
     </div>`;
 }
@@ -132,7 +141,10 @@ function trendChart(trend) {
       ${rows.map((r,i) => `<g><title>${html(r.period_id)} · ${r.average_score} 分 · ${r.participant_count} 人</title>
         <circle cx="${x(i)}" cy="${y(values[i])}" r="4" stroke="#326bea" stroke-width="2.4" fill="white"/>
         <text x="${x(i)}" y="${y(values[i])-12}" text-anchor="middle" class="point">${r.average_score}</text>
-        <text x="${x(i)}" y="218" text-anchor="middle">${html(r.period_id.slice(5))}月</text></g>`).join('')}</svg>`;
+        <text x="${x(i)}" y="218" text-anchor="middle">${html(r.period_id.slice(5))}月</text></g>`).join('')}</svg>
+      <div class="trend-links" aria-label="按月份查看绩效明细">${rows.map(r => `<button type="button" class="quiet link"
+        data-trend-period="${html(r.period_id)}" data-trend-version="${html(r.version_id || '')}"
+        title="${html(r.period_id)} · ${html(r.participant_count)} 人">${html(r.period_id.slice(5))}月 ${html(r.average_score)}</button>`).join('')}</div>`;
 }
 function distribution(data) {
     let from = 0;
@@ -151,7 +163,8 @@ function stats(data) {
     const cards = items.map(([glyph, name, value, unit]) => `<div class="panel metric"><div><span>${name}</span>
         <strong>${value ?? '—'}<small>${value != null ? unit : ''}</small></strong></div><span class="symbol ${glyph}">${icon(glyph)}</span></div>`).join('');
     const counts = data.categories;
-    const categories = counts.map(c => `<div class="bar"><span>${label(c.category)}</span><div><i style="width:${c.count*100/counts[0].count}%"></i></div><b>${c.count}</b></div>`).join('');
+    const categories = counts.map(c => `<button class="bar quiet" type="button" data-category="${html(c.category)}">
+        <span>${label(c.category)}</span><span class="bar-track"><i style="width:${c.count*100/counts[0].count}%"></i></span><b>${c.count}</b></button>`).join('');
     const indicators = [['event','待审核事件',data.pending_events],['workflow','待处理申诉',data.pending_appeals],
         ['personnel','派驻人员',data.assigned_employee_count]].map(([service,name,count]) =>
         `<div>${name} <b>${count ?? '—'}</b><small>${count == null ? '暂无对应范围数据' : html(date(data.indicator_times[service]))}</small></div>`).join('');
@@ -229,6 +242,7 @@ function pick(id, key = state.periodKey) {
     state.periodKey = v?.period_key || key;
     state.pinned = !!v;
     state.version = v || null;
+    state.baseVersions = null;
     state.filter = {};
     state.source = null;
     state.page = 1;
@@ -248,6 +262,7 @@ async function loadContext() {
     const retained = versions.find(v => v.version_id === state.version?.version_id);
     state.pinned = state.pinned && !!retained;
     state.version = state.pinned || state.source ? retained : null;
+    state.baseVersions = null;
 }
 
 function scopeMessage(message) {
@@ -284,8 +299,11 @@ async function render(reload=false) {
             // A publication can change visibility without changing the version ID.
             // Use the metadata read with the rows, even for an explicitly pinned version.
             state.version = data.scope?.version ?? null;
+            if (!state.pinned && !state.baseVersions && Object.keys(data.scope?.base_versions || {}).length) {
+                state.baseVersions = data.scope.base_versions;
+            }
             if (state.version) {
-                const index = state.versions.findIndex(v => v.version_id === data.version_id);
+                const index = state.versions.findIndex(v => v.version_id === state.version.version_id);
                 if (index < 0) state.versions.unshift(state.version);
                 else state.versions[index] = state.version;
             }
@@ -431,31 +449,39 @@ function calculation() {
     modal.showModal();
 }
 
-document.addEventListener('change', event => {
+listen('change', event => {
     const {id,value} = event.target;
     if (id !== 'period' && id !== 'version') return;
     if (id === 'period') pick('', value);
     else pick(value);
     render();
 });
-document.addEventListener('submit', event => {
+listen('submit', event => {
     if (event.target.id !== 'filters') return;
     event.preventDefault();
     const next = Object.fromEntries([...new FormData(event.target)].map(([k,v]) => [k,v.trim()]).filter(([,v]) => v));
     if (!state.pinned && ['base_id','team_id','employee_id'].some(k => next[k] !== state.filter[k])) {
         state.version = null;
+        state.baseVersions = null;
     }
     state.filter = next;
     state.page = 1;
     render();
 });
-document.addEventListener('click', async event => {
+listen('click', async event => {
     const b = event.target.closest('button');
     if (!b) return;
     const d = b.dataset;
     if (d.nav) move(d.nav);
     if (d.grade) move('results',{...state.filter,grade:d.grade});
     if (d.group) move('rankings',{...state.filter,group_code:d.group,base_id:d.base});
+    if (d.category) move('results',{...state.filter,event_category:d.category});
+    if (d.trendPeriod) {
+        const currentFilter = {...state.filter};
+        const version = state.versions.some(v => v.version_id === d.trendVersion) ? d.trendVersion : '';
+        pick(version, d.trendPeriod);
+        move('results',currentFilter);
+    }
     if (d.result) {
         // A task can finish just after the version selector has loaded.
         if (!state.versions.some(v => v.version_id === d.result)) {
@@ -481,7 +507,10 @@ document.addEventListener('click', async event => {
         case 'reload': render(true); break;
         case 'back': Object.assign(state,state.history.pop()); render(); break;
         case 'reset':
-            if (!state.pinned) state.version = null;
+            if (!state.pinned) {
+                state.version = null;
+                state.baseVersions = null;
+            }
             move(state.view,{});
             break;
         case 'export':
@@ -497,3 +526,11 @@ document.addEventListener('click', async event => {
     }
 });
 render();
+return () => {
+    listeners.abort();
+    refreshId++;
+    clearTimeout(timer);
+    clearTimeout(toastTimer);
+    modal.close();
+};
+}

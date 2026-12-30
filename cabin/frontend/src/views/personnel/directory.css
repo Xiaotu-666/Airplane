@@ -13,7 +13,12 @@ button,summary{color:#165a98;cursor:pointer}
 button:hover,aside button:hover{background:#eaf4ff}
 button:disabled{opacity:.55;cursor:default}
 .primary{background:#1362a7;color:white;border-color:#1362a7}.primary:hover{background:#134f85}
-aside h3{margin-top:0}aside button{display:block;border:none;padding:5px 8px;text-align:left}
+.org-tree button{display:block;border:none;padding:5px 8px;text-align:left}
+.org-tree>summary{margin-bottom:12px}.org-tree:not([open]){align-self:start}
+.directory-tabs{margin-block:16px}
+.directory-embedded>div.bar{margin-bottom:14px}
+.directory-embedded>div.bar h1{margin-block:0;font-weight:650}
+.directory-embedded .layout{align-items:start;grid-template-columns:minmax(165px,210px) minmax(0,1fr)}
 details button{margin-left:12px;font-size:13px}summary{font-weight:bold;padding:6px}
 .scroll{overflow:auto;margin-top:16px}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left}
 th,td{border-bottom:1px solid #eef1f5;padding:10px}
@@ -24,4 +29,4 @@ label{display:grid;gap:4px;margin:12px 0}
 dialog::backdrop{background:#10294570}dialog{color:inherit}
 .error{color:#a72d22;background:#fff1ec;padding:12px;overflow-wrap:anywhere}
 main>.error{position:fixed;top:8px;right:3%;max-width:90%}
-@media(max-width:880px){.layout{grid-template-columns:1fr}aside{max-height:200px;overflow:auto}.card{padding:12px}}
+@media(max-width:880px){.layout,.directory-embedded .layout{grid-template-columns:minmax(0,1fr)}.org-tree{max-height:200px;overflow:auto}.card{padding:12px}}

@@ -42,8 +42,12 @@ jobs:
           docker compose --env-file .env.team.local config --quiet
           docker compose --env-file .env.team.local build gateway
           docker compose --env-file .env.team.local up -d --wait --wait-timeout 210
-      - name: Verify gateway, real sources, correction and performance
+      - name: Calculate the version-one results and compare the entire baseline
         run: python3 tests/team_acceptance.py
+      - name: Load and verify mapped historical publications and appeals
+        run: |
+          CABIN_WORKFLOW_SEED_DIR=/seed docker compose --env-file .env.team.local up -d --no-deps --force-recreate --wait --wait-timeout 90 workflow
+          python3 tests/team_acceptance.py --phase verify
       - name: Verify event dependency failure and recovery
         run: |
           docker compose --env-file .env.team.local stop event

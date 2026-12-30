@@ -146,6 +146,10 @@ public class ReviewService {
         String operation = "review-final:" + versionId;
         Map<String, Object> replay = store.replay(actor, operation, key, body);
         if (replay != null) return replay;
+        Map<String, Object> candidate = perf.candidate(versionId, actor.traceId());
+        if (actor.id().equals(text(candidate, "operator_id"))) {
+            throw new ApiError(403, "SEPARATION_OF_DUTIES", "终审主体不得是提交核算的人员");
+        }
         perf.verify(versionId, actor.traceId());
         return store.write(actor, operation, key, body, () -> {
             Map<String, Object> review = store.optional("SELECT * FROM workflow_review WHERE version_id=?", versionId);

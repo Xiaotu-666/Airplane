@@ -19,6 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/internal/v1/review-candidates")
 public class WorkflowReviewController {
+    private static final String CANDIDATE = """
+            SELECT v.*, t.operator_id FROM result_version v JOIN calc_task t ON t.task_id=v.task_id
+            """;
     private final JdbcTemplate db;
 
     public WorkflowReviewController(JdbcTemplate db) {
@@ -28,7 +31,7 @@ public class WorkflowReviewController {
     @GetMapping
     public Map<String, Object> list(@RequestParam(name = "period_id", defaultValue = "") String period,
                                     @RequestParam(name = "active_only", defaultValue = "false") boolean activeOnly) {
-        StringBuilder sql = new StringBuilder("SELECT * FROM result_version WHERE 1=1");
+        StringBuilder sql = new StringBuilder(CANDIDATE).append(" WHERE 1=1");
         List<Object> args = new ArrayList<>();
         if (!period.isBlank()) {
             sql.append(" AND period_key=?");
@@ -49,17 +52,21 @@ public class WorkflowReviewController {
 
     @GetMapping("/{versionId}")
     public Map<String, Object> one(@PathVariable String versionId) {
-        List<Map<String, Object>> found = db.query("SELECT * FROM result_version WHERE version_id=?",
+        List<Map<String, Object>> found = db.query(CANDIDATE + " WHERE v.version_id=?",
                 (rs, n) -> row(rs), versionId);
         if (found.isEmpty()) throw new CalculationException(404, "VERSION_NOT_FOUND", "绩效结果版本不存在");
         Map<String, Object> item = found.getFirst();
         item.put("teams", teams(versionId));
+        item.put("base_ids", db.queryForList("""
+                SELECT DISTINCT base_id FROM result_detail WHERE version_id=? ORDER BY base_id
+                """, String.class, versionId));
         return item;
     }
 
     private Map<String, Object> row(java.sql.ResultSet rs) throws java.sql.SQLException {
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("version_id", rs.getString("version_id"));
+        item.put("operator_id", rs.getString("operator_id"));
         item.put("period_id", rs.getString("period_key"));
         item.put("scope_type", rs.getString("scope_type"));
         item.put("scope_id", rs.getString("scope_id"));

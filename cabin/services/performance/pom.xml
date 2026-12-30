@@ -68,10 +68,12 @@
             <resource>
                 <directory>../../frontend/src/views/performance</directory>
                 <targetPath>static/performance</targetPath>
+                <excludes><exclude>*.vue</exclude><exclude>*.d.ts</exclude></excludes>
             </resource>
             <resource>
                 <directory>../../frontend/src/api/performance</directory>
                 <targetPath>static/performance/api</targetPath>
+                <excludes><exclude>*.d.ts</exclude></excludes>
             </resource>
         </resources>
         <plugins>

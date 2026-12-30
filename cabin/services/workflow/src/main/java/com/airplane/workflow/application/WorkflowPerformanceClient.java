@@ -41,9 +41,15 @@ public class WorkflowPerformanceClient {
         return call("POST", "/internal/v1/result-versions/" + Remote.encode(versionId) + "/verify", null, trace);
     }
 
-    public void recordPublication(String versionId, String publicationId, String status, int revision, String trace) {
+    public List<Map<String, Object>> publicationInputs(String versionId, String trace) {
+        return items(get("/internal/v1/result-versions/" + Remote.encode(versionId) + "/publication-inputs", trace));
+    }
+
+    public void recordPublication(String versionId, String publicationId, String status, int revision,
+                                  long startMs, long sequenceNo, String trace) {
         call("PUT", "/internal/v1/result-versions/" + Remote.encode(versionId) + "/publication",
-                map("publication_id", publicationId, "status", status, "version", revision), trace);
+                map("publication_id", publicationId, "status", status, "version", revision,
+                        "start_ms", startMs, "sequence_no", sequenceNo), trace);
     }
 
     public Optional<Map<String, Object>> employeeResult(String versionId, String employeeId, String trace) {

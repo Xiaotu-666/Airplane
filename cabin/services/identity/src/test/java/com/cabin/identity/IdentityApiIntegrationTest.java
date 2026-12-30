@@ -32,7 +32,8 @@ import tools.jackson.databind.ObjectMapper;
         "cabin.identity.token-ttl-seconds=3600",
         "cabin.tokens.gateway=gw-test-token",
         "cabin.tokens.workflow=wf-test-token",
-        "cabin.tokens.event=evt-test-token"
+        "cabin.tokens.event=evt-test-token",
+        "cabin.tokens.personnel=personnel-test-token"
 })
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class IdentityApiIntegrationTest {
@@ -138,7 +139,11 @@ class IdentityApiIntegrationTest {
     @Test
     @Order(2)
     void internalIdentityContractsMatchPersonnelEventAndGateway() {
-        Reply session = call("GET", "/internal/v1/session", assistantToken, null, null);
+        assertEquals(401, call("GET", "/internal/v1/session", assistantToken, null, null).status());
+        assertEquals(403, call("GET", "/internal/v1/session", assistantToken, null, null,
+                Map.of("X-Internal-Token", "evt-test-token")).status());
+        var personnel = Map.of("X-Internal-Token", "personnel-test-token");
+        Reply session = call("GET", "/internal/v1/session", assistantToken, null, null, personnel);
         assertEquals(200, session.status());
         assertEquals("U-TA-01-01", session.str("subject_id"));
         assertEquals("TEAM_ASSISTANT", session.str("role"));
@@ -146,10 +151,10 @@ class IdentityApiIntegrationTest {
         assertEquals("TEAM-01-01", session.str("team_id"));
         assertNull(session.body().get("employee_id"));
 
-        Reply own = call("GET", "/internal/v1/session", employeeToken, null, null);
+        Reply own = call("GET", "/internal/v1/session", employeeToken, null, null, personnel);
         assertEquals("SELF", own.str("scope"));
         assertEquals("SIM-E0001", own.str("employee_id"));
-        assertEquals(401, call("GET", "/internal/v1/session", "cbn_not-a-session", null, null).status());
+        assertEquals(401, call("GET", "/internal/v1/session", "cbn_not-a-session", null, null, personnel).status());
 
         Map<String, Object> asked = Map.of("token", employeeToken);
         assertEquals(401, call("POST", "/internal/v1/auth/introspect", null, asked, null).status());

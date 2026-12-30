@@ -11,7 +11,10 @@ public class AppealService {
     private final SqlStore store;
     private final Remote remote;
     private final Clock clock;
-    public AppealService(SqlStore store,Remote remote,Clock clock) { this.store=store;this.remote=remote;this.clock=clock; }
+    private final PublicationCoverage coverage;
+    public AppealService(SqlStore store,Remote remote,Clock clock,PublicationCoverage coverage) {
+        this.store=store;this.remote=remote;this.clock=clock;this.coverage=coverage;
+    }
 
     Map<String,Object> publication(String id) { return store.one("SELECT * FROM publications WHERE publication_id=?",id); }
     Map<String,Object> stored(String id) { return store.one("SELECT * FROM appeals WHERE appeal_id=?",id); }
@@ -64,6 +67,9 @@ public class AppealService {
         return store.write(a,"appeal-create",key,body,()->{
             Map<String,Object> locked=store.one("SELECT * FROM publications WHERE publication_id=? FOR UPDATE",publicationId);
             if(!open(locked,clock.instant())) throw ApiError.conflict("PUBLICATION_CLOSED","不在公示申诉窗口");
+            if(!coverage.isCurrent(locked,required(result,"base_id"))) {
+                throw ApiError.conflict("PUBLICATION_CLOSED","本人所在基地已有新版公示");
+            }
             version(body,integer(locked,"version"));
             if(!text(locked,"version_id").equals(text(result,"version_id"))) throw ApiError.conflict("VERSION_CONFLICT","对应公示已变化");
             String active=hash(List.of(publicationId,a.employeeId()));

@@ -58,3 +58,7 @@ CREATE TABLE IF NOT EXISTS workflow_d_seed (
  file_hash VARCHAR(64) NOT NULL,
  loaded_at VARCHAR(40) NOT NULL
 );
+CREATE TABLE IF NOT EXISTS appeal_command_origin (
+ command_id VARCHAR(100) PRIMARY KEY,
+ version_id VARCHAR(100) NOT NULL
+);

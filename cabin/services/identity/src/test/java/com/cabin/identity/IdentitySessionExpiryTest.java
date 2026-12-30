@@ -23,7 +23,8 @@ import tools.jackson.databind.ObjectMapper;
         "spring.datasource.password=",
         "cabin.identity.bootstrap-password=TestPassw0rd!",
         "cabin.identity.token-ttl-seconds=1",
-        "cabin.tokens.gateway=gw-test-token"
+        "cabin.tokens.gateway=gw-test-token",
+        "cabin.tokens.personnel=personnel-test-token"
 })
 class IdentitySessionExpiryTest {
     @DynamicPropertySource
@@ -51,6 +52,7 @@ class IdentitySessionExpiryTest {
                 .header("Authorization", "Bearer " + token).GET().build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(401, me.statusCode());
         HttpResponse<String> internal = http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/internal/v1/session"))
+                .header("X-Internal-Token", "personnel-test-token")
                 .header("Authorization", "Bearer " + token).GET().build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(401, internal.statusCode());
     }

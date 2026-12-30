@@ -12,8 +12,17 @@ import static com.airplane.technical.Values.*;
 public class AppealSeed implements CommandLineRunner {
     private final SqlStore store;
     private final Remote remote;
+    private final WorkflowPerformanceClient performance;
+    private final PublicationCoverage coverage;
     private final Environment env;
-    public AppealSeed(SqlStore store,Remote remote,Environment env) { this.store=store;this.remote=remote;this.env=env; }
+    public AppealSeed(SqlStore store, Remote remote, WorkflowPerformanceClient performance,
+                      PublicationCoverage coverage, Environment env) {
+        this.store = store;
+        this.remote = remote;
+        this.performance = performance;
+        this.coverage = coverage;
+        this.env = env;
+    }
 
     @Override public void run(String... args) throws Exception {
         String path=env.getProperty("cabin.seed.dir","");
@@ -23,11 +32,7 @@ public class AppealSeed implements CommandLineRunner {
         byte[] appeals=Files.readAllBytes(dir.resolve("appeals.csv"));
         byte[] employees=Files.readAllBytes(dir.resolve("employees.csv"));
         String hash=hash(List.of(bytesHash(pubs),bytesHash(appeals),bytesHash(employees)));
-        Map<String,Object> existing=store.optional("SELECT file_hash FROM workflow_d_seed WHERE seed_name='CABIN-1.1'");
-        if(existing!=null) {
-            if(!hash.equals(text(existing,"file_hash"))) throw new IllegalStateException("Seed mismatch");
-            return;
-        }
+        if (alreadyLoaded(hash)) return;
         Map<String,Map<String,Object>> people=new HashMap<>();
         CsvFiles.parse(employees,10000).forEach(row->people.put(text(row.fields(),"employee_id"),row.fields()));
         List<Map<String,Object>> publications=new ArrayList<>();
@@ -38,14 +43,24 @@ public class AppealSeed implements CommandLineRunner {
                 Remote.encode(text(p,"period_id"))+"&scope_type="+Remote.encode(text(p,"scope_type"))+"&scope_id="+
                 Remote.encode(text(p,"scope_id"))+"&result_version="+Remote.encode(text(p,"result_version")),trace);
             p.put("version_id",identifier(version,"version_id"));
+            p.put("candidate", performance.candidate(text(p,"version_id"), trace));
             publications.add(p);
         }
         store.atomic(()->{
+            if (alreadyLoaded(hash)) return null;
             if(store.db.queryForObject("SELECT COUNT(*) FROM appeals",Integer.class)!=0 || store.db.queryForObject("SELECT COUNT(*) FROM publications",Integer.class)!=0)
                 throw new IllegalStateException("History initialization requires empty workflow publication and appeal tables");
             for(Map<String,Object> p:publications) {
-                store.db.update("INSERT INTO publications VALUES(?,?,?,?,?,?,?,?,?,?,?)",text(p,"publication_id"),text(p,"period_id"),
-                    text(p,"scope_type"),text(p,"scope_id"),integer(p,"result_version"),text(p,"version_id"),text(p,"status"),text(p,"start_at"),text(p,"end_at"),text(p,"approved_by"),1);
+                String publicationId = identifier(p, "publication_id");
+                String versionId = identifier(p, "version_id");
+                String status = choice(p, "status", "PUBLICIZED", "FINALIZED");
+                store.db.update("""
+                        INSERT INTO publications(publication_id,period_id,scope_type,scope_id,result_version,version_id,
+                            status,start_at,end_at,approved_by,version) VALUES(?,?,?,?,?,?,?,?,?,?,1)
+                        """, publicationId, text(p,"period_id"), text(p,"scope_type"), text(p,"scope_id"),
+                        integer(p,"result_version"), versionId, status, text(p,"start_at"), text(p,"end_at"), text(p,"approved_by"));
+                coverage.schedule(publicationId, text(p,"scope_type"), text(p,"scope_id"), text(p,"start_at"),
+                        nested(p,"candidate"), trace);
             }
             for(CsvFiles.Row row:CsvFiles.parse(appeals,10000)) {
                 Map<String,Object> r=row.fields(), p=people.get(text(r,"employee_id"));
@@ -62,5 +77,12 @@ public class AppealSeed implements CommandLineRunner {
             store.db.update("INSERT INTO workflow_d_seed VALUES(?,?,?)","CABIN-1.1",hash,store.now());
             return null;
         });
+    }
+
+    private boolean alreadyLoaded(String hash) {
+        Map<String,Object> existing = store.optional("SELECT file_hash FROM workflow_d_seed WHERE seed_name='CABIN-1.1'");
+        if (existing == null) return false;
+        if (!hash.equals(text(existing, "file_hash"))) throw new IllegalStateException("Seed mismatch");
+        return true;
     }
 }

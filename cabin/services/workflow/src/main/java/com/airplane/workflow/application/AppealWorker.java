@@ -14,8 +14,9 @@ public class AppealWorker {
     private final SqlStore store;
     private final Remote remote;
     private final AppealService appeals;
-    public AppealWorker(SqlStore store,Remote remote,AppealService appeals) {
-        this.store=store;this.remote=remote;this.appeals=appeals;
+    private final PublicationCoverage coverage;
+    public AppealWorker(SqlStore store,Remote remote,AppealService appeals,PublicationCoverage coverage) {
+        this.store=store;this.remote=remote;this.appeals=appeals;this.coverage=coverage;
     }
 
     @Scheduled(fixedDelayString="${cabin.appeals.poll-ms:3000}")
@@ -51,7 +52,7 @@ public class AppealWorker {
             if(!"CORRECTION_PENDING".equals(text(current,"status"))) return null;
             Map<String,Object> original=appeals.publication(text(current,"publication_id"));
             // Preserve the scope of any formal publication that a correction affects.
-            Set<List<String>> targets=new LinkedHashSet<>();
+            Map<List<String>, String> targets=new LinkedHashMap<>();
             String oldPeriod=period(required(correction,"old_period_id")).toString();
             String newPeriod=period(required(correction,"new_period_id")).toString();
             String oldBase=identifier(correction,"old_base_id"),newBase=identifier(correction,"new_base_id");
@@ -60,10 +61,12 @@ public class AppealWorker {
                 throw ApiError.conflict("INVALID_CORRECTION","来源原月份或基地与申诉公示不符");
             target(targets,original,oldPeriod,oldBase);
             target(targets,original,newPeriod,newBase);
-            for(List<String> target:targets) {
+            for(List<String> target:targets.keySet()) {
                 String command="RC-"+hash(List.of(id,revision,target)).substring(0,40);
                 store.db.update("INSERT INTO appeal_commands(command_id,appeal_id,period_id,scope_type,scope_id,revision_id,state,attempt) VALUES(?,?,?,?,?,?,?,?)",
                     command,id,target.get(0),target.get(1),target.get(2),revision,"PENDING",1);
+                store.db.update("INSERT INTO appeal_command_origin(command_id,version_id) VALUES(?,?)",
+                    command, targets.get(target));
             }
             store.db.update("UPDATE appeals SET status='RECALC_PENDING',revision_id=?,version=version+1 WHERE appeal_id=?",revision,id);
             store.audit(Actor.internal("workflow",trace),"APPEAL",id,"CORRECTION_EFFECTIVE",integer(current,"version"),integer(current,"version")+1,current);
@@ -71,20 +74,20 @@ public class AppealWorker {
         });
     }
 
-    private void target(Set<List<String>> targets,Map<String,Object> original,String period,String base) {
+    private void target(Map<List<String>,String> targets,Map<String,Object> original,String period,String base) {
         period(period);
-        if(period.equals(text(original,"period_id"))) {
-            targets.add(List.of(period,text(original,"scope_type"),text(original,"scope_id")));
-            if("BASE".equals(text(original,"scope_type"))&&!base.equals(text(original,"scope_id"))) addTarget(targets,period,base);
-        } else addTarget(targets,period,base);
+        if(period.equals(text(original,"period_id")) && coverage.isCurrent(original,base)) {
+            targets.put(List.of(period,text(original,"scope_type"),text(original,"scope_id")), text(original,"version_id"));
+        } else addTarget(targets,original,period,base);
     }
 
-    private void addTarget(Set<List<String>> targets,String period,String base) {
-        Map<String,Object> current=store.optional("""
-            SELECT scope_type,scope_id FROM publications WHERE period_id=? AND status IN ('PUBLICIZED','FINALIZED')
-             AND (scope_type='ALL' OR (scope_type='BASE' AND scope_id=?)) ORDER BY start_at DESC,publication_id DESC LIMIT 1
-            """,period,base);
-        targets.add(current==null?List.of(period,"BASE",base):List.of(period,text(current,"scope_type"),text(current,"scope_id")));
+    private void addTarget(Map<List<String>,String> targets,Map<String,Object> original,String period,String base) {
+        Map<String,Object> current=coverage.current(period,base);
+        if (current == null) {
+            targets.putIfAbsent(List.of(period,"BASE",base),text(original,"version_id"));
+        } else {
+            targets.putIfAbsent(List.of(period,text(current,"scope_type"),text(current,"scope_id")),text(current,"version_id"));
+        }
     }
 
     private void advanceCommands(Map<String,Object> appeal) {
@@ -106,10 +109,12 @@ public class AppealWorker {
         String cid=text(command,"command_id"),state=text(command,"state");
         if(state.equals("PENDING")) {
             int attempt=integer(command,"attempt");
+            var origin = store.optional("SELECT version_id FROM appeal_command_origin WHERE command_id=?", cid);
+            String originId = origin == null ? text(appeal,"target_version_id") : text(origin,"version_id");
             Map<String,Object> task=remote.post("performance","/internal/v1/correction-calculations",
                 map("appeal_id",id,"revision_id",text(command,"revision_id"),"period_id",text(command,"period_id"),
                     "scope_type",text(command,"scope_type"),"scope_id",text(command,"scope_id"),
-                    "rule_set_version","CABIN-1.1","original_version_id",text(appeal,"target_version_id")),
+                    "rule_set_version","CABIN-1.1","original_version_id",originId),
                 cid+"-"+attempt,trace);
             store.atomic(()->{
                 store.db.update("UPDATE appeal_commands SET state='SENT',task_id=?,last_error=NULL WHERE command_id=? AND state='PENDING' AND attempt=?",
@@ -129,8 +134,9 @@ public class AppealWorker {
             }
         } else if(state.equals("CALCULATED")) {
             Map<String,Object> pub=store.optional("""
-                SELECT publication_id FROM publications WHERE period_id=? AND scope_type=? AND scope_id=? AND version_id=?
-                 AND status IN ('PUBLICIZED','FINALIZED','SUPERSEDED')
+                SELECT p.publication_id FROM publications p JOIN publication_effect e ON e.publication_id=p.publication_id
+                WHERE p.period_id=? AND p.scope_type=? AND p.scope_id=? AND p.version_id=? AND e.activated=TRUE
+                 AND p.status IN ('PUBLICIZED','FINALIZED','SUPERSEDED')
                 """,text(command,"period_id"),text(command,"scope_type"),text(command,"scope_id"),text(command,"version_id"));
             if(pub!=null) store.db.update("UPDATE appeal_commands SET state='PUBLICIZED',new_publication_id=? WHERE command_id=? AND state='CALCULATED'",
                 text(pub,"publication_id"),cid);

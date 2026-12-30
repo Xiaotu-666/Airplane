@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.security.Principal;
+import static com.cabin.performance.application.GatewayScope.operator;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,37 +39,37 @@ public class CalculationController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     public Task monthly(Principal principal, @RequestHeader("Idempotency-Key") String key,
                         @RequestBody MonthlyRequest body, HttpServletRequest request) {
-        return service.submitMonthly(principal.getName(), key, traceId(request), body);
+        return service.submitMonthly(operator(principal), key, traceId(request), body);
     }
 
     @GetMapping("/calculations/aggregate-inputs")
     public List<ResultAccess.Version> aggregateInputs(Principal principal, @RequestParam("cycle_id") String cycle,
                                                       @RequestParam("scope_type") String type,
                                                       @RequestParam("scope_id") String scope) {
-        return service.aggregateInputs(principal.getName(), cycle, type, scope);
+        return service.aggregateInputs(operator(principal), cycle, type, scope);
     }
 
     @PostMapping("/calculations/aggregate")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public Task aggregate(Principal principal, @RequestHeader("Idempotency-Key") String key,
                           @RequestBody AggregateRequest body, HttpServletRequest request) {
-        return service.submitAggregate(principal.getName(), key, traceId(request), body);
+        return service.submitAggregate(operator(principal), key, traceId(request), body);
     }
 
     @GetMapping("/calculations/{taskId}")
     public Task task(Principal principal, @PathVariable String taskId) {
-        return service.task(principal.getName(), taskId);
+        return service.task(operator(principal), taskId);
     }
 
     @GetMapping("/result-versions/{versionId}")
     public Version version(Principal principal, @PathVariable String versionId) {
-        return service.version(principal.getName(), versionId);
+        return service.version(operator(principal), versionId);
     }
 
     @GetMapping("/result-versions/{versionId}/employees/{employeeId}")
     public VersionLifecycle.EmployeeResult employee(Principal principal, @PathVariable String versionId,
                                                    @PathVariable String employeeId) {
-        return versions.employee(versionId, employeeId, principal.getName());
+        return versions.employee(versionId, employeeId, operator(principal));
     }
 
     static String traceId(HttpServletRequest request) {

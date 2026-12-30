@@ -28,6 +28,7 @@ public class PersonnelSecurity {
             @Value("${CABIN_TOKEN_PERFORMANCE:}") String performanceToken,
             @Value("${CABIN_TOKEN_WORKFLOW:}") String workflowToken,
             @Value("${CABIN_TOKEN_EVENT:}") String eventToken,
+            @Value("${CABIN_TOKEN_PERSONNEL:}") String personnelToken,
             @Value("${PERSONNEL_IDENTITY_URL:}") String url) throws Exception {
         var factory=new JdkClientHttpRequestFactory(HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(2)).build());
@@ -73,7 +74,7 @@ public class PersonnelSecurity {
                                 workflow?"WORKFLOW":event?"REFERENCE_READ":"SNAPSHOT_READ"))));
                 } else if (req.getServletPath().startsWith("/api/")) {
                     try {
-                        Actor actor=authenticate(client,url,req.getHeader("Authorization"),trace);
+                        Actor actor=authenticate(client,url,req.getHeader("Authorization"),trace,personnelToken);
                         boolean importing=req.getServletPath().startsWith("/api/v1/imports/");
                         boolean assigning=req.getServletPath().equals("/api/v1/assignments")
                             || req.getServletPath().startsWith("/api/v1/assignments/");
@@ -120,14 +121,14 @@ public class PersonnelSecurity {
             .addFilterBefore(filter,AnonymousAuthenticationFilter.class).build();
     }
 
-    private static Actor authenticate(RestClient client,String url,String header,String trace) {
+    private static Actor authenticate(RestClient client,String url,String header,String trace,String personnelToken) {
         var unauthorized=new Problem(401,"UNAUTHORIZED","请先登录或更新令牌");
         var unavailable=new Problem(503,"DEPENDENCY_UNAVAILABLE","身份服务未配置或暂时不可用");
         if (header==null || !header.matches("(?i)Bearer [^\\s]{1,8192}")) throw unauthorized;
         if (url.isBlank()) throw unavailable;
         try {
             Actor actor=client.get().uri(URI.create(url)).header("Authorization",header)
-                .header("X-Trace-Id",trace).retrieve().body(Actor.class);
+                .header("X-Internal-Token",personnelToken).header("X-Trace-Id",trace).retrieve().body(Actor.class);
             if (actor==null) throw unavailable;
             actor.check();
             return actor;

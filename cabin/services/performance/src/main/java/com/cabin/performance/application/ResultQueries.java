@@ -95,13 +95,13 @@ public class ResultQueries {
         args.put("offset", page.offset());
         long count = named.queryForObject("SELECT COUNT(*)" + from, args, Long.class);
         var rows = named.query("SELECT d.*" + from + ORDER + " LIMIT :limit OFFSET :offset", args,
-                (rs, n) -> row(rs, s.version()));
-        return new Page<>(rows, page.page(), page.size(), count, s.version().versionId(), s.scope());
+                (rs, n) -> row(rs, s.forBase(rs.getString("base_id"))));
+        return new Page<>(rows, page.page(), page.size(), count, s.singleVersionId(), s.scope());
     }
 
     void each(Selection s, Consumer<Result> consume) {
         named.query("SELECT d.* FROM result_detail d WHERE " + s.where() + ORDER, s.args(),
-                (org.springframework.jdbc.core.RowCallbackHandler) rs -> consume.accept(row(rs, s.version())));
+                (org.springframework.jdbc.core.RowCallbackHandler) rs -> consume.accept(row(rs, s.forBase(rs.getString("base_id")))));
     }
 
     public record Period(String periodId, String ruleSetVersion) {}

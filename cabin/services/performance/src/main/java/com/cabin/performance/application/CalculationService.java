@@ -196,12 +196,12 @@ public class CalculationService {
                 }
             } else if (request instanceof CorrectionRequest correction) {
                 validatePeriod(period, correction.ruleSetVersion());
-                originalId = correction.originalVersionId();
                 // A moved event can affect a second month or base, with the same original publication.
                 if (jdbc.queryForList("SELECT version_id FROM input_manifest WHERE version_id=?",
-                        String.class, originalId).isEmpty()) {
+                        String.class, correction.originalVersionId()).isEmpty()) {
                     throw invalid("INVALID_ORIGINAL_VERSION", "找不到申诉对应的原月度版本");
                 }
+                originalId = correctionOwnerVersion(correction.originalVersionId());
             }
             RebuildRequest rebuild = request instanceof RebuildRequest r ? r : null;
             String team = rebuild != null ? rebuild.teamId() : "TEAM".equals(scopeType) ? scopeId : null;
@@ -216,6 +216,22 @@ public class CalculationService {
             audit(taskId, "SUBMITTED");
         }
         return lookupTask(operator, taskId, false);
+    }
+
+    private String correctionOwnerVersion(String original) {
+        // Keep the immediate target in request_json. Resolve its original applicant for subsequent
+        // corrections, including chains created before this version flattened the owner reference.
+        return jdbc.queryForObject("""
+                WITH RECURSIVE lineage AS (
+                    SELECT v.version_id,t.original_version_id FROM result_version v
+                    JOIN calc_task t ON t.task_id=v.task_id WHERE v.version_id=?
+                    UNION ALL
+                    SELECT v.version_id,t.original_version_id FROM lineage l
+                    JOIN result_version v ON v.version_id=l.original_version_id
+                    JOIN calc_task t ON t.task_id=v.task_id
+                )
+                SELECT version_id FROM lineage WHERE original_version_id IS NULL
+                """, String.class, original);
     }
 
     private void validatePeriod(String period, String ruleSet) {

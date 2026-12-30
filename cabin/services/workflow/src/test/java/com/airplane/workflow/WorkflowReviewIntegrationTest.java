@@ -460,6 +460,11 @@ class WorkflowReviewIntegrationTest {
                         send(exchange, 200, version);
                         return;
                     }
+                    if (rest.length == 2 && rest[1].equals("publication-inputs")) {
+                        // This fixture has no external source snapshots. The team test exercises both guards.
+                        send(exchange, 200, Map.of("items", List.of()));
+                        return;
+                    }
                     if (rest.length == 2 && rest[1].equals("publication") && method.equals("PUT")) {
                         notifications.add(id + "|" + body.get("publication_id") + "|" + body.get("status") + "|" + body.get("version"));
                         exchange.sendResponseHeaders(204, -1);

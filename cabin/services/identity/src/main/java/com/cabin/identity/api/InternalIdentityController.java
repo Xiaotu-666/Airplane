@@ -33,9 +33,11 @@ public class InternalIdentityController {
         this.audits = audits;
     }
 
-    /** Compatibility with the personnel service's session lookup (Bearer user token, no service token). */
+    /** Personnel exchanges a user token only after authenticating its own service identity. */
     @GetMapping("/session")
-    public Map<String, Object> session(@RequestHeader(value = "Authorization", required = false) String header) {
+    public Map<String, Object> session(@RequestHeader(value = "Authorization", required = false) String header,
+                                       @RequestHeader(value = "X-Internal-Token", required = false) String serviceToken) {
+        authenticateService(serviceToken == null ? null : "Bearer " + serviceToken, "personnel");
         IdentityActor actor = auth.authenticate(AuthService.bearerToken(header));
         if (actor == null) throw IdentityException.unauthorized("请先登录或更新令牌");
         Map<String, Object> result = new LinkedHashMap<>();

@@ -80,4 +80,9 @@ public class InternalCalculationController {
     public Version verify(@PathVariable String versionId, HttpServletRequest request) {
         return versions.verify(versionId, CalculationController.traceId(request));
     }
+
+    @GetMapping("/result-versions/{versionId}/publication-inputs")
+    public Map<String, Object> publicationInputs(@PathVariable String versionId) {
+        return Map.of("items", versions.publicationInputs(versionId));
+    }
 }

@@ -1,25 +1,15 @@
-// The same assets also run on the standalone performance service.
-const context = new URL('../', location.href);
-const embedded = new URLSearchParams(location.search).get('embedded') === '1';
-export const workspaceRole = embedded ? readWorkspaceRole() : null;
-
-function readWorkspaceRole() {
-    try {
-        return JSON.parse(sessionStorage.getItem('cabin.user') || 'null')?.role_code || '';
-    } catch {
-        return '';
-    }
-}
+export function createPerformanceClient({workspaceRole = null, accessToken} = {}) {
+const context = new URL('/', location.href);
 
 function fetchPerformance(url, options = {}) {
     const headers = new Headers(options.headers);
-    if (embedded) {
-        const token = sessionStorage.getItem('cabin.access_token');
+    if (accessToken) {
+        const token = accessToken();
         if (token) headers.set('Authorization', 'Bearer ' + token);
     }
     return fetch(url, { ...options, headers, cache: 'no-store' });
 }
-export async function request(path, params = {}, body, key) {
+async function request(path, params = {}, body, key) {
     const url = new URL('api/v1/' + path, context);
     for (const [k, v] of Object.entries(params)) {
         if (v !== '' && v != null) url.searchParams.set(k, v);
@@ -41,7 +31,7 @@ export async function request(path, params = {}, body, key) {
     return data;
 }
 
-export async function exportResults(filters) {
+async function exportResults(filters) {
     const response = await request('exports/results', {}, { format: 'CSV', filters });
     const task = await request('export-tasks/' + encodeURIComponent(response.task_id));
     if (!task.download_url || task.status !== 'SUCCEEDED') throw new Error('暂时无法下载，请稍后再试');
@@ -57,4 +47,6 @@ export async function exportResults(filters) {
     anchor.download = 'performance-' + task.version_id + '.csv';
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(anchor.href), 30000);
+}
+return {request, exportResults, workspaceRole};
 }

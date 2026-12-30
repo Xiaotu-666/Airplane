@@ -7,6 +7,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -60,7 +62,7 @@ public class Dashboard {
                 FROM result_detail d WHERE d.total_score IS NOT NULL AND
                 """ + where + " GROUP BY d.base_id,d.group_code ORDER BY d.base_id,d.group_code",
                 args, (rs, n) -> new Group(rs.getString(1), rs.getString(2), rs.getInt(3), points(rs.getBigDecimal(4))));
-        var trend = version.monthly() ? monthlyTrend(operator, selected) : cycleTrend(selected);
+        var trend = version.monthly() ? monthlyTrend(operator, selected, filters) : cycleTrend(selected);
         String source = version.monthly()
                 ? " JOIN result_source s ON s.version_id=d.version_id AND s.employee_id=d.employee_id "
                 : """
@@ -82,7 +84,7 @@ public class Dashboard {
                        COUNT(IF(d.grade='B',1,NULL)),COUNT(IF(d.grade='C',1,NULL)),
                        COUNT(IF(d.grade='D',1,NULL)),COUNT(IF(d.grade='E',1,NULL))
                 FROM result_detail d WHERE
-                """ + where, args, (rs, n) -> new Statistics(version.versionId(), Instant.now(),
+                """ + where, args, (rs, n) -> new Statistics(selected.singleVersionId(), Instant.now(),
                 rs.getInt(1), rs.getInt(2), points(rs.getBigDecimal(3)), points(rs.getBigDecimal(4)),
                 points(rs.getBigDecimal(5)), Map.of("A", rs.getInt(6), "B", rs.getInt(7), "C", rs.getInt(8),
                 "D", rs.getInt(9), "E", rs.getInt(10)), groups, trend, categories,
@@ -100,8 +102,24 @@ public class Dashboard {
     }
 
     // A published result compares only with official months. Preview months may use earlier publications.
-    private List<Trend> monthlyTrend(String operator, Selection s) {
+    private List<Trend> monthlyTrend(String operator, Selection s, Map<String, String> filters) {
         Version v = s.version();
+        if (v.publicationId() != null) {
+            YearMonth end = YearMonth.parse(v.periodKey());
+            var points = new ArrayList<Trend>();
+            for (YearMonth month = end.minusMonths(11); month.isBefore(end); month = month.plusMonths(1)) {
+                var historyFilters = new HashMap<>(filters);
+                historyFilters.remove("version_id");
+                historyFilters.remove("base_versions");
+                historyFilters.put("period_id", month.toString());
+                if (s.scope().baseId() != null) historyFilters.put("base_id", s.scope().baseId());
+                var earlier = access.select(operator, historyFilters, true);
+                if (earlier == null || earlier.version().publicationId() == null) continue;
+                points.add(trendPoint(month.toString(), earlier));
+            }
+            points.add(trendPoint(v.periodKey(), s));
+            return points;
+        }
         Map<String, String> months = new LinkedHashMap<>();
         months.put(v.periodKey(), v.versionId());
         for (var candidate : access.monthlyHistory(operator, s)) {
@@ -117,13 +135,20 @@ public class Dashboard {
                 (rs, n) -> new Trend(rs.getString(1), rs.getString(2), rs.getInt(3), points(rs.getBigDecimal(4))));
     }
 
+    private Trend trendPoint(String period, Selection selected) {
+        return db.queryForObject("SELECT COUNT(d.total_score),AVG(d.total_score) FROM result_detail d WHERE "
+                + selected.where(), selected.args(),
+                (rs, n) -> new Trend(period, selected.singleVersionId(), rs.getInt(1), points(rs.getBigDecimal(2))));
+    }
+
     private List<Trend> cycleTrend(Selection s) {
         return db.query("""
-                SELECT a.period_id,a.monthly_version_id,COUNT(m.total_score),AVG(m.total_score)
+                SELECT a.period_id,IF(COUNT(DISTINCT a.monthly_version_id)=1,MIN(a.monthly_version_id),NULL),
+                       COUNT(m.total_score),AVG(m.total_score)
                 FROM result_detail d JOIN aggregate_dependency a ON d.version_id=a.aggregate_version_id AND d.base_id=a.base_id
                 JOIN result_detail m ON m.version_id=a.monthly_version_id AND m.employee_id=d.employee_id
                     AND m.team_id <=> d.team_id WHERE
-                """ + s.where() + " GROUP BY a.period_id,a.monthly_version_id ORDER BY a.period_id", s.args(),
+                """ + s.where() + " GROUP BY a.period_id ORDER BY a.period_id", s.args(),
                 (rs, n) -> new Trend(rs.getString(1), rs.getString(2), rs.getInt(3), points(rs.getBigDecimal(4))));
     }
 }

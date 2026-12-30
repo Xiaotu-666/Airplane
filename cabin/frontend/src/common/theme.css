@@ -92,6 +92,14 @@ body {
 .aw-chip-danger { background: #ffebe7; color: #a72d22; }
 .aw-chip-muted { background: #eef1f5; color: #687b90; }
 .aw-table-wrap { overflow: auto; border: 1px solid var(--aw-line); border-radius: 10px; }
+.aw-content .aw-card .aw-table-wrap { border:0; border-radius:0; }
+.aw-content .aw-card { box-shadow:0 2px 9px #172b4509; }
+.aw-content .aw-feature-tabs { display:flex; flex-direction:row; overflow:auto; gap:5px; padding:0 0 9px;
+  margin:0 0 20px; border-bottom:1px solid var(--aw-line); }
+.aw-content .aw-feature-tabs button { flex:none; min-height:36px; padding:7px 11px; border:0;
+  background:transparent; color:var(--aw-muted); border-radius:7px; font:inherit; white-space:nowrap; cursor:pointer; }
+.aw-content .aw-feature-tabs button:hover { background:#f0f5fc; color:#245f9d; }
+.aw-content .aw-feature-tabs button[aria-current] { color:#245f9d; background:#e8f1fc; font-weight:600; }
 .aw-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .aw-table th {
   text-align: left;

@@ -46,14 +46,8 @@ onMounted(async () => {
   <div class="home">
     <section class="welcome aw-card">
       <div class="welcome-text">
-        <small>WORKSPACE · {{ roleLabel(user.role_code) }}</small>
         <h1>你好，{{ user.username }}</h1>
-        <p>你当前的身份是 <b>{{ roleLabel(user.role_code) }}</b>，可访问的数据范围是 <b>{{ scopeLabel(user.scope_type, user.scope_id) }}</b>。所有权限均由网关与后端逐次校验。</p>
-        <div class="welcome-chips">
-          <span class="aw-chip aw-chip-info">{{ user.role_code }}</span>
-          <span class="aw-chip">{{ user.scope_type }} · {{ user.scope_id }}</span>
-          <span v-if="user.employee_id" class="aw-chip">员工 {{ user.employee_id }}</span>
-        </div>
+        <p>{{ roleLabel(user.role_code) }} · {{ scopeLabel(user.scope_type, user.scope_id) }}<span v-if="user.employee_id"> · {{ user.employee_id }}</span></p>
       </div>
       <div class="welcome-art" aria-hidden="true">
         <svg viewBox="0 0 220 150"><defs><linearGradient id="wg" x1="0" x2="1"><stop stop-color="#66b8fa"/><stop offset="1" stop-color="#1362ad"/></linearGradient></defs><circle cx="150" cy="66" r="57" fill="#e8f4ff"/><circle cx="150" cy="66" r="42" fill="none" stroke="#b9daf8" stroke-dasharray="3 6"/><path d="M21 121 166 33c8-5 16-2 12 7l-15 35-62 41-29-8-25-3c-5-1-5-4 1-7l24-11 1-36c0-5 4-6 6-2l12 28 39-3" fill="none" stroke="url(#wg)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M46 94h26" stroke="#f2a93b" stroke-width="4" stroke-linecap="round"/></svg>
@@ -72,9 +66,6 @@ onMounted(async () => {
       <div v-if="state.showAccounts" class="stat aw-card">
         <span class="stat-icon amber">◈</span><div><small>系统账号</small><strong>{{ state.loading ? '…' : state.accounts }}</strong></div>
       </div>
-      <div class="stat aw-card">
-        <span class="stat-icon slate">⌘</span><div><small>统一入口</small><strong>8080</strong></div>
-      </div>
     </section>
 
     <section class="quick">
@@ -88,10 +79,6 @@ onMounted(async () => {
       </div>
     </section>
 
-    <section class="aw-card tip">
-      <span class="tip-mark">i</span>
-      <div><b>演示提示</b><p>系统业务时区为 Asia/Shanghai。公示窗口为 <code>[start_at, end_at)</code>，自 start_at 起连续 48 小时；开始时刻可以申诉，结束时刻不可申诉。全链路联调时可在部署环境注入固定业务时钟，验证历史窗口。</p></div>
-    </section>
   </div>
 </template>
 

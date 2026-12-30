@@ -84,6 +84,18 @@ public class VersionLifecycle {
 
     private record Manifest(String period, String type, String scope, String personnel, String event) {}
 
+    public List<Map<String, Object>> publicationInputs(String versionId) {
+        return jdbc.queryForList("""
+                SELECT DISTINCT v.period_key AS period_id,v.scope_type,v.scope_id,m.personnel_version,
+                    m.event_version,CAST(m.event_watermarks AS CHAR) AS event_watermarks_json
+                FROM input_manifest m JOIN result_version v ON v.version_id=m.version_id
+                WHERE m.version_id=? OR m.version_id IN (
+                    SELECT monthly_version_id FROM aggregate_dependency WHERE aggregate_version_id=?
+                )
+                ORDER BY period_id,scope_type,scope_id
+                """, versionId, versionId);
+    }
+
     /** Recheck every pinned month before review/publication. A network failure alone does not invalidate data. */
     public Version verify(String versionId, String trace) {
         var months = jdbc.queryForList("""

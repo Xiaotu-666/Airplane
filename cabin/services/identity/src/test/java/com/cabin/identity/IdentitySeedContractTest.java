@@ -25,7 +25,8 @@ import tools.jackson.databind.ObjectMapper;
         "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.datasource.username=sa",
         "spring.datasource.password=",
-        "cabin.identity.bootstrap-password=RealSeedPassw0rd!"
+        "cabin.identity.bootstrap-password=RealSeedPassw0rd!",
+        "cabin.tokens.personnel=personnel-test-token"
 })
 class IdentitySeedContractTest {
     @DynamicPropertySource
@@ -70,6 +71,7 @@ class IdentitySeedContractTest {
         assertEquals("TEAM-03-02", user.get("scope_id"));
         HttpResponse<String> session = http.send(HttpRequest.newBuilder(
                         URI.create("http://127.0.0.1:" + port + "/internal/v1/session"))
+                .header("X-Internal-Token", "personnel-test-token")
                 .header("Authorization", "Bearer " + token.get("access_token")).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(200, session.statusCode());

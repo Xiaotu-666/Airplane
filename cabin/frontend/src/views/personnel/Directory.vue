@@ -94,7 +94,7 @@ function save(){
 <template>
 <header v-if="!embedded"><strong>✈　云岚航空　 /　客舱管理</strong>
 <button v-if="connected" :disabled="busy" @click="locationReload">断开连接</button></header>
-<main :style="embedded?'width:100%;max-width:none;margin:0':''">
+<component :is="embedded ? 'section' : 'main'" :class="{ 'directory-embedded': embedded }">
 <form v-if="!connected && !embedded" class="login card" @submit.prevent="connect">
   <small>人员服务　/　FR-02 · FR-03 · FR-04 · FR-07</small><h1>组织、派驻与考勤</h1>
   <label>访问令牌<input type="password" required v-model.trim="token" placeholder="输入身份服务签发的令牌" autocomplete="off"></label>
@@ -107,11 +107,11 @@ function save(){
   <button class="primary" :disabled="busy" @click="connect">{{ busy ? '连接中…' : '重新连接' }}</button>
 </section>
 <template v-else>
-<nav class="bar" style="margin-top:16px" aria-label="人员服务">
-  <button :class="{primary:section==='directory'}" :disabled="busy" @click="section='directory';select()">组织与员工</button>
-  <button :class="{primary:section==='assignments'}" :disabled="busy" @click="section='assignments';error=''">派驻管理</button>
-  <button :class="{primary:section==='attendance'}" :disabled="busy" @click="section='attendance';error=''">考勤汇总</button>
-  <button v-if="importTypes.length" :class="{primary:section==='imports'}" :disabled="busy" @click="section='imports';error=''">批量导入</button>
+<nav :class="embedded ? 'aw-feature-tabs' : 'bar directory-tabs'" aria-label="人员服务功能">
+  <button :class="{primary:!embedded&&section==='directory'}" :aria-current="section==='directory' ? 'page' : undefined" :disabled="busy" @click="section='directory';select()">组织与员工</button>
+  <button :class="{primary:!embedded&&section==='assignments'}" :aria-current="section==='assignments' ? 'page' : undefined" :disabled="busy" @click="section='assignments';error=''">派驻管理</button>
+  <button :class="{primary:!embedded&&section==='attendance'}" :aria-current="section==='attendance' ? 'page' : undefined" :disabled="busy" @click="section='attendance';error=''">考勤汇总</button>
+  <button v-if="importTypes.length" :class="{primary:!embedded&&section==='imports'}" :aria-current="section==='imports' ? 'page' : undefined" :disabled="busy" @click="section='imports';error=''">批量导入</button>
 </nav>
 <Attendance v-if="section==='attendance'" :token="token" :orgs="orgs" @pending="busy=$event" />
 <Assignments v-else-if="section==='assignments'" :token="token" :can-export="canExport" @pending="busy=$event" />
@@ -123,7 +123,7 @@ function save(){
 <button class="primary" v-if="write" :disabled="busy" @click="open('员工')">＋ 新增员工</button></div>
 <p v-if="message" role="status">{{message}}</p>
 <div class="layout">
-<aside class="card"><h3>组织架构</h3>
+<details open class="card org-tree"><summary>组织架构</summary>
 <button :disabled="busy" @click="select()">全部授权范围</button>
 <div v-for="company in ofType('COMPANY')" :key="company.org_id">
 <h4>{{company.org_name}}</h4>
@@ -131,7 +131,7 @@ function save(){
 <summary>{{b.org_name}}</summary>
 <button :disabled="busy" @click="select(b.org_id)">基地全员</button>
 <button :disabled="busy" v-for="t in teams(b.org_id)" :key="t.org_id" @click="select(b.org_id,t.org_id)">{{t.org_name}}</button>
-</details></div></aside>
+</details></div></details>
 <section class="card">
 <form class="bar" @submit.prevent="search()">
 <select aria-label="基地" v-model="filters.base_id" @change="filters.team_id=''"><option value="">全部基地</option><option v-for="b in bases" :value="b.org_id">{{b.org_name}}</option></select>
@@ -154,7 +154,7 @@ function save(){
 </template>
 </template>
 <p class="error" role="alert" v-if="error">{{error}}</p>
-</main>
+</component>
 <dialog ref="modal" @cancel="busy&&$event.preventDefault()">
 <form @submit.prevent="save">
 <h2>{{person.version===undefined?'新增':'编辑'}}{{kind}}</h2>

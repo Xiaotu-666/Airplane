@@ -2,6 +2,7 @@ package com.airplane.event.application;
 
 import com.airplane.technical.*;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 import java.util.*;
 import static com.airplane.technical.Values.*;
 
@@ -159,5 +160,17 @@ public class SourceService {
             store.db.update("UPDATE source_guards SET state='RELEASED' WHERE guard_id=?",id);
             return guardState(a,id);
         });
+    }
+
+    @Scheduled(fixedDelayString = "${cabin.guards.recovery-ms:60000}")
+    void recoverPublications() {
+        for(var guard:store.rows("SELECT guard_id,command_id FROM source_guards WHERE state='HELD'")) {
+            String command=text(guard,"command_id");
+            try {
+                release(Actor.internal("workflow", "recover-" + command), "release-" + command, text(guard,"guard_id"));
+            } catch (ApiError pending) {
+                // An unconfirmed command keeps its source guard.
+            }
+        }
     }
 }

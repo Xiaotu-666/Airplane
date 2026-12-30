@@ -61,3 +61,34 @@ CREATE TABLE IF NOT EXISTS workflow_outbox (
     last_error VARCHAR(500),
     INDEX idx_outbox_pending (sent_at, created_at, event_id)
 );
+
+CREATE TABLE IF NOT EXISTS publication_effect (
+    publication_id VARCHAR(100) PRIMARY KEY,
+    start_ms BIGINT NOT NULL,
+    sequence_no BIGINT NOT NULL,
+    activated BOOLEAN NOT NULL DEFAULT FALSE,
+    trace_id VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS publication_base (
+    publication_id VARCHAR(100) NOT NULL,
+    base_id VARCHAR(100) NOT NULL,
+    PRIMARY KEY (publication_id,base_id)
+);
+
+CREATE TABLE IF NOT EXISTS official_publication (
+    period_id VARCHAR(7) NOT NULL,
+    base_id VARCHAR(100) NOT NULL,
+    publication_id VARCHAR(100) NOT NULL,
+    PRIMARY KEY (period_id,base_id),
+    INDEX idx_official_publication_id (publication_id)
+);
+
+CREATE TABLE IF NOT EXISTS publication_guard_command (
+    command_id VARCHAR(100) PRIMARY KEY,
+    status VARCHAR(20) NOT NULL,
+    deadline_ms BIGINT NOT NULL,
+    trace_id VARCHAR(100) NOT NULL,
+    personnel_guard VARCHAR(100),
+    event_guard VARCHAR(100)
+);
