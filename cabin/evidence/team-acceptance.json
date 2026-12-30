@@ -1,88 +1,437 @@
 {
-  "trace_id": "team-acceptance-129bc1ba1e9a4ff1adedc0ac2546389e",
-  "publication_id": "PUB-6353DC2E887C4482",
-  "publication_end": "2026-01-01T12:00:00+08:00",
-  "base_version": "35c5fdc2-8628-4635-8bdd-b16e8ab386c7",
-  "corrected_version": "ee3f4ba6-e4f7-47d9-9825-6e0d6319548c",
+  "trace_id": "team-acceptance-8fca9839474f4081ae4bf01da7670e62",
+  "baseline_months": {
+    "2025-01": "10dac79f-4d66-4550-ba1a-e9dfc463c5ff",
+    "2025-02": "8d3d7339-1d16-4a93-8edc-fa020d852f32",
+    "2025-03": "ce8fdb8d-aabc-42ad-81a3-7ffd0979a0df",
+    "2025-04": "57f5022a-788d-4790-b0ff-6331f9abfa23",
+    "2025-05": "f4fc1743-bf00-44bf-8920-6463b315f7f9",
+    "2025-06": "8ebbcb5b-597c-43dd-8a65-d36f895fa42a",
+    "2025-07": "a1db52d5-dc88-4dda-bf51-6aa51fe00916",
+    "2025-08": "869ecf3c-e798-415a-9e2d-d7bf422c6f9a",
+    "2025-09": "cabe997e-dd6a-459e-be88-6b8369d721c2",
+    "2025-10": "018aa182-670d-4cff-b6cd-dfa9906786de",
+    "2025-11": "fb1a68e7-a96f-4646-9aca-2003b4222ac3",
+    "2025-12": "873ce98c-23c7-4f95-8040-a2199327eb62"
+  },
+  "baseline_cycles": {
+    "2025-H1": "68d347d0-af3b-491a-944c-9ee8176e954f",
+    "2025-H2": "71654ca7-3bcb-4e3d-8877-de648c9353de",
+    "2025-Y": "e1d550a1-e8d5-4714-8e34-361820093e4e"
+  },
+  "provenance": {
+    "commit": "3f8fc9ffa8f33ff1c6e6b73e15379ad9363a0abf",
+    "tree": "6f3f2b059018959e79bcd42588c3f3941cd44d95",
+    "worktree_clean": true,
+    "baseline_verified_at": "2026-12-30T01:24:51.060198+00:00"
+  },
   "monthly_rows": 2880,
   "cycle_rows": 720,
+  "calculation_idempotency": {
+    "task_id": "93bd4d10-10ea-4930-9f88-1ace4c6aedb3",
+    "replay_task_id": "93bd4d10-10ea-4930-9f88-1ace4c6aedb3",
+    "conflict": "IDEMPOTENCY_CONFLICT"
+  },
   "metrics": {
+    "monthly_240_seconds": {
+      "2025-01": 1.7969999999995707,
+      "2025-02": 1.0,
+      "2025-03": 0.9530000000004293,
+      "2025-04": 1.0469999999995707,
+      "2025-05": 1.4840000000003783,
+      "2025-06": 1.5,
+      "2025-07": 1.469000000000051,
+      "2025-08": 1.4849999999996726,
+      "2025-09": 1.4530000000004293,
+      "2025-10": 0.9679999999998472,
+      "2025-11": 0.7039999999997235,
+      "2025-12": 0.7030000000004293
+    },
     "concurrency": 50,
     "query_samples_seconds": [
-      0.0940000000045984,
-      0.0940000000045984,
-      0.0940000000045984,
-      0.10899999999674037,
-      0.10899999999674037,
-      0.10899999999674037,
-      0.10899999999674037,
-      0.10900000000401633,
-      0.10900000000401633,
-      0.10900000000401633,
-      0.11000000000058208,
-      0.11000000000058208,
-      0.11000000000058208,
-      0.11000000000058208,
-      0.11000000000058208,
-      0.11000000000058208,
-      0.11000000000058208,
-      0.11000000000058208,
-      0.11000000000058208,
-      0.125,
-      0.125,
-      0.125,
-      0.125,
-      0.125,
-      0.125,
-      0.125,
-      0.125,
-      0.125,
-      0.125,
-      0.125,
-      0.13999999999941792,
-      0.13999999999941792,
-      0.13999999999941792,
-      0.14099999999598367,
-      0.14100000000325963,
-      0.14100000000325963,
-      0.14100000000325963,
-      0.14100000000325963,
-      0.14100000000325963,
-      0.1559999999954016,
-      0.1559999999954016,
-      0.15600000000267755,
-      0.15600000000267755,
-      0.15600000000267755,
-      0.1569999999992433,
-      0.17199999999866122,
-      0.17199999999866122,
-      0.17199999999866122,
-      0.18699999999807915,
-      0.18800000000192085
+      0.21900000000005093,
+      0.21900000000005093,
+      0.23399999999946886,
+      0.23400000000037835,
+      0.23400000000037835,
+      0.23499999999967258,
+      0.23500000000058208,
+      0.23500000000058208,
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.2650000000003274,
+      0.2650000000003274,
+      0.2650000000003274,
+      0.2650000000003274,
+      0.2650000000003274,
+      0.26599999999962165,
+      0.26599999999962165,
+      0.26599999999962165,
+      0.26600000000053114,
+      0.26600000000053114,
+      0.26600000000053114,
+      0.26600000000053114,
+      0.28099999999994907,
+      0.28099999999994907,
+      0.28099999999994907,
+      0.28099999999994907,
+      0.28099999999994907,
+      0.2820000000001528,
+      0.2820000000001528,
+      0.2820000000001528,
+      0.2970000000004802,
+      0.2970000000004802,
+      0.2970000000004802,
+      0.31199999999989814,
+      0.31300000000010186,
+      0.40599999999994907
     ],
-    "query_p95_seconds": 0.17199999999866122,
+    "query_p95_seconds": 0.31199999999989814,
     "query_failures": 0,
     "import_rows": 10000,
-    "import_commit_seconds": 5.952999999994063,
-    "monthly_240_seconds": {
-      "2025-01": 1.235000000000582,
-      "2025-02": 0.625,
-      "2025-03": 0.6089999999967404,
-      "2025-04": 0.40600000000267755,
-      "2025-05": 0.6100000000005821,
-      "2025-06": 0.6089999999967404,
-      "2025-07": 0.5940000000045984,
-      "2025-08": 0.5939999999973224,
-      "2025-09": 0.35899999999674037,
-      "2025-10": 0.625,
-      "2025-11": 0.375,
-      "2025-12": 0.625
+    "import_commit_seconds": 12.79700000000048
+  },
+  "workflow_history": {
+    "publications": 12,
+    "appeals": 12,
+    "employee_history_version": "10dac79f-4d66-4550-ba1a-e9dfc463c5ff"
+  },
+  "final_review_by_applicant": "SEPARATION_OF_DUTIES",
+  "views": [
+    {
+      "filters": {
+        "base_id": "BASE-01",
+        "version_id": "ce8fdb8d-aabc-42ad-81a3-7ffd0979a0df"
+      },
+      "version_id": "ce8fdb8d-aabc-42ad-81a3-7ffd0979a0df",
+      "detail_rows": 60,
+      "participants": 60,
+      "ranking_sample": {
+        "employee_id": "SIM-E0009",
+        "rank_no": 1,
+        "group_code": "CABIN",
+        "group_size": 6,
+        "grade": "A"
+      },
+      "csv_rows": 60
+    },
+    {
+      "filters": {
+        "team_id": "TEAM-01-01",
+        "version_id": "ce8fdb8d-aabc-42ad-81a3-7ffd0979a0df"
+      },
+      "version_id": "ce8fdb8d-aabc-42ad-81a3-7ffd0979a0df",
+      "detail_rows": 20,
+      "participants": 20,
+      "ranking_sample": {
+        "employee_id": "SIM-E0009",
+        "rank_no": 1,
+        "group_code": "CABIN",
+        "group_size": 6,
+        "grade": "A"
+      },
+      "csv_rows": 20
+    },
+    {
+      "filters": {
+        "team_id": "TEAM-01-01",
+        "cycle_id": "2025-H1",
+        "version_id": "68d347d0-af3b-491a-944c-9ee8176e954f"
+      },
+      "version_id": "68d347d0-af3b-491a-944c-9ee8176e954f",
+      "detail_rows": 20,
+      "participants": 20,
+      "ranking_sample": {
+        "employee_id": "SIM-E0009",
+        "rank_no": 1,
+        "group_code": "CABIN",
+        "group_size": 6,
+        "grade": "A"
+      },
+      "csv_rows": 20
+    }
+  ],
+  "publication_retry": {
+    "publication": {
+      "publication_id": "PUB-21023F03179648C0",
+      "period_id": "2025-03",
+      "scope_type": "BASE",
+      "scope_id": "BASE-01",
+      "result_version": 1,
+      "version_id": "cb15f6a3-dbf8-429f-9433-86b63579c506",
+      "status": "PUBLICIZED",
+      "start_at": "2025-12-30T12:00:00+08:00",
+      "end_at": "2026-01-01T12:00:00+08:00",
+      "approved_by": "U-CF033B77327F4EA7",
+      "version": 1,
+      "appeal_open": true
+    },
+    "request": {
+      "version_id": "cb15f6a3-dbf8-429f-9433-86b63579c506",
+      "period_id": "2025-03",
+      "scope_type": "BASE",
+      "scope_id": "BASE-01",
+      "start_at": "2025-12-30T12:00:00+08:00",
+      "expected_version": 5
+    },
+    "retry_key": "868a6d7128c9499b9c335378f7ef95f0",
+    "concurrent_reviews": [
+      {
+        "team": "TEAM-01-02",
+        "expected_version": 1,
+        "status": 200
+      },
+      {
+        "team": "TEAM-01-01",
+        "expected_version": 1,
+        "status": 409,
+        "code": "VERSION_CONFLICT"
+      }
+    ],
+    "unreviewed_publish": "REVIEW_REQUIRED",
+    "response_lost": true,
+    "duplicate_publications": 0,
+    "replayed_after_workflow_restart": true
+  },
+  "frozen_export": {
+    "download_url": "/api/v1/export-tasks/a87ad947-548e-4060-86dd-4c0986f3a43a/download",
+    "status_url": "/api/v1/export-tasks/a87ad947-548e-4060-86dd-4c0986f3a43a",
+    "version_id": "cb15f6a3-dbf8-429f-9433-86b63579c506"
+  },
+  "scheduled_scope": {
+    "period_id": "2025-06",
+    "effective_at": "2025-12-31T12:00:00+08:00",
+    "old_version": "8ebbcb5b-597c-43dd-8a65-d36f895fa42a",
+    "new_version": "3254b82a-6c60-4f3c-b420-a37809c480b9",
+    "new_publication_id": "PUB-5B03FEC5B6184DD3",
+    "old_publication_id": "PUB-06",
+    "frozen_download_url": "/api/v1/export-tasks/21f18410-f009-4708-9613-363b1e714455/download",
+    "base_versions": {
+      "BASE-04": "8ebbcb5b-597c-43dd-8a65-d36f895fa42a",
+      "BASE-03": "8ebbcb5b-597c-43dd-8a65-d36f895fa42a",
+      "BASE-02": "8ebbcb5b-597c-43dd-8a65-d36f895fa42a",
+      "BASE-01": "3254b82a-6c60-4f3c-b420-a37809c480b9"
+    },
+    "base_publications": {
+      "BASE-04": "PUB-06",
+      "BASE-03": "PUB-06",
+      "BASE-02": "PUB-06",
+      "BASE-01": "PUB-5B03FEC5B6184DD3"
+    },
+    "current_rows": 240,
+    "export_rows": 240,
+    "frozen_export_survived": true
+  },
+  "authorization": {
+    "anonymous": 401,
+    "cross_employee_sources": 403,
+    "cross_team_directory": 403,
+    "cross_team_dashboard": 403,
+    "cross_team_export": 403,
+    "admin_publication": 403
+  },
+  "csv": {
+    "invalid": [
+      {
+        "row_number": 2,
+        "code": "UNKNOWN_EMPLOYEE"
+      },
+      {
+        "row_number": 3,
+        "code": "INVALID_DATE"
+      },
+      {
+        "row_number": 4,
+        "code": "UNKNOWN_RULE"
+      },
+      {
+        "row_number": 5,
+        "code": "POINTS_MISMATCH"
+      },
+      {
+        "row_number": 6,
+        "code": "MISSING_ISSUED_DATE"
+      },
+      {
+        "row_number": 7,
+        "code": "DUPLICATE_SOURCE"
+      }
+    ],
+    "valid_batch": "IMP-6d8b816b-7ed7-4f5b-9bd8-58fda897e458",
+    "duplicate_source": "DUPLICATE_SOURCE",
+    "employee_events_before": 32,
+    "employee_events_after": 36,
+    "csv_text_prefixes": [
+      "=",
+      "+",
+      "-",
+      "@"
+    ],
+    "numeric_sample": "-4.00"
+  },
+  "dashboard_indicators": {
+    "before": {
+      "pending_events": 0,
+      "pending_appeals": 0,
+      "assigned_employee_count": 0,
+      "indicator_times": {
+        "workflow": "2025-12-30T04:00:00Z",
+        "personnel": "2025-12-30T04:00:00Z",
+        "event": "2025-12-30T04:00:00Z"
+      }
+    },
+    "after": {
+      "pending_events": 1,
+      "pending_appeals": 1,
+      "assigned_employee_count": 1,
+      "indicator_times": {
+        "workflow": "2025-12-30T04:00:00Z",
+        "personnel": "2025-12-30T04:00:00Z",
+        "event": "2025-12-30T04:00:00Z"
+      }
     }
   },
+  "attendance_correction": {
+    "appeal_id": "AP-0bb0aba0-5a29-4688-a221-06f3610f27f9",
+    "revision_id": "bf73e705-ec1b-4f2c-9d37-05920f9fbca9",
+    "before_version": "cb15f6a3-dbf8-429f-9433-86b63579c506",
+    "after_version": "33406725-c111-4adb-9c56-89a0d37da8cd",
+    "before": "99.00",
+    "after": "98.00",
+    "publication_id": "PUB-FFBB638929774962"
+  },
+  "event_correction": {
+    "appeal_id": "AP-efd2ff16-3352-4651-9e1f-8750d32baf6e",
+    "event_id": "EV-001197",
+    "old_revision_id": "REV-41ed38be-2289-49e3-ae06-3a6d61403e60",
+    "new_revision_id": "REV-2c35959d-ce0c-4f87-9a3f-8d034bebc0c3",
+    "correction_review_version": [
+      2,
+      3
+    ],
+    "periods": {
+      "2025-03": {
+        "old_version_id": "33406725-c111-4adb-9c56-89a0d37da8cd",
+        "new_version_id": "67bcf701-3a0c-4bf7-9f0e-f3eb43e1f63d",
+        "before": "98.00",
+        "after": "102.00",
+        "publication_id": "PUB-61858D1D9B5B454C",
+        "old_publication_id": "PUB-FFBB638929774962"
+      },
+      "2025-04": {
+        "old_version_id": "57f5022a-788d-4790-b0ff-6331f9abfa23",
+        "new_version_id": "1dc0ae2c-c109-4864-aca6-f42429876165",
+        "before": "101.00",
+        "after": "97.00",
+        "publication_id": "PUB-C3D34015021142A1",
+        "old_publication_id": "PUB-04"
+      }
+    },
+    "status": "CLOSED",
+    "rebuilt_cycles": {
+      "2025-H1": "f1686a51-a166-47da-826f-38a94677d0c3",
+      "2025-Y": "e316c5d8-3768-4483-a919-4ab59fe400e0"
+    }
+  },
+  "stale_publication": {
+    "candidate": "7daa8696-5799-452e-9747-53c111099d0a",
+    "new_event": "EV-8accd106-fd55-4442-8fed-d18d7fc58909",
+    "self_review": 403,
+    "publish": "SOURCE_STALE"
+  },
+  "archive_blocker": {
+    "appeal_id": "AP-f4abd15d-5b71-403f-8c97-49a288ea0646",
+    "prior_score": "100.00",
+    "blocked": "OPEN_APPEALS",
+    "decision": "REJECTED",
+    "reason": "\u8ba1\u5206\u548c\u8bc1\u636e\u4e00\u81f4\uff0c\u7ef4\u6301\u539f\u7ed3\u679c",
+    "final_score": "100.00",
+    "final_publication": "FINALIZED"
+  },
+  "audit": {
+    "services": [
+      "event",
+      "identity",
+      "performance",
+      "personnel",
+      "workflow"
+    ],
+    "correction_chain": [
+      {
+        "service": "event",
+        "audit_id": "AUD-be62dd33-fa68-4294-9f1b-83d3664633aa",
+        "actor_id": "U-CF033B77327F4EA7",
+        "object_type": "EVENT_CORRECTION",
+        "object_id": "REV-2c35959d-ce0c-4f87-9a3f-8d034bebc0c3",
+        "traceId": "team-acceptance-8fca9839474f4081ae4bf01da7670e62",
+        "outcome": "SUCCESS",
+        "before_version": 2,
+        "after_version": 3,
+        "actor_role": "DEPT_REVIEWER",
+        "action": "REVIEW",
+        "occurred_at": "2025-12-30T12:00+08:00"
+      },
+      {
+        "service": "workflow",
+        "audit_id": "AUD-45a14b72-0c98-445a-b682-f4b8d7e9577f",
+        "actor_id": "U-CF033B77327F4EA7",
+        "object_type": "PUBLICATION",
+        "object_id": "PUB-61858D1D9B5B454C",
+        "traceId": "team-acceptance-8fca9839474f4081ae4bf01da7670e62",
+        "outcome": "SUCCESS",
+        "before_version": null,
+        "after_version": 1,
+        "actor_role": "DEPT_REVIEWER",
+        "action": "PUBLISH",
+        "occurred_at": "2025-12-30T12:00+08:00"
+      },
+      {
+        "service": "workflow",
+        "audit_id": "AUD-b39d7c19-8eb5-46f3-9118-30d819852c1f",
+        "actor_id": "U-CF033B77327F4EA7",
+        "object_type": "REVIEW",
+        "object_id": "67bcf701-3a0c-4bf7-9f0e-f3eb43e1f63d",
+        "traceId": "team-acceptance-8fca9839474f4081ae4bf01da7670e62",
+        "outcome": "SUCCESS",
+        "before_version": 4,
+        "after_version": 5,
+        "actor_role": "DEPT_REVIEWER",
+        "action": "FINAL_REVIEW_APPROVE",
+        "occurred_at": "2025-12-30T12:00+08:00"
+      }
+    ]
+  },
+  "calculation_trace": {
+    "trace_id": "team-acceptance-e1c7ea4a0eca4f488062f8a4528b1c88",
+    "version_id": "4a53e843-2323-4ebd-b1f2-a68ee4d47575",
+    "services": [
+      "event",
+      "performance",
+      "personnel"
+    ]
+  },
+  "publication_id": "PUB-61858D1D9B5B454C",
+  "publication_end": "2026-01-01T12:00:00+08:00",
+  "base_version": "cb15f6a3-dbf8-429f-9433-86b63579c506",
+  "corrected_version": "67bcf701-3a0c-4bf7-9f0e-f3eb43e1f63d",
   "unified_browser_session": true,
-  "environment": "Windows, JVM 25 (release 21), MySQL 8.4.7, six real processes",
+  "environment": "Windows, JBR 21.0.10, MySQL 8.4.7, six real processes",
   "source_outage": {
-    "failed_task": "71fbd33d-829a-432d-82b2-48fe99c41c72",
+    "failed_task": "24178b55-319d-48d0-840a-b8b10eb700a3",
     "payload": {
       "scope_type": "ALL",
       "scope_id": "CO-SIM",
@@ -90,20 +439,8 @@
       "rule_set_version": "CABIN-1.1"
     },
     "failure_code": "DEPENDENCY_UNAVAILABLE",
-    "recovered_version": "a635cf40-080d-4ae3-8940-702e0f363a9e",
-    "recovered_seconds": 0.8130000000019209
+    "recovered_version": "5a86874e-ee96-4d07-a861-58403178dbc6",
+    "recovered_seconds": 0.9059999999999491
   },
-  "finalized": true,
-  "verified_at": "2026-12-29T21:16:29+08:00",
-  "baseline_commit": "188e48c79c201168b8264183f420be64312a5ab8",
-  "host": {
-    "os": "Windows 11",
-    "cpu": "Intel Core i9-14900HX",
-    "logical_cpus": 32,
-    "ram_gib": 31.7,
-    "jdk": "25.0.5.1",
-    "java_release": 21,
-    "mysql": "8.4.7",
-    "node": "24.21.0"
-  }
+  "finalized": true
 }
