@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ApiError, errorText, newKey, roleLabel, type User } from '../../common/session'
+import ListPage from '../../common/ListPage.vue'
 import {
-  ACTION_LABELS, REVIEW_STATUS, finalReview, getReview, listReviews, preReview, type ReviewState,
+  ACTION_LABELS, REVIEW_STATUS, allReviews, finalReview, getReview, preReview, type ReviewState,
 } from '../../api/workflow'
 
 const props = defineProps<{ user: User }>()
@@ -13,6 +14,7 @@ const error = ref('')
 const message = ref('')
 const tab = ref<'todo' | 'all'>('todo')
 const statusFilter = ref('')
+const page = ref(1)
 const dialog = ref<HTMLDialogElement>()
 const detailDialog = ref<HTMLDialogElement>()
 const detail = ref<ReviewState | null>(null)
@@ -52,11 +54,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const result = await listReviews({ page_size: 100 })
-    rows.value = result.items
-    if (result.total > result.items.length) {
-      error.value = `当前仅显示前 ${result.items.length} / ${result.total} 条结果审核记录，请缩小范围后重试。`
-    }
+    rows.value = await allReviews()
   } catch (e) {
     error.value = errorText(e)
   } finally {
@@ -65,6 +63,7 @@ async function load() {
 }
 function switchTab(next: 'todo' | 'all') {
   tab.value = next
+  page.value = 1
   message.value = ''
 }
 function openDecision(row: ReviewState, action: 'PRE_REVIEW' | 'FINAL_REVIEW') {
@@ -140,18 +139,19 @@ onMounted(load)
           <button :class="{ active: tab === 'todo' }" role="tab" :aria-selected="tab === 'todo'" @click="switchTab('todo')">待我处理 <b>{{ todo.length }}</b></button>
           <button :class="{ active: tab === 'all' }" role="tab" :aria-selected="tab === 'all'" @click="switchTab('all')">全部可见 <b>{{ rows.length }}</b></button>
         </div>
-        <select v-model="statusFilter" class="aw-select status-select" aria-label="按状态筛选">
+        <select v-model="statusFilter" class="aw-select status-select" aria-label="按状态筛选" @change="page = 1">
           <option value="">全部状态</option>
           <option v-for="[k, v] in statusOptions" :key="k" :value="k">{{ v }}</option>
         </select>
       </div>
       <div v-if="!canAct && tab === 'todo'" class="aw-alert aw-alert-info">{{ roleLabel(user.role_code) }}为只读视图；请切换到“全部可见”查看授权范围内的结果审核记录。</div>
 
+      <ListPage v-model:page="page" :items="filtered" :loading="loading" v-slot="{ items }">
       <div class="aw-table-wrap">
         <table class="aw-table">
           <thead><tr><th>结果版本</th><th>考核周期 / 范围</th><th>审核状态</th><th>预审进度</th><th>轮次</th><th>乐观锁</th><th>操作</th></tr></thead>
           <tbody>
-            <tr v-for="row in filtered" :key="row.version_id" :class="{ actionable: row.available_actions.length > 0 }">
+            <tr v-for="row in items" :key="row.version_id" :class="{ actionable: row.available_actions.length > 0 }">
               <td><b class="version-id">{{ row.version_id }}</b><small class="aw-mono">业务版本 V{{ row.business_version }} · <span :class="{ stale: row.stale }">{{ row.calc_status }}</span></small></td>
               <td><b class="period">{{ row.period_id }}</b><small>{{ scopeText(row) }}</small></td>
               <td><span class="aw-chip" :class="statusClass(row.status)">{{ REVIEW_STATUS[row.status] || row.status }}</span><small v-if="row.available_actions.includes('PRE_REVIEW')">轮到你所在乘务队</small><small v-else-if="row.available_actions.includes('FINAL_REVIEW')">全部预审已完成</small><small v-else-if="row.available_actions.includes('PUBLISH')">可发布公示</small></td>
@@ -176,6 +176,7 @@ onMounted(load)
         <div v-if="!loading && !filtered.length" class="aw-empty"><strong>{{ tab === 'todo' ? '当前没有需要你处理的审批' : '没有符合条件的审核记录' }}</strong>{{ tab === 'todo' ? '新的候选结果产生或轮到你所在队预审时会出现在这里。' : '可以调整状态筛选，或稍后刷新。' }}</div>
         <div v-if="loading" class="aw-empty">正在读取审核任务…</div>
       </div>
+      </ListPage>
     </section>
 
     <dialog ref="dialog" class="aw-dialog" @cancel="busy && $event.preventDefault()">

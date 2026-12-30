@@ -9,6 +9,7 @@ import static com.airplane.technical.Values.*;
 
 @Service
 public class EventFiles {
+    private static final int SOURCE_QUERY_SIZE = 500;
     private final SqlStore store;
     private final EventService events;
     public EventFiles(SqlStore store,EventService events) { this.store=store;this.events=events; }
@@ -30,14 +31,17 @@ public class EventFiles {
                 }
             }
             List<Map<String,Object>> errors=new ArrayList<>(), valid=new ArrayList<>();
-            Set<String> sources=new HashSet<>();
+            Set<String> sources=existingSources(rows);
+            Map<List<String>,Optional<Map<String,Object>>> rules=new HashMap<>();
             for(CsvFiles.Row row:rows) {
                 try {
                     Map<String,Object> p=EventService.person(people,identifier(row.fields(),"employee_id"));a.check(p);
                     if(!"ACTIVE".equals(text(p,"status"))) throw ApiError.invalid("INACTIVE_EMPLOYEE","停用人员不可新建业务");
-                    Map<String,Object> data=events.validateEvent(row.fields(),p);
-                    String source=text(data,"source_no");
-                    if(!sources.add(source)||store.optional("SELECT event_id FROM events WHERE source_no=?",source)!=null)
+                    Map<String,Object> data=events.validateEvent(row.fields(),p,(rule, version) -> rules
+                        .computeIfAbsent(List.of(rule,version), ids -> Optional.ofNullable(events.findRule(ids.getFirst(),ids.getLast())))
+                        .orElse(null));
+                    String source=text(data,"source_no").toUpperCase(Locale.ROOT);
+                    if(!sources.add(source))
                         throw new ApiError(409,"DUPLICATE_SOURCE","来源号已存在",map("field","source_no"));
                     if(!text(row.fields(),"status").isBlank()&&!"DRAFT".equals(text(row.fields(),"status")))
                         throw new ApiError(422,"ONLINE_STATUS_FORBIDDEN","普通导入只生成草稿",map("field","status"));
@@ -50,16 +54,25 @@ public class EventFiles {
             }
             if(rows.isEmpty()) errors.add(map("row_number",1,"field","file","code","EMPTY_FILE","message","CSV无数据行"));
             String status=!errors.isEmpty()?"REJECTED":mode.equals("PREVIEW")?"VALIDATED":"IMPORTED", batch=id("IMP");
-            if(status.equals("IMPORTED")) {
-                for(Map<String,Object> data:valid) {
-                    String event=events.insertRoot(data,a.id(),id("EV"),"DRAFT");
-                    store.audit(a,"EVENT",event,"IMPORT",null,1,data);
-                }
-            }
+            if(status.equals("IMPORTED")) events.insertImportedDrafts(a,valid);
             Map<String,Object> result=map("batch_id",batch,"status",status,"total_rows",rows.size(),"errors",errors);
             store.db.update("INSERT INTO import_batches VALUES(?,?,?,?,?,?,?)",batch,a.id(),fileHash,mode,status,json(result),store.now());
             return result;
         });
+    }
+
+    private Set<String> existingSources(List<CsvFiles.Row> rows) {
+        List<String> numbers = rows.stream().map(row -> text(row.fields(),"source_no"))
+                .filter(number -> !number.isBlank() && number.length() <= 100).distinct().toList();
+        Set<String> existing = new HashSet<>();
+        for (int start = 0; start < numbers.size(); start += SOURCE_QUERY_SIZE) {
+            List<String> part = numbers.subList(start, Math.min(start + SOURCE_QUERY_SIZE, numbers.size()));
+            String placeholders = String.join(",", Collections.nCopies(part.size(), "?"));
+            store.db.queryForList("SELECT source_no FROM events WHERE source_no IN (" + placeholders + ")",
+                            String.class, part.toArray())
+                    .forEach(source -> existing.add(source.toUpperCase(Locale.ROOT)));
+        }
+        return existing;
     }
 
     public Map<String,Object> export(Actor a,String key,Map<String,Object> input) {

@@ -14,8 +14,8 @@ spring:
       server:
         webflux:
           httpclient:
-            connect-timeout: 2000
-            response-timeout: 80s
+            connect-timeout: ${cabin.gateway.connect-timeout-ms}
+            response-timeout: ${cabin.gateway.response-timeout}
           routes:
             - id: identity
               order: 0
@@ -32,16 +32,29 @@ spring:
               uri: ${EVENT_URL:http://127.0.0.1:8083}
               predicates:
                 - Path=/api/v1/export-tasks/EXP-*,/api/v1/export-tasks/EXP-*/download
+            - id: personnel-imports
+              uri: ${PERSONNEL_URL:http://127.0.0.1:8082}
+              predicates:
+                - Path=/api/v1/imports/employees,/api/v1/imports/assignments,/api/v1/imports/attendance
+              metadata:
+                # Batch imports use the remaining request budget.
+                response-timeout: -1
+            - id: event-imports
+              uri: ${EVENT_URL:http://127.0.0.1:8083}
+              predicates:
+                - Path=/api/v1/imports/events
+              metadata:
+                response-timeout: -1
             - id: personnel
               order: 10
               uri: ${PERSONNEL_URL:http://127.0.0.1:8082}
               predicates:
-                - Path=/api/v1/organizations,/api/v1/organizations/**,/api/v1/employees,/api/v1/employees/**,/api/v1/attendance,/api/v1/attendance/**,/api/v1/attendance-corrections,/api/v1/attendance-corrections/**,/api/v1/assignments,/api/v1/assignments/**,/api/v1/imports/employees,/api/v1/imports/assignments,/api/v1/imports/attendance,/api/v1/exports/employees,/api/v1/exports/assignments
+                - Path=/api/v1/organizations,/api/v1/organizations/**,/api/v1/employees,/api/v1/employees/**,/api/v1/attendance,/api/v1/attendance/**,/api/v1/attendance-corrections,/api/v1/attendance-corrections/**,/api/v1/assignments,/api/v1/assignments/**,/api/v1/exports/employees,/api/v1/exports/assignments
             - id: event
               order: 10
               uri: ${EVENT_URL:http://127.0.0.1:8083}
               predicates:
-                - Path=/api/v1/rules,/api/v1/rules/**,/api/v1/events,/api/v1/events/**,/api/v1/imports/events,/api/v1/exports/events
+                - Path=/api/v1/rules,/api/v1/rules/**,/api/v1/events,/api/v1/events/**,/api/v1/exports/events
             - id: workflow
               order: 10
               uri: ${WORKFLOW_URL:http://127.0.0.1:8085}
@@ -69,6 +82,9 @@ cabin:
   gateway:
     identity-url: ${IDENTITY_URL:http://127.0.0.1:8081}
     token: ${CABIN_TOKEN_GATEWAY:}
+    connect-timeout-ms: ${GATEWAY_CONNECT_TIMEOUT_MS:2000}
+    response-timeout: ${GATEWAY_RESPONSE_TIMEOUT:5s}
+    request-budget: ${GATEWAY_REQUEST_BUDGET:9500ms}
     performance:
       secret: ${CABIN_GATEWAY_INTERNAL_SECRET:}
       operator: ${PERFORMANCE_OPERATOR:performance-operator}

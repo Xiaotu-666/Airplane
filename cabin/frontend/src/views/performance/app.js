@@ -282,7 +282,7 @@ async function render(reload=false) {
         nav();
         let body;
         if (state.view === 'jobs') {
-            const jobs = await request('calculations',{page:state.page,page_size:12});
+            const jobs = await request('calculations',{page:state.page,page_size:20});
             body = jobList(jobs);
             if (ticket === refreshId && jobs.items.some(t => ['PENDING','RUNNING'].includes(t.status))) {
                 timer = setTimeout(() => render(true),1500);
@@ -296,7 +296,7 @@ async function render(reload=false) {
             const dashboard = state.view === 'dashboard';
             const path = isMonthly(state.periodKey) ? 'results' : 'results/aggregate';
             const data = dashboard ? await request('dashboard',filters())
-                : await request(path,{...filters(),page:state.page,page_size:15});
+                : await request(path,{...filters(),page:state.page,page_size:20});
             if (ticket !== refreshId) return;
             // A publication can change visibility without changing the version ID.
             // Use the metadata read with the rows, even for an explicitly pinned version.

@@ -107,6 +107,10 @@ export function listReviews(params: Record<string, string | number> = {}) {
   return api<PageResult<ReviewState>>('/reviews' + (q.toString() ? '?' + q : ''))
 }
 
+export function allReviews(params: Record<string, string | number> = {}) {
+  return collectPages((page) => listReviews({ ...params, page, page_size: 20 }))
+}
+
 export function getReview(versionId: string) {
   return api<ReviewState>('/reviews/' + encodeURIComponent(versionId))
 }
@@ -141,6 +145,19 @@ export function listPublications(params: Record<string, string | number> = {}) {
   const q = new URLSearchParams()
   for (const [k, v] of Object.entries(params)) if (v !== '' && v !== undefined && v !== null) q.set(k, String(v))
   return api<PageResult<Publication>>('/publications' + (q.toString() ? '?' + q : ''))
+}
+
+export function allPublications(params: Record<string, string | number> = {}) {
+  return collectPages((page) => listPublications({ ...params, page, page_size: 20 }))
+}
+
+async function collectPages<T>(readPage: (page: number) => Promise<PageResult<T>>): Promise<T[]> {
+  const items: T[] = []
+  for (let page = 1; ; page++) {
+    const result = await readPage(page)
+    items.push(...result.items)
+    if (result.items.length < result.page_size || items.length >= result.total) return items
+  }
 }
 
 export function publish(input: {

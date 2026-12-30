@@ -69,7 +69,7 @@ class GatewayPolicyIntegrationTest {
     private HttpResponse<String> call(String method, String path, String token, String body, Map<String, String> headers) {
         try {
             HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
-                    .timeout(Duration.ofSeconds(10)).header("Accept", "application/json");
+                    .timeout(Duration.ofSeconds(15)).header("Accept", "application/json");
             if (token != null) builder.header("Authorization", "Bearer " + token);
             if (headers != null) headers.forEach(builder::header);
             if (body != null) builder.header("Content-Type", "application/json");
@@ -181,6 +181,39 @@ class GatewayPolicyIntegrationTest {
         }
     }
 
+    @Test
+    void returnsRetryableErrorWhenTheEventServiceExceedsItsResponseTimeout() {
+        String trace = "gateway-slow-event";
+        long start = System.nanoTime();
+        var response = call("GET", "/api/v1/events?page_size=20", "tl-token", null, Map.of("X-Trace-Id", trace));
+        Duration elapsed = assertTimeoutResponse(response, trace, start);
+        assertTrue(elapsed.compareTo(Duration.ofSeconds(7)) < 0, () -> "Single call elapsed " + elapsed);
+        assertTrue(String.valueOf(map(response).get("message")).contains("请稍后重试"));
+    }
+
+    @Test
+    void sharesTheRequestBudgetBetweenAuthenticationAndImport() {
+        String trace = "gateway-slow-import";
+        long start = System.nanoTime();
+        var response = call("POST", "/api/v1/imports/events", "slow-identity-token", "{}",
+                Map.of("X-Trace-Id", trace, "Idempotency-Key", "import-replay-key"));
+        Duration elapsed = assertTimeoutResponse(response, trace, start);
+        assertTrue(elapsed.compareTo(Duration.ofSeconds(9)) >= 0, () -> "Shared budget elapsed " + elapsed);
+        assertEquals(1, EVENT.hits.stream().filter(hit -> trace.equals(hit.get("x-trace-id"))).count());
+        assertTrue(String.valueOf(map(response).get("message")).contains("原幂等键重试"));
+    }
+
+    private Duration assertTimeoutResponse(HttpResponse<String> response, String trace, long start) {
+        Duration elapsed = Duration.ofNanos(System.nanoTime() - start);
+        assertTrue(elapsed.compareTo(Duration.ofSeconds(10)) < 0, () -> "Gateway elapsed " + elapsed);
+        assertEquals(503, response.statusCode());
+        assertEquals(trace, response.headers().firstValue("X-Trace-Id").orElseThrow());
+        assertEquals(trace, map(response).get("traceId"));
+        assertEquals("DEPENDENCY_UNAVAILABLE", map(response).get("code"));
+        System.out.printf("Gateway timeout %s returned %d after %d ms%n", trace, response.statusCode(), elapsed.toMillis());
+        return elapsed;
+    }
+
     static final class Stub {
         final String target;
         final HttpServer server;
@@ -226,6 +259,9 @@ class GatewayPolicyIntegrationTest {
                     Map<String, Object> body = JSON.readValue(new String(bytes, StandardCharsets.UTF_8),
                             new TypeReference<Map<String, Object>>() {});
                     requestToken = String.valueOf(body.get("token"));
+                    if ("slow-identity-token".equals(requestToken)) {
+                        Thread.sleep(3500);
+                    }
                     var auth = exchange.getRequestHeaders().getFirst("Authorization");
                     var service = exchange.getRequestHeaders().getFirst("X-Service-Name");
                     boolean callerOk = "Bearer gw-test-token".equals(auth) && "gateway".equals(service);
@@ -244,6 +280,11 @@ class GatewayPolicyIntegrationTest {
                 Map<String, Object> echo = echo(exchange, path, bytes);
                 echo.put("target", target);
                 hits.add(echo);
+                if ("gateway-slow-event".equals(echo.get("x-trace-id"))) {
+                    Thread.sleep(12000);
+                } else if ("gateway-slow-import".equals(echo.get("x-trace-id"))) {
+                    Thread.sleep(8000);
+                }
                 send(exchange, 200, echo);
             } catch (Exception error) {
                 send(exchange, 500, Map.of("error", String.valueOf(error)));
@@ -274,7 +315,7 @@ class GatewayPolicyIntegrationTest {
         private static Map<String, Object> actorFor(String token) {
             return switch (token) {
                 case "admin-token" -> actor("U-ADMIN", "SYSTEM_ADMIN", "ALL", "CO-SIM", "");
-                case "tl-token" -> actor("U-TL-01-01", "TEAM_LEADER", "TEAM", "TEAM-01-01", "");
+                case "tl-token", "slow-identity-token" -> actor("U-TL-01-01", "TEAM_LEADER", "TEAM", "TEAM-01-01", "");
                 case "auditor-token" -> actor("U-AUDIT", "AUDITOR", "ALL", "CO-SIM", "");
                 case "emp-token" -> actor("U-E0001", "EMPLOYEE", "SELF", "SIM-E0001", "SIM-E0001");
                 default -> null;

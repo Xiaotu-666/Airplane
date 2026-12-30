@@ -1,4 +1,7 @@
 .idea/
+!/.run/
+/.run/*
+!/.run/Cabin*.run.xml
 *.iml
 target/
 node_modules/

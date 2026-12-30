@@ -1,17 +1,17 @@
 package com.cabin.gateway;
 
-import java.net.URI;
+import io.netty.channel.ChannelOption;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.boot.convert.DurationStyle;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.cloud.gateway.route.Route;
@@ -22,13 +22,14 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
-import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
+import reactor.netty.http.client.HttpClient;
 import tools.jackson.databind.ObjectMapper;
 
 import static org.springframework.cloud.gateway.support.ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR;
@@ -39,7 +40,7 @@ import static org.springframework.cloud.gateway.support.ServerWebExchangeUtils.G
  */
 @Component
 public class AuthRoutingFilter implements GlobalFilter, Ordered {
-    private static final Logger LOG = LoggerFactory.getLogger(AuthRoutingFilter.class);
+    private static final Duration MAX_REQUEST_BUDGET = Duration.ofSeconds(10);
     private static final Pattern BEARER = Pattern.compile("(?i)^Bearer ([^\\s]{1,512})$");
     private static final Pattern TRACE = Pattern.compile("[A-Za-z0-9._:-]{1,100}");
     private static final List<String> INTERNAL_HEADERS = List.of("X-Service-Name", "X-Subject-Id", "X-Role",
@@ -53,6 +54,8 @@ public class AuthRoutingFilter implements GlobalFilter, Ordered {
     private final String operatorPassword;
     private final String operator;
     private final String sharedSecret;
+    private final Duration identityTimeout;
+    private final Duration requestBudget;
 
     public AuthRoutingFilter(Environment environment, ObjectMapper json) {
         this.json = json;
@@ -60,8 +63,17 @@ public class AuthRoutingFilter implements GlobalFilter, Ordered {
         this.operatorPassword = environment.getProperty("cabin.gateway.performance.password", "");
         this.operator = environment.getProperty("cabin.gateway.performance.operator", "performance-operator");
         this.sharedSecret = environment.getProperty("cabin.gateway.performance.secret", "");
+        this.identityTimeout = DurationStyle.detectAndParse(environment.getRequiredProperty("cabin.gateway.response-timeout"));
+        this.requestBudget = DurationStyle.detectAndParse(environment.getRequiredProperty("cabin.gateway.request-budget"));
+        if (requestBudget.isZero() || requestBudget.isNegative() || requestBudget.compareTo(MAX_REQUEST_BUDGET) > 0) {
+            throw new IllegalArgumentException("网关请求总预算必须大于 0 且不超过 10 秒");
+        }
+        int connectTimeout = environment.getRequiredProperty("cabin.gateway.connect-timeout-ms", Integer.class);
         String identityUrl = environment.getProperty("cabin.gateway.identity-url", "");
-        this.identity = WebClient.builder().baseUrl(identityUrl).build();
+        this.identity = WebClient.builder().baseUrl(identityUrl)
+                .clientConnector(new ReactorClientHttpConnector(HttpClient.create()
+                        .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, connectTimeout)))
+                .build();
     }
 
     @Override
@@ -89,14 +101,16 @@ public class AuthRoutingFilter implements GlobalFilter, Ordered {
         Mono<Void> result;
         if (!path.startsWith("/api/v1/")) {
             result = chain.filter(safe);
-        } else if ("POST".equalsIgnoreCase(original.getMethod().name()) && "/api/v1/auth/login".equals(path)) {
+        } else if (HttpMethod.POST.equals(original.getMethod()) && "/api/v1/auth/login".equals(path)) {
             result = chain.filter(safe);
         } else {
             result = authenticate(clean, trace)
                     .flatMap(actor -> performanceRoute
                             ? routePerformance(safe, chain, actor, trace) : chain.filter(safe));
         }
-        return result.onErrorResume(GatewayFailure.class,
+        // Start one deadline before authentication and keep it through the downstream response.
+        return result.timeout(requestBudget)
+                .onErrorResume(GatewayFailure.class,
                         failure -> GatewayFailure.write(exchange, failure.status, failure.code, failure.getMessage(),
                                 trace, json))
                 .doFinally(signal -> MDC.remove("traceId"));
@@ -117,17 +131,17 @@ public class AuthRoutingFilter implements GlobalFilter, Ordered {
                 .header("X-Service-Name", "gateway").header("X-Trace-Id", trace)
                 .contentType(MediaType.APPLICATION_JSON).bodyValue(Map.of("token", token))
                 .retrieve().bodyToMono(new org.springframework.core.ParameterizedTypeReference<Map<String, Object>>() {})
-                .timeout(Duration.ofSeconds(4))
+                .timeout(identityTimeout)
                 .flatMap(actor -> {
                     if (!Boolean.TRUE.equals(actor.get("active"))) {
                         return Mono.error(new GatewayFailure(401, "UNAUTHENTICATED", "请先登录或更新令牌"));
                     }
                     return Mono.just(actor);
                 })
-                .onErrorMap(WebClientResponseException.class,
-                        error -> new GatewayFailure(503, "DEPENDENCY_UNAVAILABLE", "身份服务暂时不可用"))
+                .onErrorMap(TimeoutException.class,
+                        error -> new GatewayFailure(503, "DEPENDENCY_UNAVAILABLE", "身份服务响应超时，请稍后重试"))
                 .onErrorMap(error -> !(error instanceof GatewayFailure),
-                        error -> new GatewayFailure(503, "DEPENDENCY_UNAVAILABLE", "身份服务暂时不可用"));
+                        error -> new GatewayFailure(503, "DEPENDENCY_UNAVAILABLE", "身份服务暂时不可用，请稍后重试"));
     }
 
     private Mono<Void> routePerformance(ServerWebExchange exchange, GatewayFilterChain chain,

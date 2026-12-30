@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ApiError, errorText, newKey, roleLabel, scopeLabel, type User } from '../../common/session'
+import ListPage from '../../common/ListPage.vue'
 import {
-  PUBLICATION_STATUS, REVIEW_STATUS, finalizePublication, listPublications, listReviews, publish,
+  PUBLICATION_STATUS, REVIEW_STATUS, allPublications, allReviews, finalizePublication, publish,
   type Publication, type ReviewState,
 } from '../../api/workflow'
 
@@ -11,7 +12,8 @@ const emit = defineEmits<{ appeal: [publicationId: string] }>()
 const canPublish = computed(() => props.user.role_code === 'DEPT_REVIEWER')
 const pubs = ref<Publication[]>([])
 const approved = ref<ReviewState[]>([])
-const total = ref(0)
+const page = ref(1)
+const pendingPage = ref(1)
 const loading = ref(false)
 const error = ref('')
 const message = ref('')
@@ -26,6 +28,7 @@ const publishForm = reactive({
 })
 const finalizeTarget = ref<Publication | null>(null)
 const finalizeComment = ref('')
+let listRequest = 0
 const overview = computed(() => {
   const active = pubs.value.filter((p) => p.status === 'PUBLICIZED').length
   const archived = pubs.value.filter((p) => p.status === 'FINALIZED').length
@@ -58,29 +61,29 @@ const endPreview = computed(() => {
   return fmt(new Date(d.getTime() + 48 * 3600 * 1000).toISOString())
 })
 async function load() {
+  const request = ++listRequest
   loading.value = true
   error.value = ''
   try {
-    const params: Record<string, string | number> = { page_size: 100 }
+    const params: Record<string, string> = {}
     if (filters.status) params.status = filters.status
     if (filters.period_id.trim()) params.period_id = filters.period_id.trim()
-    const result = await listPublications(params)
-    pubs.value = result.items
-    total.value = result.total
-    if (canPublish.value && view.value === 'pending') {
-      const pending = await listReviews({ status: 'APPROVED', page_size: 100 })
-      approved.value = pending.items
-    }
+    const rows = await allPublications(params)
+    if (request === listRequest) pubs.value = rows
   } catch (e) {
-    error.value = errorText(e)
+    if (request === listRequest) error.value = errorText(e)
   } finally {
-    loading.value = false
+    if (request === listRequest) loading.value = false
   }
+}
+function queryPublications() {
+  page.value = 1
+  return load()
 }
 async function loadPending() {
   if (!canPublish.value) return
   try {
-    approved.value = (await listReviews({ status: 'APPROVED', page_size: 100 })).items
+    approved.value = await allReviews({ status: 'APPROVED' })
   } catch (e) {
     error.value = errorText(e)
   }
@@ -93,7 +96,10 @@ async function refresh() {
 function switchView(next: 'list' | 'pending') {
   view.value = next
   message.value = ''
-  if (next === 'pending') loadPending()
+  if (next === 'pending') {
+    pendingPage.value = 1
+    loadPending()
+  }
 }
 function openPublish(row: ReviewState) {
   Object.assign(publishForm, {
@@ -129,7 +135,7 @@ async function submitPublish() {
     message.value = `公示 ${result.publication_id} 已生效（${result.status}），窗口 ${fmt(result.start_at)} 至 ${fmt(result.end_at)}，连续 48 小时。`
     view.value = 'list'
     filters.status = ''
-    await load()
+    await queryPublications()
     await loadPending()
   } catch (e) {
     formError.value = errorText(e)
@@ -187,32 +193,33 @@ onMounted(async () => {
 
     <div v-if="canPublish" class="tabs-row">
       <div class="tabs" role="tablist">
-        <button :class="{ active: view === 'list' }" role="tab" :aria-selected="view === 'list'" @click="switchView('list')">公示台账 <b>{{ total }}</b></button>
+        <button :class="{ active: view === 'list' }" role="tab" :aria-selected="view === 'list'" @click="switchView('list')">公示台账 <b>{{ pubs.length }}</b></button>
         <button :class="{ active: view === 'pending' }" role="tab" :aria-selected="view === 'pending'" @click="switchView('pending')">待发布结果 <b>{{ approved.length }}</b></button>
       </div>
     </div>
 
     <template v-if="view === 'list'">
       <section class="overview">
-        <div class="mini-stat aw-card"><span class="dot blue"></span><div><small>当前筛选范围内</small><b>{{ total }}</b><em>条公示记录</em></div></div>
+        <div class="mini-stat aw-card"><span class="dot blue"></span><div><small>当前筛选范围内</small><b>{{ pubs.length }}</b><em>条公示记录</em></div></div>
         <div class="mini-stat aw-card"><span class="dot teal"></span><div><small>公示中</small><b>{{ overview.active }}</b><em>连续 48 小时窗口</em></div></div>
         <div class="mini-stat aw-card"><span class="dot green"></span><div><small>已归档</small><b>{{ overview.archived }}</b><em>窗口结束且无未结申诉</em></div></div>
         <div class="mini-stat aw-card"><span class="dot gray"></span><div><small>已被新版本替代</small><b>{{ overview.superseded }}</b><em>历史版本仍可追溯</em></div></div>
       </section>
       <section class="aw-card main-card">
-        <form class="filters" @submit.prevent="load">
-          <select v-model="filters.status" class="aw-select" aria-label="公示状态" @change="load">
+        <form class="filters" @submit.prevent="queryPublications">
+          <select v-model="filters.status" class="aw-select" aria-label="公示状态" @change="queryPublications">
             <option value="">全部状态</option><option value="PUBLICIZED">公示中</option><option value="FINALIZED">已归档</option><option value="SUPERSEDED">已被替代</option>
           </select>
           <input v-model.trim="filters.period_id" class="aw-input period-input" placeholder="考核月，如 2025-03 或 2025-H1" aria-label="考核周期" maxlength="7" />
           <button class="aw-btn aw-btn-primary">查询公示</button>
-          <button type="button" class="aw-btn" @click="filters.status = ''; filters.period_id = ''; load()">重置</button>
+          <button type="button" class="aw-btn" @click="filters.status = ''; filters.period_id = ''; queryPublications()">重置</button>
         </form>
+        <ListPage v-model:page="page" :items="pubs" :loading="loading" v-slot="{ items }">
         <div class="aw-table-wrap">
           <table class="aw-table">
             <thead><tr><th>公示编号</th><th>考核周期 / 范围</th><th>结果版本</th><th>公示窗口（Asia/Shanghai）</th><th>状态</th><th v-if="canPublish || user.role_code === 'EMPLOYEE'">操作</th></tr></thead>
             <tbody>
-              <tr v-for="pub in pubs" :key="pub.publication_id">
+              <tr v-for="pub in items" :key="pub.publication_id">
                 <td><b class="aw-mono pub-id">{{ pub.publication_id }}</b><small>状态版本 v{{ pub.version }} · 审批人 {{ pub.approved_by }}</small></td>
                 <td><b class="period">{{ pub.period_id }}</b><small>{{ scopeText(pub.scope_type, pub.scope_id) }}</small></td>
                 <td><span class="biz-version">V{{ pub.result_version }}</span><small class="aw-mono version-ref" :title="pub.version_id">{{ pub.version_id }}</small></td>
@@ -229,14 +236,16 @@ onMounted(async () => {
           <div v-if="!loading && !pubs.length" class="aw-empty"><strong>暂无可见的公示记录</strong>{{ canPublish ? '发布已终审结果后，公示会显示在这里。' : '请确认账号数据范围或稍后刷新。' }}</div>
           <div v-if="loading" class="aw-empty">正在读取公示记录…</div>
         </div>
+        </ListPage>
         <div v-if="user.role_code === 'EMPLOYEE'" class="employee-tip"><span class="tip-ico">i</span><span>只显示你本人对应结果版本的公示。请注意：历史版本被标为“已被替代”后仍保留可追溯记录，不再接受新的申诉。</span></div>
       </section>
     </template>
 
     <section v-else class="aw-card main-card">
       <div class="pending-head"><div><h3>已通过部门终审、等待发布</h3><p>发布前系统会再次向绩效服务核验来源有效性；来源过期（SOURCE_STALE）的版本不能发布。</p></div><button class="aw-btn small" :disabled="loading" @click="loadPending">刷新待发布</button></div>
-      <div v-if="approved.length" class="pending-grid">
-        <div v-for="row in approved" :key="row.version_id" class="pending-card">
+      <ListPage v-if="approved.length" v-model:page="pendingPage" :items="approved" :loading="loading" v-slot="{ items }">
+      <div class="pending-grid">
+        <div v-for="row in items" :key="row.version_id" class="pending-card">
           <div class="pending-top"><span class="aw-chip aw-chip-ok">已终审 · 待公示</span><span class="aw-mono round-tag">{{ row.version_id }}</span></div>
           <h4>{{ row.period_id }} <small>· {{ scopeText(row.scope_type, row.scope_id) }} · 业务版本 V{{ row.business_version }}</small></h4>
           <div class="pending-meta"><span>终审人 <b>{{ row.final_reviewer_id || '—' }}</b></span><span>当前乐观锁 <b>v{{ row.version }}</b></span><span>预审 <b>{{ row.approved_teams.length }} / {{ row.teams.length }} 队</b></span></div>
@@ -244,6 +253,7 @@ onMounted(async () => {
           <div class="pending-foot"><span class="aw-muted">发布时长度固定 48 小时，开始时刻由你设定</span><button class="aw-btn aw-btn-primary" @click="openPublish(row)">发布公示 →</button></div>
         </div>
       </div>
+      </ListPage>
       <div v-else class="aw-empty"><strong>没有待发布的终审结果</strong>先到“审批待办”完成队级预审和部门终审。</div>
     </section>
 

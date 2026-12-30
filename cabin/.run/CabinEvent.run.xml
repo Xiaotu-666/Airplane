@@ -1,0 +1,12 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Cabin - Event" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <module name="event" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.airplane.event.EventApplication" />
+    <option name="VM_PARAMETERS" value="-Duser.timezone=UTC" />
+    <option name="PROGRAM_PARAMETERS" value="--spring.config.additional-location=file:./target/idea-team/event.properties" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

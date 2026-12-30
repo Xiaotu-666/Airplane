@@ -57,6 +57,11 @@ CREATE TABLE IF NOT EXISTS source_watermarks (
  watermark BIGINT NOT NULL,
  PRIMARY KEY(period_id,base_id)
 );
+CREATE TABLE IF NOT EXISTS full_attendance_exclusions (
+ revision_id VARCHAR(100) NOT NULL,
+ base_id VARCHAR(100) NOT NULL,
+ PRIMARY KEY(revision_id,base_id)
+);
 CREATE TABLE IF NOT EXISTS source_guards (
  guard_id VARCHAR(100) PRIMARY KEY,
  command_id VARCHAR(100) NOT NULL UNIQUE,

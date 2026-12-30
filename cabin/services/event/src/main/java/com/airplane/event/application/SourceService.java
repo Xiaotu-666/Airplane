@@ -40,6 +40,35 @@ public class SourceService {
         return result;
     }
 
+    // Invalidate old inputs once per affected base without changing approved revisions or saved snapshots.
+    private Set<String> excludeFullAttendanceRewards(String period, Set<String> bases,
+                                                       Map<String, Map<String, Object>> people) {
+        Set<String> excluded = new HashSet<>();
+        for (var rule : store.rows("SELECT rule_id,rule_version,rule_name,points FROM rules WHERE points>0")) {
+            if (!FullAttendanceReward.matches(rule)) continue;
+            for (var revision : store.rows("""
+                SELECT r.revision_id,r.employee_id,r.base_id
+                FROM events e JOIN event_revisions r ON e.active_revision=r.revision_id
+                WHERE r.period_id=? AND r.rule_id=? AND r.rule_version=? AND r.status='APPROVED' AND r.points_snapshot>0
+                """, period, text(rule, "rule_id"), text(rule, "rule_version"))) {
+                String revisionId = text(revision, "revision_id");
+                excluded.add(revisionId);
+                Set<String> affected = new TreeSet<>();
+                affected.add(text(revision, "base_id"));
+                affected.add(text(people.getOrDefault(text(revision, "employee_id"), Map.of()), "base_id"));
+                affected.retainAll(bases);
+                for (String base : affected) {
+                    if (store.optional("SELECT revision_id FROM full_attendance_exclusions WHERE revision_id=? AND base_id=?",
+                            revisionId, base) != null) continue;
+                    events.advanceWatermark(period, base);
+                    store.db.update("INSERT INTO full_attendance_exclusions(revision_id,base_id) VALUES(?,?)",
+                            revisionId, base);
+                }
+            }
+        }
+        return excluded;
+    }
+
     private Set<String> bases(Map<String,Object> request,Map<String,Map<String,Object>> employees) {
         Set<String> known=new TreeSet<>();
         employees.values().forEach(p->known.add(text(p,"base_id")));
@@ -67,11 +96,13 @@ public class SourceService {
                 if(!hash(request).equals(text(existing,"request_hash"))) throw ApiError.conflict("IDEMPOTENCY_CONFLICT","任务已有其他范围快照");
                 return meta(existing);
             }
+            Set<String> excluded = excludeFullAttendanceRewards(period, bases, people);
             Map<String,List<Map<String,Object>>> effective=new HashMap<>();
             for(Map<String,Object> rev:store.rows("""
                 SELECT r.*,e.version AS event_version FROM events e JOIN event_revisions r ON e.active_revision=r.revision_id
                  WHERE r.period_id=? AND r.status='APPROVED' ORDER BY r.event_id
                 """,period)) {
+                if (excluded.contains(text(rev, "revision_id"))) continue;
                 Map<String,Object> p=people.get(text(rev,"employee_id"));
                 if(p!=null && bases.contains(text(p,"base_id"))) {
                     Map<String,Object> event=events.view(rev,map("version",rev.get("event_version")),false);
@@ -108,8 +139,12 @@ public class SourceService {
     public Map<String,Object> versions(Actor a,String period,String scope,String scopeId) {
         a.requireService("performance","workflow");
         period(period);
-        Set<String> b=bases(map("scope_type",scope,"scope_id",scopeId),roster(period,a));
-        Map<String,Object> waters=store.atomic(()->waters(period,b));
+        var people = roster(period, a);
+        Set<String> b=bases(map("scope_type",scope,"scope_id",scopeId),people);
+        Map<String,Object> waters=store.atomic(()->{
+            excludeFullAttendanceRewards(period, b, people);
+            return waters(period, b);
+        });
         return map("period_id",period,"watermarks",waters,"source_version",hash(waters));
     }
 
@@ -122,12 +157,14 @@ public class SourceService {
         a.requireService("workflow");
         Map<String,Object> replay=store.replay(a,"guard-create",key,request);if(replay!=null)return replay;
         String command=identifier(request,"command_id"),period=period(required(request,"period_id")).toString();
-        Set<String> bases=bases(request,roster(period,a));
+        var people = roster(period, a);
+        Set<String> bases=bases(request,people);
         Map<String,Object> expected=nested(request,"expected_watermarks");
         Map<String,Object> commandState=remote.get("workflow","/internal/v1/publication-commands/"+Remote.encode(command),a.traceId());
         if(!"PREPARING".equals(text(commandState,"status"))) throw ApiError.conflict("INVALID_STATE","发布命令尚未准备");
         return store.write(a,"guard-create",key,request,()->{
             Map<String,Object> existing=store.optional("SELECT * FROM source_guards WHERE command_id=?",command);
+            excludeFullAttendanceRewards(period, bases, people);
             Map<String,Object> actual=waters(period,bases);
             if(existing!=null) {
                 if(!period.equals(text(existing,"period_id"))||!expected.keySet().equals(bases)

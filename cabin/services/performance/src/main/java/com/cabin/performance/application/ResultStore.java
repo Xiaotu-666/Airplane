@@ -1,6 +1,7 @@
 package com.cabin.performance.application;
 
 import com.cabin.performance.application.CalculationService.AggregateRequest;
+import com.cabin.performance.application.CalculationService.CorrectionRequest;
 import com.cabin.performance.application.CalculationWorker.Job;
 import com.cabin.performance.application.SnapshotStore.InputSnapshot;
 import com.cabin.performance.domain.PerformanceCalculator;
@@ -131,11 +132,12 @@ class ResultStore {
             access.checkAggregateInputs(job, ids);
         }
         String versionId = UUID.randomUUID().toString();
+        int firstNumber = firstBusinessVersion(job);
         // The counter row stays locked until the results and task terminal state commit together.
         jdbc.update("""
-                INSERT INTO version_counter(period_key,scope_type,scope_id,last_no) VALUES (?,?,?,1)
-                ON DUPLICATE KEY UPDATE last_no=last_no+1
-                """, job.periodKey(), job.scopeType(), job.scopeId());
+                INSERT INTO version_counter(period_key,scope_type,scope_id,last_no) VALUES (?,?,?,?)
+                ON DUPLICATE KEY UPDATE last_no=GREATEST(last_no+1,?)
+                """, job.periodKey(), job.scopeType(), job.scopeId(), firstNumber, firstNumber);
         int number = jdbc.queryForObject("""
                 SELECT last_no FROM version_counter WHERE period_key=? AND scope_type=? AND scope_id=?
                 """, Integer.class, job.periodKey(), job.scopeType(), job.scopeId());
@@ -147,6 +149,19 @@ class ResultStore {
             case Monthly monthly -> saveMonthly(versionId, monthly);
             case Aggregate aggregate -> saveAggregate(versionId, aggregate);
         }
+    }
+
+    private int firstBusinessVersion(Job job) {
+        if (job.originalVersionId() == null || !"BASE".equals(job.scopeType())) {
+            return 1;
+        }
+        // Use the immediate result being corrected, even when its applicant comes from an older result.
+        var correction = json.readValue(job.payload(), CorrectionRequest.class);
+        return jdbc.queryForObject("""
+                SELECT COALESCE(MAX(business_version),0)+1 FROM result_version
+                WHERE version_id=? AND period_key=?
+                  AND ((scope_type='ALL' AND scope_id='CO-SIM') OR (scope_type='BASE' AND scope_id=?))
+                """, Integer.class, correction.originalVersionId(), job.periodKey(), job.scopeId());
     }
 
     private void saveMonthly(String versionId, Monthly monthly) {

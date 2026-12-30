@@ -11,6 +11,11 @@ import static com.airplane.technical.Values.*;
 
 @Component
 public class SqlStore {
+    private static final String INSERT_AUDIT = """
+            INSERT INTO business_audit(audit_id,actor_id,actor_role,scope_type,scope_id,object_type,object_id,
+             action_name,before_version,after_version,operated_at,trace_id,outcome,team_id,employee_id)
+             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            """;
     public final JdbcTemplate db;
     private final TransactionTemplate tx;
     private final Clock clock;
@@ -86,12 +91,19 @@ public class SqlStore {
     public String now() { return OffsetDateTime.now(clock).toString(); }
 
     public void audit(Actor actor,String kind,String object,String operation,Integer before,Integer after,Map<String,Object> person) {
-        db.update("""
-            INSERT INTO business_audit(audit_id,actor_id,actor_role,scope_type,scope_id,object_type,object_id,
-             action_name,before_version,after_version,operated_at,trace_id,outcome,team_id,employee_id)
-             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-            """,id("AUD"),actor.id(),actor.role(),actor.scopeType(),actor.scopeId(),kind,object,operation,before,after,now(),
-            actor.traceId(),"SUCCESS",text(person,"team_id"),text(person,"employee_id"));
+        db.update(INSERT_AUDIT,auditValues(actor,kind,object,operation,before,after,person));
+    }
+
+    public void auditBatch(Actor actor, String kind, String operation, Integer before, Integer after,
+                           Map<String,Map<String,Object>> objects) {
+        db.batchUpdate(INSERT_AUDIT,objects.entrySet().stream().map(entry ->
+                auditValues(actor,kind,entry.getKey(),operation,before,after,entry.getValue())).toList());
+    }
+
+    private Object[] auditValues(Actor actor, String kind, String object, String operation, Integer before,
+                                 Integer after, Map<String,Object> person) {
+        return new Object[]{id("AUD"),actor.id(),actor.role(),actor.scopeType(),actor.scopeId(),kind,object,
+            operation,before,after,now(),actor.traceId(),"SUCCESS",text(person,"team_id"),text(person,"employee_id")};
     }
 
     public Map<String,Object> audits(Actor actor,String kind,String object,String trace,int page,int size) {

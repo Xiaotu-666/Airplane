@@ -128,6 +128,20 @@ class Fixture:
             if not self.authorized(h, "workflow"):
                 return unauthorized
             return 200, {"version_id": "TEST-V1-" + query["period_id"][0]}
+        if path.startswith("/internal/v1/review-candidates/"):
+            if not self.authorized(h, "workflow"):
+                return unauthorized
+            version = path.rsplit("/", 1)[-1]
+            publication = next((p for p in self.publications if version == "TEST-V1-" + p["period_id"]), None)
+            if not publication:
+                publication = next((task for task in self.tasks.values() if task["version_id"] == version), None)
+            if not publication:
+                return 404, {"code": "NOT_FOUND"}
+            bases = (sorted({p["base_id"] for p in self.employees.values()}) if publication["scope_type"] == "ALL"
+                     else [publication["scope_id"]])
+            return 200, {"version_id": version, "base_ids": bases}
+        if path.startswith("/internal/v1/result-versions/") and path.endswith("/publication") and method == "PUT":
+            return (204, {}) if self.authorized(h, "workflow") else unauthorized
         if path.startswith("/internal/v1/result-versions/") and "/employees/" in path:
             if not self.authorized(h, "workflow"):
                 return unauthorized
@@ -164,7 +178,7 @@ class Fixture:
             if status != 201:
                 return 503, {"code": "DEPENDENCY_UNAVAILABLE"}
             result = {"task_id": task, "status": "SUCCEEDED", "version_id": "TEST-V2-" + body["period_id"],
-                      "scope_type": body["scope_type"], "snapshot_id": snap["snapshot_id"]}
+                      "scope_type": body["scope_type"], "scope_id": body["scope_id"], "snapshot_id": snap["snapshot_id"]}
             self.tasks[task] = result
             self.request_keys[key] = (body, task)
             self.recalc_calls += 1
@@ -496,14 +510,15 @@ def run_tests(runner, perf=False):
     f.fail_calculation=False
     calculated=wait(lambda: (x if len(x["commands"])==2 and all(c["state"]=="CALCULATED" for c in x["commands"]) else None)
         if (x:=api("workflow",f"/appeals/{aid}",employee)) else None,"recalculation result")
-    assert calculated["status"]=="RECALC_PENDING" and calculated["commands"][0]["scope_type"]=="ALL"
+    assert calculated["status"]=="RECALC_PENDING"
+    assert all((c["scope_type"],c["scope_id"])==("BASE","BASE-01") for c in calculated["commands"])
     assert f.recalc_calls==2
     assert points(snapshot_rows(after_snapshot),"SIM-E0001")== (before[0]+1,before[1]+Decimal("2"))
     new_snap=snapshot("2025-12")
     assert points(snapshot_rows(new_snap),"SIM-E0001")==before
     november=points(snapshot_rows(snapshots["2025-11"]),"SIM-E0001")
     assert points(snapshot_rows(snapshot("2025-11")),"SIM-E0001")== (november[0]+1,november[1]+Decimal("1"))
-    print("PASS accepted appeal, approved correction, dependency recovery, ALL scope and immutable earlier result",flush=True)
+    print("PASS accepted appeal, approved correction, dependency recovery, base scope and immutable earlier result",flush=True)
 
     # Publication is owned by a different member. Install a test publication
     # through the stopped service's isolated database to simulate its successful handoff.
@@ -511,8 +526,7 @@ def run_tests(runner, perf=False):
     versions={c["period_id"]:c["version_id"] for c in calculated["commands"]}
     vid=versions["2025-12"]
     runner.sql("workflow",f"""
-        UPDATE publications SET status='SUPERSEDED' WHERE publication_id='PUB-12';
-        INSERT INTO publications VALUES('TEST-PUB-V2','2025-12','ALL','CO-SIM',2,'{vid}','PUBLICIZED',
+        INSERT INTO publications VALUES('TEST-PUB-V2','2025-12','BASE','BASE-01',2,'{vid}','PUBLICIZED',
           '2025-12-30T12:00:00+08:00','2026-01-01T12:00:00+08:00','U-REVIEW',1);
         """)
     runner.start("workflow")
@@ -521,7 +535,7 @@ def run_tests(runner, perf=False):
     assert pending["status"]=="RECALC_PENDING"
     runner.stop("workflow")
     runner.sql("workflow",f"""
-        INSERT INTO publications VALUES('TEST-PUB-NOV-V2','2025-11','ALL','CO-SIM',2,'{versions["2025-11"]}','PUBLICIZED',
+        INSERT INTO publications VALUES('TEST-PUB-NOV-V2','2025-11','BASE','BASE-01',2,'{versions["2025-11"]}','PUBLICIZED',
           '2025-12-30T12:00:00+08:00','2026-01-01T12:00:00+08:00','U-REVIEW',1);
         """)
     runner.start("workflow")

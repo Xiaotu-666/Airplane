@@ -1,0 +1,12 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Cabin - Personnel" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <module name="personnel" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.cabin.personnel.PersonnelApplication" />
+    <option name="VM_PARAMETERS" value="-Duser.timezone=UTC" />
+    <option name="PROGRAM_PARAMETERS" value="--spring.config.additional-location=file:./target/idea-team/personnel.properties" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

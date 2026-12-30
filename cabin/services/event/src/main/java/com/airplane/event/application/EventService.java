@@ -4,11 +4,18 @@ import com.airplane.technical.*;
 import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.function.BiFunction;
 import static com.airplane.technical.Values.*;
 
 @Service
 public class EventService {
     public static final String[] CATEGORIES={"SAFETY","SERVICE","FLIGHT_OPERATION","FLIGHT_PERFORMANCE","ATTENDANCE","COST","CONDUCT","TRAINING","CONTRIBUTION"};
+    private static final String INSERT_REVISION = """
+            INSERT INTO event_revisions(revision_id,event_id,employee_id,base_id,team_id,period_id,rule_id,rule_version,
+             points_snapshot,record_json,status,version,created_by,appeal_id,reason,replaces_revision,created_at)
+             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            """;
+    private static final String INSERT_EVENT = "INSERT INTO events VALUES(?,?,?,?,?)";
     final SqlStore store;
     final Remote remote;
 
@@ -24,6 +31,7 @@ public class EventService {
     }
 
     public void insertRule(Map<String,Object> rule) {
+        FullAttendanceReward.reject(rule, "rule_name");
         if(store.optional("SELECT rule_id FROM rules WHERE rule_id=? AND effective_from<=? AND effective_to>=?",
             text(rule,"rule_id"),text(rule,"effective_to"),text(rule,"effective_from"))!=null)
             throw ApiError.conflict("RULE_OVERLAP","相同规则的有效区间交叉或版本已存在");
@@ -61,6 +69,15 @@ public class EventService {
     }
 
     public Map<String,Object> validateEvent(Map<String,Object> input,Map<String,Object> p) {
+        return validateEvent(input, p, this::findRule);
+    }
+
+    Map<String,Object> findRule(String ruleId, String ruleVersion) {
+        return store.optional("SELECT * FROM rules WHERE rule_id=? AND rule_version=?", ruleId, ruleVersion);
+    }
+
+    Map<String,Object> validateEvent(Map<String,Object> input, Map<String,Object> p,
+                                     BiFunction<String,String,Map<String,Object>> ruleLookup) {
         String employee=identifier(input,"employee_id"), ruleId=identifier(input,"rule_id"), ruleVersion=identifier(input,"rule_version");
         String source=choice(input,"source_type","DOCUMENT","NOTICE");
         LocalDate occurred=date(input,"occurred_on"), received=date(input,"received_on");
@@ -68,8 +85,9 @@ public class EventService {
             throw new ApiError(422,"MISSING_ISSUED_DATE","公文须有发文日期",map("field","issued_on"));
         LocalDate issued=text(input,"issued_on").isBlank()?null:date(input,"issued_on");
         LocalDate scoring=source.equals("DOCUMENT")?issued:received;
-        Map<String,Object> rule=store.optional("SELECT * FROM rules WHERE rule_id=? AND rule_version=?",ruleId,ruleVersion);
+        Map<String,Object> rule=ruleLookup.apply(ruleId,ruleVersion);
         if(rule==null) throw new ApiError(422,"UNKNOWN_RULE","未知规则版本",map("field","rule_id"));
+        FullAttendanceReward.reject(rule, "rule_id");
         if(scoring.toString().compareTo(text(rule,"effective_from"))<0||scoring.toString().compareTo(text(rule,"effective_to"))>0)
             throw new ApiError(422,"RULE_NOT_EFFECTIVE","规则在计分日无效",map("field","rule_version"));
         String period=accountingPeriod(scoring);
@@ -103,21 +121,40 @@ public class EventService {
 
     String insertRevision(String event,Map<String,Object> data,String actor,String status,String appeal,String reason,String replaces) {
         String revision=id("REV");
-        store.db.update("""
-            INSERT INTO event_revisions(revision_id,event_id,employee_id,base_id,team_id,period_id,rule_id,rule_version,
-             points_snapshot,record_json,status,version,created_by,appeal_id,reason,replaces_revision,created_at)
-             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-            """,revision,event,text(data,"employee_id"),text(data,"base_id"),text(data,"team_id"),text(data,"period_id"),
-            text(data,"rule_id"),text(data,"rule_version"),text(data,"points_snapshot"),json(data),status,1,actor,appeal,reason,replaces,store.now());
+        store.db.update(INSERT_REVISION,revisionValues(revision,event,data,actor,status,appeal,reason,replaces));
         return revision;
+    }
+
+    private Object[] revisionValues(String revision, String event, Map<String,Object> data, String actor,
+                                    String status, String appeal, String reason, String replaces) {
+        return new Object[]{revision,event,text(data,"employee_id"),text(data,"base_id"),text(data,"team_id"),
+            text(data,"period_id"),text(data,"rule_id"),text(data,"rule_version"),text(data,"points_snapshot"),
+            json(data),status,1,actor,appeal,reason,replaces,store.now()};
     }
 
     String insertRoot(Map<String,Object> data,String actor,String event,String status) {
         if(store.optional("SELECT event_id FROM events WHERE source_no=?",
             text(data,"source_no"))!=null) throw new ApiError(409,"DUPLICATE_SOURCE","来源号已存在",map("field","source_no"));
         String rev=insertRevision(event,data,actor,status,null,null,null);
-        store.db.update("INSERT INTO events VALUES(?,?,?,?,?)",event,text(data,"source_no"),rev,status.equals("APPROVED")?rev:null,1);
+        store.db.update(INSERT_EVENT,event,text(data,"source_no"),rev,status.equals("APPROVED")?rev:null,1);
         return event;
+    }
+
+    // The caller validates the full file while holding the same write lock as other event mutations.
+    void insertImportedDrafts(Actor actor, List<Map<String,Object>> records) {
+        List<Object[]> revisions = new ArrayList<>(records.size());
+        List<Object[]> roots = new ArrayList<>(records.size());
+        Map<String,Map<String,Object>> auditEvents = new LinkedHashMap<>();
+        for (Map<String,Object> data : records) {
+            String event = id("EV");
+            String revision = id("REV");
+            revisions.add(revisionValues(revision,event,data,actor.id(),"DRAFT",null,null,null));
+            roots.add(new Object[]{event,text(data,"source_no"),revision,null,1});
+            auditEvents.put(event,data);
+        }
+        store.db.batchUpdate(INSERT_REVISION,revisions);
+        store.db.batchUpdate(INSERT_EVENT,roots);
+        store.auditBatch(actor,"EVENT","IMPORT",null,1,auditEvents);
     }
 
     public Map<String,Object> create(Actor a,String key,Map<String,Object> input) {
@@ -368,7 +405,7 @@ public class EventService {
         advanceWatermark(text(rev,"period_id"),text(p,"base_id"));
     }
 
-    private void advanceWatermark(String period,String base) {
+    void advanceWatermark(String period,String base) {
         for(Map<String,Object> guard:store.rows("SELECT waters_json FROM source_guards WHERE period_id=? AND state='HELD'",period))
             if(object(text(guard,"waters_json")).containsKey(base)) throw ApiError.conflict("SOURCE_BUSY","该期间基地正在发布，请稍后重试");
         store.db.update("INSERT INTO source_watermarks VALUES(?,?,1) ON DUPLICATE KEY UPDATE watermark=watermark+1",period,base);

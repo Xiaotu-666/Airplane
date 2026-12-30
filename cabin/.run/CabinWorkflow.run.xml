@@ -1,0 +1,12 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Cabin - Workflow" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <module name="workflow" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.airplane.workflow.WorkflowApplication" />
+    <option name="VM_PARAMETERS" value="-Duser.timezone=UTC" />
+    <option name="PROGRAM_PARAMETERS" value="--spring.config.additional-location=file:./target/idea-team/workflow.properties" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

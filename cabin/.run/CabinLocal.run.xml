@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Cabin - 本地联调" type="CompoundRunConfigurationType">
+    <toRun name="Cabin - Gateway" type="SpringBootApplicationConfigurationType" />
+    <toRun name="Cabin - Identity" type="SpringBootApplicationConfigurationType" />
+    <toRun name="Cabin - Personnel" type="SpringBootApplicationConfigurationType" />
+    <toRun name="Cabin - Event" type="SpringBootApplicationConfigurationType" />
+    <toRun name="Cabin - Performance" type="SpringBootApplicationConfigurationType" />
+    <toRun name="Cabin - Workflow" type="SpringBootApplicationConfigurationType" />
+    <method v="2" />
+  </configuration>
+</component>

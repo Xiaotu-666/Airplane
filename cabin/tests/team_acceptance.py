@@ -278,7 +278,7 @@ def performance_probe(gateway, reviewer, assistant, version, event_seed, batch_t
     started = time.monotonic()
     committed = upload(gateway, assistant, batch, event_seed[0].keys(), "COMMIT")
     elapsed = time.monotonic() - started
-    assert committed["total_rows"] == 10000 and committed["status"] == "IMPORTED" and elapsed <= 60, committed
+    assert committed["total_rows"] == 10000 and committed["status"] == "IMPORTED" and elapsed < 10, (committed, elapsed)
     return {"concurrency": 50, "query_samples_seconds": durations, "query_p95_seconds": p95,
             "query_failures": failures, "import_rows": 10000, "import_commit_seconds": elapsed}
 
@@ -290,6 +290,10 @@ def verify_baseline(gateway):
     assert b'createPerformanceClient' in gateway.call("/performance/api/client.js")
     gateway.api("/results", status=401)
     reviewer = gateway.login("sim_dept_reviewer")
+    reserved_rule = gateway.api("/rules", reviewer, {"rule_id": "TEAM-CI-FULL-ATTENDANCE",
+        "rule_version": "1.0", "category": "ATTENDANCE", "rule_name": "全勤奖励", "points": "1.00",
+        "effective_from": "2024-12-26", "effective_to": "2025-12-25"}, 422)
+    assert reserved_rule["code"] == "FULL_ATTENDANCE_AUTOMATIC", reserved_rule
     idempotency = {}
     months = {}
     month_times = {}
@@ -304,6 +308,9 @@ def verify_baseline(gateway):
               for cycle, inputs in (("2025-H1", ids[:6]), ("2025-H2", ids[6:]), ("2025-Y", ids))}
     monthly_count = compare(gateway, reviewer, months, False)
     cycle_count = compare(gateway, reviewer, cycles, True)
+    august, = gateway.page("/results", reviewer, version_id=months["2025-08"], employee_id=EMPLOYEE)
+    attendance = {"rejected_rule": reserved_rule["code"], "version_id": months["2025-08"],
+                  **{field: august[field] for field in ("employee_id", "event_points", "attendance_points", "total_score")}}
     print(f"PASS gateway baseline {monthly_count} monthly and {cycle_count} cycle results", flush=True)
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=REPO, text=True).strip()
@@ -313,6 +320,7 @@ def verify_baseline(gateway):
                   "baseline_verified_at": datetime.now(timezone.utc).isoformat()}
     return {"trace_id": gateway.trace, "baseline_months": months, "baseline_cycles": cycles, "provenance": provenance,
             "monthly_rows": monthly_count, "cycle_rows": cycle_count, "calculation_idempotency": idempotency,
+            "full_attendance_guard": attendance,
             "metrics": {"monthly_240_seconds": month_times}}
 
 
@@ -396,7 +404,8 @@ def verify_csv_import(gateway, assistant, event_seed, template):
     imported = upload(gateway, assistant, batch, columns, "COMMIT")
     assert imported["status"] == "IMPORTED" and imported["total_rows"] == len(prefixes), imported
     assert upload(gateway, assistant, batch, columns, "COMMIT") == imported
-    repeated_source = dict(batch[0], event_id="TEAM-CI-REPEATED-SOURCE", description="重复来源测试")
+    repeated_source = dict(batch[0], source_no=batch[0]["source_no"].lower(),
+                           event_id="TEAM-CI-REPEATED-SOURCE", description="重复来源测试")
     duplicate = upload(gateway, assistant, [repeated_source], columns, "COMMIT", 422)
     assert [row["code"] for row in duplicate["errors"]] == ["DUPLICATE_SOURCE"], duplicate
     assert gateway.api(count_path, assistant)["total"] == before + len(prefixes)
@@ -461,7 +470,8 @@ def verify_event_correction(gateway, state, reviewer, employee, assistant, leade
     calculated = await_calculations(gateway, reviewer, appeal["appeal_id"], set(original_versions))
     assert calculated["status"] == "RECALC_PENDING"
     commands = {command["period_id"]: command for command in calculated["commands"]}
-    assert commands[PERIOD]["scope_type"] == "BASE" and commands["2025-04"]["scope_type"] == "ALL", commands
+    assert all((command["scope_type"], command["scope_id"]) == ("BASE", "BASE-01")
+               for command in commands.values()), commands
     publications = {}
     evidence = {"appeal_id": appeal["appeal_id"], "event_id": template["event_id"],
                 "old_revision_id": original_line["source_revision"], "new_revision_id": revision["revision_id"],
@@ -491,12 +501,23 @@ def verify_event_correction(gateway, state, reviewer, employee, assistant, leade
     closed = wait_for(lambda: gateway.api(path, employee), lambda item: item["status"] == "CLOSED",
                       "event appeal closure after both publications")
     assert all(command["state"] == "PUBLICIZED" for command in closed["commands"])
-    for period, prior in ((PERIOD, second["publication_id"]), ("2025-04", "PUB-04")):
-        assert gateway.api("/publications/" + prior, reviewer)["status"] == "SUPERSEDED", period
-        evidence["periods"][period]["old_publication_id"] = prior
+    assert gateway.api("/publications/" + second["publication_id"], reviewer)["status"] == "SUPERSEDED"
+    assert gateway.api("/publications/PUB-04", reviewer)["status"] == "FINALIZED"
+    other_base = gateway.api("/results?period_id=2025-04&base_id=BASE-02&page_size=1", reviewer)
+    assert other_base["version_id"] == original_versions["2025-04"]
+    evidence["periods"][PERIOD]["old_publication_id"] = second["publication_id"]
+    evidence["periods"]["2025-04"]["other_base_publication_id"] = "PUB-04"
     evidence["status"] = closed["status"]
     evidence["rebuilt_cycles"] = {}
-    revised_april = evidence["periods"]["2025-04"]["new_version_id"]
+    def rebuilt_april():
+        return next((item["version_id"] for item in gateway.api("/result-versions?period_id=2025-04", reviewer)
+                     if item["scope_type"] == "ALL" and item["version"] > 1
+                     and item["calc_status"] == "CALCULATED"), None)
+
+    revised_april = wait_for(rebuilt_april, bool, "refreshed company input for April cycles")
+    company_april = result_sources(gateway, reviewer, revised_april)
+    assert any(line["source_revision"] == revision["revision_id"] for line in company_april["items"])
+    evidence["company_april_cycle_input"] = revised_april
     for cycle in ("2025-H1", "2025-Y"):
         route = "/result-versions?" + urlencode({"cycle_id": cycle})
         def rebuilt_version():

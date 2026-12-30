@@ -51,7 +51,6 @@ public class AppealWorker {
             Map<String,Object> current=appeals.stored(id);
             if(!"CORRECTION_PENDING".equals(text(current,"status"))) return null;
             Map<String,Object> original=appeals.publication(text(current,"publication_id"));
-            // Preserve the scope of any formal publication that a correction affects.
             Map<List<String>, String> targets=new LinkedHashMap<>();
             String oldPeriod=period(required(correction,"old_period_id")).toString();
             String newPeriod=period(required(correction,"new_period_id")).toString();
@@ -59,14 +58,15 @@ public class AppealWorker {
             if(!oldPeriod.equals(text(original,"period_id")) ||
                 ("BASE".equals(text(original,"scope_type")) && !oldBase.equals(text(original,"scope_id"))))
                 throw ApiError.conflict("INVALID_CORRECTION","来源原月份或基地与申诉公示不符");
-            target(targets,original,oldPeriod,oldBase);
-            target(targets,original,newPeriod,newBase);
-            for(List<String> target:targets.keySet()) {
+            addTarget(targets,original,oldPeriod,oldBase);
+            addTarget(targets,original,newPeriod,newBase);
+            for(var entry:targets.entrySet()) {
+                List<String> target=entry.getKey();
                 String command="RC-"+hash(List.of(id,revision,target)).substring(0,40);
                 store.db.update("INSERT INTO appeal_commands(command_id,appeal_id,period_id,scope_type,scope_id,revision_id,state,attempt) VALUES(?,?,?,?,?,?,?,?)",
                     command,id,target.get(0),target.get(1),target.get(2),revision,"PENDING",1);
                 store.db.update("INSERT INTO appeal_command_origin(command_id,version_id) VALUES(?,?)",
-                    command, targets.get(target));
+                    command,entry.getValue());
             }
             store.db.update("UPDATE appeals SET status='RECALC_PENDING',revision_id=?,version=version+1 WHERE appeal_id=?",revision,id);
             store.audit(Actor.internal("workflow",trace),"APPEAL",id,"CORRECTION_EFFECTIVE",integer(current,"version"),integer(current,"version")+1,current);
@@ -74,20 +74,10 @@ public class AppealWorker {
         });
     }
 
-    private void target(Map<List<String>,String> targets,Map<String,Object> original,String period,String base) {
-        period(period);
-        if(period.equals(text(original,"period_id")) && coverage.isCurrent(original,base)) {
-            targets.put(List.of(period,text(original,"scope_type"),text(original,"scope_id")), text(original,"version_id"));
-        } else addTarget(targets,original,period,base);
-    }
-
     private void addTarget(Map<List<String>,String> targets,Map<String,Object> original,String period,String base) {
         Map<String,Object> current=coverage.current(period,base);
-        if (current == null) {
-            targets.putIfAbsent(List.of(period,"BASE",base),text(original,"version_id"));
-        } else {
-            targets.putIfAbsent(List.of(period,text(current,"scope_type"),text(current,"scope_id")),text(current,"version_id"));
-        }
+        // The publication supplies the version lineage. The changed source determines the replacement scope.
+        targets.putIfAbsent(List.of(period,"BASE",base),text(current==null?original:current,"version_id"));
     }
 
     private void advanceCommands(Map<String,Object> appeal) {

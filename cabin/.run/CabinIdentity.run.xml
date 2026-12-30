@@ -1,0 +1,12 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Cabin - Identity" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <module name="identity" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.cabin.identity.IdentityApplication" />
+    <option name="VM_PARAMETERS" value="-Duser.timezone=UTC" />
+    <option name="PROGRAM_PARAMETERS" value="--spring.config.additional-location=file:./target/idea-team/identity.properties" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
