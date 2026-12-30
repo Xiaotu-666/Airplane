@@ -32,7 +32,7 @@ docker compose --env-file .env.team.local -f compose.team.yaml up -d --wait
 
 完整工作台由网关、五个业务服务、MySQL 和编译后的前端组成。单独运行 `PersonnelApplication` 时，Flyway 需要可连接的数据库及迁移账号。缺少数据库连接会在 Flyway 初始化阶段停止启动。
 
-Windows 安装了 Node.js 24、JDK 21 和 MySQL 8.4 时，可在 IDEA 的 PowerShell 终端从 `cabin` 目录运行：
+Windows 安装了 Node.js 24、JDK 21 和 MySQL 8.4 时，在 IDEA 的 PowerShell 终端将 `JAVA_HOME` 设为本机的 JDK 21 路径，再从 `cabin` 目录运行：
 
 ```powershell
 mvn -B -DskipTests package

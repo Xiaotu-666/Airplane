@@ -310,7 +310,7 @@ def verify_baseline(gateway):
 
     provenance = {"commit": git("rev-parse", "HEAD"), "tree": git("rev-parse", "HEAD^{tree}"),
                   "worktree_clean": not git("status", "--porcelain"),
-                  "started_at": datetime.now(timezone.utc).isoformat()}
+                  "baseline_verified_at": datetime.now(timezone.utc).isoformat()}
     return {"trace_id": gateway.trace, "baseline_months": months, "baseline_cycles": cycles, "provenance": provenance,
             "monthly_rows": monthly_count, "cycle_rows": cycle_count, "calculation_idempotency": idempotency,
             "metrics": {"monthly_240_seconds": month_times}}

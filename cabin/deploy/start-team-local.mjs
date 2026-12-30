@@ -28,6 +28,11 @@ const jars = {
 for (const file of [java, mysql, mysqld, join(frontend, 'index.html'), ...Object.values(jars).map(file => join(cabin, file))]) {
   if (!existsSync(file)) throw new Error('缺少启动文件 ' + file)
 }
+const javaVersion = spawnSync(java, ['-version'], { encoding:'utf8', windowsHide:true })
+const major = Number((javaVersion.stderr || javaVersion.stdout || '').match(/version "(\d+)/)?.[1])
+if (javaVersion.status !== 0 || !Number.isInteger(major) || major < 21) {
+  throw new Error('终端 JAVA_HOME 需要指向 JDK 21 或更高版本。')
+}
 
 const target = join(cabin, 'target')
 mkdirSync(target, { recursive: true })
